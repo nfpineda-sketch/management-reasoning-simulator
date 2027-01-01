@@ -20245,3 +20245,144 @@ otra línea en una rama que no es la suya. Los tres puntos que su propia documen
 nombre del motor y siguen verdes.
 
 **Criterio de retiro:** que la prueba exija `{"LEGACY_FAMILY_ENGINE"}`, que es lo que el generador reparado produce.
+
+### `TD-3200` · Una clave duplicada en `RANGOS_RESERVADOS` borró en silencio el tramo de otra línea, y el verificador no podía verlo
+
+**Estado: reparada la instancia, y añadida la regla que impide que vuelva a pasar en silencio.**
+
+El 2027-01-01 los cinco tramos de deuda de las líneas de la integración efectiva de GI se declararon **por
+adelantado** (`bcf5922c`) precisamente para evitar que dos líneas reclamaran el mismo. El bloque nuevo se insertó
+**encima** de un hueco viejo con la misma clave, de modo que `(3050, 3099)` quedó dos veces y la segunda —`None`—
+ganó: el tramo de `phase-17-gi-arrival` aparecía **libre** en el diccionario evaluado. Es exactamente el tramo
+duplicado que declararlos antes quería evitar.
+
+**Por qué `problemas_de_asignacion()` devolvía `[]`.** Sus cuatro reglas leen el diccionario **ya evaluado**, donde
+una clave escrita dos veces es una sola entrada: son ciegas por construcción a un tramo duplicado. Medido sobre la
+fuente: el diccionario tiene **41** entradas literales y **6** claves repetidas. En cinco de las seis el reclamo va
+**después** del hueco —el orden con el que el archivo ha crecido durante diez ciclos—, así que el colapso no pierde
+nada; ésta era la única con el orden invertido.
+
+**Qué se hizo.** Retirar la línea duplicada, que **no reclama** el tramo: su valor sigue siendo el que `bcf5922c`
+escribió. Y una quinta regla, `_reclamos_perdidos_al_colapsar()`, que lee la **fuente** por AST e informa sólo los
+dos casos en que el colapso pierde información —un reclamo que un `None` posterior borra, y dos líneas distintas en
+la misma clave—, de modo que las cinco repeticiones benignas siguen calladas. Los dos controles positivos muerden y
+el orden histórico no.
+
+**Criterio de retiro:** ninguno. Es una regla de verificación, no una deuda con vencimiento.
+
+### `TD-3201` · Los cinco desenlaces del control de la fuente vivían en un arnés, y por eso el laboratorio no podía mostrar cuatro
+
+**Estado: cerrada. La capa importable existe y los dos arneses la leen.**
+
+`docs/PHASE13_GI_SOURCE_CONTROL_REACH.md` §6 había declarado el entregable y su motivo para no hacerlo entonces —el
+cierre estaba dentro de un candidato en certificación—, y ese motivo ya no rige. Los cinco desenlaces, sus
+calendarios, sus clases de procedencia y el nombre de su compuerta viven ahora en `source_control_outcomes`, que
+**no importa nada del repositorio**. `test_gi_source_control_stages.OUTCOMES` es una **vista** de los cuatro
+primeros y `test_gi_source_control_closure` lee los cinco: ninguno los declara. Las cifras se comprueban contra las
+publicadas, una por una, desde una tabla independiente del código que se movió.
+
+**La contradicción que esto resuelve.** `candidate_lab/source_effect.py` decía que los otros cuatro desenlaces no
+tienen observable porque el calendario «existe sólo en una capa de sólo desarrollo detrás de su propia compuerta, que
+este laboratorio no lee», y la medición de la fase 13 decía que lo que los separaba **no era la física ni una
+magnitud por elegir: era la ubicación**. La ubicación está resuelta: el laboratorio lee ahora los cinco nombres, sus
+calendarios y sus formas. Lo que **no** cambia es el motivo estructural, y es el que el módulo dice ahora: el módulo
+de enfermedad del núcleo certificado lleva **una** fracción residual constante por caso, y cablear el calendario a
+una corrida es una decisión docente. **Leer el calendario no es correrlo**: la compuerta sigue sin nombrarse en el
+laboratorio.
+
+**Criterio de retiro:** ninguno por esta deuda. Cablear el calendario a una corrida real es la decisión docente que
+sigue abierta.
+
+### `TD-3202` · El laboratorio del núcleo tiene destino, ruta y cuatro capas, y **no** es una sustitución
+
+**Estado: abierta, con las seis pruebas causales respondidas una por una.**
+
+`laboratory_route` separa las cuatro capas que el mandato pide distinguir —verdad fisiológica, momento de la muestra,
+disponibilidad del resultado y resultado efectivamente conocido—, escribe de verdad la hemoglobina y el lactato del
+núcleo en la región de `laboratory_site` y los lee de vuelta, con reversión byte a byte. Eso **no** es sustituir, y
+las seis pruebas del punto 31 del mandato lo dicen con evidencia: el núcleo **sí** lo produce y el sistema **sí**
+falla explícitamente si no puede producirlo (2 de 6); **ningún** lector usa el valor y el motor heredado **sigue
+gobernándolo** (2 de 6, medidas); las entradas correctas y las consecuencias dependientes **no se midieron** (2 de
+6), la segunda porque no hay consecuencia que comparar mientras nadie lea el valor.
+
+**La medición que lo fija.** El centinela del canal —el método ya verificado en
+`test_engine_attribution_analysis`— escribe `99,9` en `family_state['hemoglobin']` y lo que el residente lee pasa de
+**6,5 a 99,9 g/dL**: lo gobierna el heredado. Y ningún módulo raíz contiene la cadena `common_laboratory`.
+
+**Criterio de retiro:** que un lector de la aplicación pida el valor por la ruta y que el centinela del canal deje de
+cambiar lo que el residente lee. Las dos cosas exigen una decisión docente que no está tomada.
+
+### `TD-3203` · La cifra del laboratorio de un canal compuesto no es una variable guardada, y tres canales pierden su sello de extracción
+
+**Estado: abierta, declarada y sin reparar; no cambia ninguna cifra hoy.**
+
+Dos hallazgos de la misma medición, los dos sobre `family_engine::_diagnostic`, que **no se toca**:
+
+1. **El canal del lactato es una función de dos variables ocultas** —`round(max(.8, f['lactate'] +
+   (f['circulation'] - 1) * 2), 1)`—, así que una transfusión que no mueve `f['lactate']` sí mueve la cifra que el
+   residente lee. Medido en los dos casos: la muestra del minuto 20 dice 4,5 y 3,5 mmol/L y una extracción del minuto
+   25 diría 4,2 y 3,2. Consecuencia para quien mida: «la verdad fisiológica» de un canal se le pregunta al motor, no
+   se le lee una variable. La primera versión de esta medición leyó la variable y concluyó, falsamente, que el
+   lactato publicado no era el de la muestra.
+2. **El sello de extracción se borra en tres canales.** `_diagnostic` escribe `result['collected_at_min']` al
+   principio y después **reemplaza el diccionario entero** para `lactate`, `poc_glucose` y `temperature`. El sello se
+   recupera en `_release_diagnostic`, por un `setdefault` que cae en `result['time_min']`, que en ese momento todavía
+   lleva el minuto de la extracción. Funciona, y funciona **por el orden de dos líneas**: cualquier lectura del
+   resultado que no pase por la publicación se queda sin la segunda capa. Medido: por la vía de publicación el sello
+   sale correcto en los tres.
+
+**Criterio de retiro:** que los tres canales sellen su minuto de extracción donde lo sellan los demás, lo que exige
+tocar el motor y por tanto una decisión que no es de esta capa.
+
+### `TD-3204` · En la hemorragia digestiva, **ningún** final de trayectoria publicado es un desenlace fisiológico
+
+**Estado: abierta; es una medición, no un defecto que reparar aquí.**
+
+Las tres situaciones del punto 18 del mandato —desenlace representado, frontera no implementada, artefacto del arnés
+o del caso— clasificadas sobre los cuatro brazos de los dos casos: al horizonte publicado de **120 minutos** los
+ocho finales son **artefactos**, porque la corrida termina en el minuto que el estudio pidió y el paciente no llegó a
+ningún sitio. Más allá, los brazos **no tratados** llegan a una **frontera**: el núcleo levanta `UnresolvedBoundary`
+en el minuto **401** (`gi_bleed_57m`) y **598** (`gi_bleed_72f`), y su mensaje nombra las cuatro cosas que hacen
+falta —el minuto, el pulso presente, que la regla del colapso está apagada y que el umbral y la permanencia están
+TBD—. Los brazos tratados no llegan a ninguna frontera hasta el techo buscado de 600 minutos. La clase **desenlace
+representado queda vacía** para los finales, y eso se dice en vez de rellenarla: lo que sí tiene miembro es la
+pregunta distinta de qué estados se representan **dentro** de la corrida —un pulso con una presión de 0,11 y 0,10
+mmHg, con gasto relativo 0,0018 y 0,0014 y relleno capilar de 9,99 y 8,99 s, que el propio núcleo declara
+representable—, y el arresto sin pulso no se alcanza: **0** minutos sin pulso y **0** minutos terminales en los dos
+casos.
+
+**Lo que no se hizo, a propósito.** No se eligió ningún umbral de arresto ni se movió ningún horizonte para que una
+trayectoria terminara. Los cinco cupos clínicos de `clinical_core.collapse.CollapseProfile` siguen en `None` y
+**ninguno** de los **27** casos anclables del banco declara la regla.
+
+**Criterio de retiro:** que una decisión clínica declare a la vez el umbral de gasto y el límite de carga, que es lo
+que el núcleo exige para que la regla pueda encenderse.
+
+### `TD-3205` · La disociación de las dos frecuencias existe como dos campos y no se ejercita en esta familia
+
+**Estado: abierta, medida.**
+
+El mandato exige conservar separados ritmo, pulso, gasto y perfusión, y los cuatro lo están: son cuatro conjuntos de
+campos distintos del núcleo, el gasto y el relleno capilar no son el mismo número reescalado en ningún minuto, y el
+pulso **no** se deriva de la presión —con la presión más baja de la corrida, 0,11 mmHg, sigue presente—. Lo que
+**no** está ejercitado es la disociación entre `monitor_rate_bpm` y `pulse_rate_bpm`: en las 401 y 598 lecturas de
+los dos casos difieren en **0** minutos. La separación es estructural y real; que no se ejercite aquí es el
+resultado, no un defecto, y se informa para que nadie lea «cuatro canales separados» como «cuatro canales
+disociados».
+
+**Criterio de retiro:** una familia o un caso que declare un evento de ritmo no perfundente, con lo que las dos
+frecuencias se separarían y el arresto dejaría de ser una frontera.
+
+### `TD-3206` · `congestion_visible` sigue cumpliéndose por empate, y ahora tiene al lado la pregunta que sí distingue
+
+**Estado: abierta donde vive; contrastable desde fuera.**
+
+El defecto se declaró el 2026-12-23 y no se corrige: la clave vive en `clinical_core/acs_migration.py`, que cubre el
+digesto del núcleo certificado, y su registro está sellado. Lo que esta línea añade es la **alternativa no
+tautológica**, calculada fuera del núcleo y sin tocarlo: la pregunta estricta `L_con > L_sin`. Con la sonda tal como
+está publicada la clave vale `True` y la estricta `False`, el agua pulmonar vale **0,0** en los dos brazos, y la
+diferencia entre las dos respuestas es exactamente el empate. Un lector de la clave tiene ahora con qué contrastarla.
+
+**Criterio de retiro:** que la clave del núcleo compare estrictamente, lo que exige una enmienda y una sucesión del
+registro sellado.
+

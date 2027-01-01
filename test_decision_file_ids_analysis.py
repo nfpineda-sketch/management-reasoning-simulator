@@ -12,6 +12,7 @@ sellado fija.
 """
 from __future__ import annotations
 
+import ast
 import collections
 import re
 from pathlib import Path
@@ -541,7 +542,12 @@ RANGOS_RESERVADOS = {
     (3200, 3249): "phase-17-gi-source-control",   # laboratorio, control de la fuente y colapso
     (3250, 3299): "phase-17-degraded-semantics",  # la semántica del modo degradado que el mandato resuelve
     (3300, 3349): None,
-    (3050, 3099): None,
+    # *[2027-01-01, `TD-3200`: la línea de abajo, `(3050, 3099): None`, se **retira**. El bloque de arriba se insertó
+    # **encima** de ella, de modo que la clave quedaba dos veces y la segunda —`None`— ganaba en silencio: el tramo de
+    # `phase-17-gi-arrival` aparecía **libre** en el diccionario evaluado, que es justo el tramo duplicado que declararlo
+    # por adelantado quería evitar. Las otras cinco claves repetidas del diccionario sobreviven porque en ellas el
+    # reclamo va **después**; ésta era la única con el orden invertido. Retirar la línea **no reclama** el tramo: su
+    # valor sigue siendo el que el commit `bcf5922c` escribió.]*
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de
@@ -586,8 +592,11 @@ def problemas_de_asignacion() -> list:
     3. Un tramo **libre** no contiene ninguna declaración: escribir en él sin reclamarlo es la colisión que esto
        previene.
     4. Un tramo reclamado nombra su línea con una cadena no vacía.
+    5. Ninguna clave repetida de `RANGOS_RESERVADOS` **pierde un reclamo** al colapsar. Las reglas 1 a 4 leen el
+       diccionario **ya evaluado**, donde una clave escrita dos veces es una sola entrada: son ciegas por construcción
+       a un tramo duplicado. Esta regla lee la **fuente**.
     """
-    problemas = []
+    problemas = list(_reclamos_perdidos_al_colapsar())
     tramos = sorted(RANGOS_RESERVADOS)
     for (desde, hasta) in tramos:
         if desde > hasta:
@@ -608,6 +617,47 @@ def problemas_de_asignacion() -> list:
         elif RANGOS_RESERVADOS[tramo] is None:
             problemas.append({"que": "DECLARACION_EN_UN_TRAMO_LIBRE", "id": ident, "tramo": tramo})
     return problemas
+
+
+def _reclamos_perdidos_al_colapsar(fuente: str | None = None) -> list:
+    """Cada clave de `RANGOS_RESERVADOS` escrita más de una vez **cuyo colapso pierde información**.
+
+    Python se queda con la última aparición de una clave repetida y no avisa. Mientras el reclamo vaya **después** del
+    hueco —el orden con el que este archivo ha crecido durante diez ciclos— el colapso no pierde nada y la repetición
+    es sólo forma; esta función la **calla**. Pierde información en dos casos, y son los dos que se informan: un
+    reclamo que un `None` posterior borra, y dos líneas distintas en la misma clave.
+
+    El 2027-01-01 el primero ocurrió de verdad. Cinco tramos se declararon por adelantado para evitar exactamente un
+    tramo duplicado, y el bloque nuevo se insertó encima de un hueco viejo con la misma clave: `phase-17-gi-arrival`
+    quedó sin tramo y `problemas_de_asignacion()` devolvió `[]`, porque leía el diccionario evaluado. `TD-3200`.
+    """
+    if fuente is None:
+        fuente = Path(__file__).resolve().read_text(encoding="utf-8")
+    arbol = ast.parse(fuente)
+    literales = None
+    for nodo in ast.walk(arbol):
+        if isinstance(nodo, ast.Assign) and any(getattr(t, "id", "") == "RANGOS_RESERVADOS" for t in nodo.targets):
+            literales = [(ast.literal_eval(c), ast.literal_eval(v), c.lineno)
+                         for c, v in zip(nodo.value.keys, nodo.value.values)]
+    if literales is None:  # pragma: no cover - el diccionario está en este mismo archivo
+        return [{"que": "RANGOS_RESERVADOS_NO_SE_ENCONTRO_EN_LA_FUENTE"}]
+    por_clave = collections.defaultdict(list)
+    for clave, valor, linea in literales:
+        por_clave[clave].append((valor, linea))
+    perdidos = []
+    for clave in sorted(por_clave):
+        apariciones = por_clave[clave]
+        if len(apariciones) == 1:
+            continue
+        reclamos = sorted({v for v, _l in apariciones if v is not None})
+        ultimo = apariciones[-1][0]
+        if reclamos and ultimo is None:
+            perdidos.append({"que": "RECLAMO_BORRADO_POR_UNA_CLAVE_DUPLICADA", "tramo": clave,
+                             "reclamos": reclamos, "lineas": [l for _v, l in apariciones]})
+        elif len(reclamos) > 1:
+            perdidos.append({"que": "DOS_LINEAS_EN_LA_MISMA_CLAVE", "tramo": clave, "reclamos": reclamos,
+                             "lineas": [l for _v, l in apariciones]})
+    return perdidos
 
 
 def _declaraciones_de_la_deuda() -> list:
