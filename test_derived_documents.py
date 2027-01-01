@@ -154,10 +154,35 @@ def test_c5_el_documento_del_linaje_dice_hoy_que_el_nucleo_es_un_candidato():
     """
     import runtime_shadow as rs
     texto = (ROOT / "docs/PHASE3_NEXT_FAMILY_OPPORTUNITY.md").read_text(encoding="utf-8")
-    assert "CoreLineageNotCertified" in texto and "CANDIDATE" in texto
-    assert rs.CORE_LINEAGE[-1].version_id in texto, rs.CORE_LINEAGE[-1].version_id
-    # y no se quedó también el nombre del miembro anterior, que sería la desincronización a medias
+    # *[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada, y es justo lo que la prueba anunciaba.]* «Si algún día
+    # dejara de publicarlo, esta prueba lo dice»: la octava enmienda quedó certificada por el apartado 4 del mandato,
+    # la sesión de sombra dejó de registrar el fallo `CoreLineageNotCertified` y el generador, que emite esa sección
+    # **sólo si hay fallos**, dejó de emitirla. El documento regenerado tiene diez líneas menos y ninguna añadida.
+    #
+    # Lo que `TD-868` necesita protegido no es que aparezca la palabra `CANDIDATE`: es que el documento **diga lo que
+    # la medición dice**, de modo que mover el linaje lo desincronice. Eso se exige ahora como una equivalencia
+    # medida contra la sombra viva, que muerde en las dos direcciones: con fallos, la sección y cada fallo tienen que
+    # estar; sin fallos, la sección no puede estar, y el documento no puede prometer un estado que no se midió.
+    import runtime_shadow_evidence as ev
+    # La cadena causal es exactamente ésta: la sombra levanta `CoreLineageNotCertified` cuando, y sólo cuando, la
+    # compuerta del linaje rechaza; el generador emite la sección cuando, y sólo cuando, la sombra registró fallos.
+    # Se mide por la compuerta y no re-corriendo las dieciocho trayectorias, que es lo que el generador ya hizo.
+    la_compuerta_acepta = ev.core_lineage_ok()
+    assert la_compuerta_acepta is (ev.successor_status(rs.CORE_LINEAGE[-1]) == rs.CERTIFIED)
+    # El nombre del miembro activo sólo aparecía DENTRO de esa sección, así que la exigencia de que esté va en la
+    # misma rama: el documento nombra la etapa cuando tiene un fallo que contar, y cuando no lo tiene no nombra
+    # ninguna. Lo que en las dos ramas sigue prohibido, y es la mitad que de verdad protege `TD-868`, es que nombre
+    # una etapa que **ya no es la activa**: ésa es la desincronización a medias.
     anteriores = {version.version_id for version in rs.CORE_LINEAGE[:-1]}
+    if la_compuerta_acepta:
+        assert "### Lo que la sombra registró al abrirse" not in texto
+        assert "CoreLineageNotCertified" not in texto
+        assert "es un **candidato** del linaje" not in texto
+        assert rs.CORE_LINEAGE[-1].version_id not in texto, "sin fallo no hay nada de linaje que publicar"
+    else:
+        assert "### Lo que la sombra registró al abrirse" in texto
+        assert "CoreLineageNotCertified" in texto and "CANDIDATE" in texto
+        assert rs.CORE_LINEAGE[-1].version_id in texto, rs.CORE_LINEAGE[-1].version_id
     assert [name for name in sorted(anteriores) if name in texto] == [], "el documento nombra una etapa que ya no es la activa"
 
 

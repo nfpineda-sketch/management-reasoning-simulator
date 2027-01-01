@@ -295,7 +295,15 @@ def test_c1_the_candidate_says_which_core_ran_and_whether_it_is_certified(played
     assert identity["lineage"]["record"] == activo.record
     record = json.loads((ROOT / activo.record).read_text(encoding="utf-8"))
     assert identity["core_certification_status"] == record["certification"]["status"]
-    assert identity["core_certification_status"] != "CERTIFIED", "today the live core is a CANDIDATE and says so"
+    # *[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* El apartado 4 del mandato ordenó certificar la octava y
+    # el registro lo dice, así que la afirmación «hoy es un candidato» caducó. Lo que la sección protege --que el
+    # laboratorio diga QUÉ núcleo corrió y que su estado se **lea del registro** de ese miembro en vez de declararse
+    # aquí-- queda igual, y la aserción de arriba es la que lo sostiene. Se exige además que el estado sea uno de los
+    # dos que el contrato declara, para que un valor inventado no pase por ninguna de las dos direcciones.
+    import runtime_shadow_evidence as _ev
+    assert identity["core_certification_status"] == "CERTIFIED", "hoy el núcleo vivo está certificado y lo dice"
+    assert identity["core_certification_status"] in {rs.CANDIDATE, rs.CERTIFIED}
+    assert _ev.successor_status(activo) == identity["core_certification_status"]
     assert identity["lineage"]["not_claimed"], "the record's own 'not claimed' list travels with the identity"
 
 
@@ -558,10 +566,19 @@ def test_f4_the_shadow_findings_are_shown_and_never_hidden(played):
     # que una marca de alcance de función pudiera aplicarse. Lo arregla la adaptación declarada equivalente, en el
     # propio arnés (`real_core_lineage_reading()`), de modo que la sesión se juega con la lectura real. Desde
     # entonces esto pasa en las dos direcciones, y sigue rojo si el linaje llegara a certificar al candidato.
+    # *[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* El comentario de arriba lo anunciaba: «sigue rojo si el
+    # linaje llegara a certificar al candidato». El apartado 4 del mandato lo ordenó y la octava se certificó, así
+    # que la falla de linaje **ya no existe**. Lo que el título protege --que la sombra MUESTRE sus fallas y no las
+    # esconda-- se sigue exigiendo, y ahora por la vía que no depende de que haya una falla concreta: lo que el
+    # laboratorio publica es exactamente lo que la sesión de sombra registró, sin filtrar nada.
     lab, _turns = played
     failures = lab.mapping_failures()
-    assert any(str(item.get("exception")) == "CoreLineageNotCertified" for item in failures), failures
-    # ...y una falla de linaje NO detiene el laboratorio: que el candidato sea CANDIDATE es su razón de ser.
+    assert not any(str(item.get("exception")) == "CoreLineageNotCertified" for item in failures), failures
+    assert failures == [], failures
+    # «Nunca esconde»: lo publicado es, una a una, lo que la sesión de sombra registró.
+    registradas = [dict(vars(item)) for item in lab.enc.shadow.failures]
+    assert failures == registradas, (failures, registradas)
+    # ...y una falla de linaje no detenía el laboratorio; que ahora no haya ninguna tampoco lo detiene.
     assert lab.clock_problems() == []
 
 

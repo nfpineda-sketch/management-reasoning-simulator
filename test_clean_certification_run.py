@@ -8,6 +8,16 @@ escribió ningún bloque `certification`. No marcó retrospectivamente a la sext
 `skip`, ni un `xfail`, ni una deselección, ni una excepción. No tocó `clinical_core/`, el lector,
 `family_engine.py`, `clinical_cases.py`, `validation/`, los baselines, las concesiones ni las instantáneas. No
 despachó ninguna corrida.
+
+*[2027-01-01, `TD-2550`]* **El párrafo de arriba describe la línea que escribió este archivo, y ya no el árbol.** La
+corrida limpia que preparó salió verde (`53053992665` sobre `27cb445e`) y el apartado 4 del mandato autorizó lo que
+entonces faltaba: la octava enmienda quedó **certificada**, con su bloque `certification` escrito y su entrada del
+índice cerrada. Las pruebas que afirmaban el estado anterior se **invirtieron**, no se borraron, y cada inversión
+lleva un control que la pone roja si la conducta nueva se falsea. Lo que sigue intacto, y se comprueba aquí abajo:
+la sexta y la séptima siguen `CANDIDATE` y **no** se marcaron retrospectivamente;
+`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`; no hay ni un `skip`, ni un `xfail`, ni una deselección; y
+`clinical_core/`, el lector, `family_engine.py`, `clinical_cases.py`, `validation/`, los baselines, las concesiones y
+las instantáneas no se tocaron.
 """
 from __future__ import annotations
 
@@ -78,10 +88,13 @@ def test_a4_ni_un_skip_ni_un_xfail_ni_una_deseleccion_en_los_archivos_que_esta_l
 def test_b1_cada_control_negativo_se_pone_rojo_si_su_condicion_se_falsea(node):
     """Un control negativo que pasa pase lo que pase ya no es un control.
 
-    Se falsea exactamente lo que los trece afirman --que el núcleo común activo NO está certificado-- instalando una
-    lectura del linaje que contesta `CERTIFIED`. Esa lectura va **sin** el atributo `real` a propósito, de modo que
-    ni la marca ni `real_core_lineage_reading()` puedan deshacerla: así esto mide la mordida del control y no el
-    comportamiento del fixture.
+    Se falsea exactamente lo que los trece afirman instalando una lectura del linaje que contesta lo contrario. Esa
+    lectura va **sin** el atributo `real` a propósito, de modo que ni la marca ni `real_core_lineage_reading()`
+    puedan deshacerla: así esto mide la mordida del control y no el comportamiento del fixture.
+
+    *[2027-01-01, `TD-2550`]* La dirección del falseado se **invirtió** con la conducta que los trece miden: hasta la
+    certificación de la octava afirmaban que el núcleo activo NO estaba certificado y se falseaba a `CERTIFIED`;
+    ahora afirman que SÍ lo está y se falsea a `CANDIDATE`. El contrato de esta prueba no cambia ni una letra.
     """
     got = s.bites(node)
     assert got["called"] is True, got
@@ -90,14 +103,36 @@ def test_b1_cada_control_negativo_se_pone_rojo_si_su_condicion_se_falsea(node):
 
 
 @pytest.mark.real_core_lineage
+@pytest.mark.parametrize("node", [n for n in s.NEGATIVE_CONTROLS if n != s.NOT_CALLABLE_WITHOUT_ITS_HARNESS],
+                         ids=lambda n: n.split("::")[1][:34])
+def test_b1b_forzar_lo_que_ya_es_cierto_no_pone_rojo_a_ninguno(node):
+    """El control de la inversión: falsear en la dirección CONTRARIA no debe poner rojo a nadie.
+
+    *[2027-01-01, `TD-2550`]* Sin esto, una «inversión» podría ser una prueba que pasa porque el fixture le instala
+    una lectura, no porque mida el estado del linaje. Forzar `CERTIFIED` es hoy lo que el registro ya dice, así que
+    no falsea nada: cualquier rojo aquí significa que el control mide el fixture y no la conducta.
+    """
+    got = s.bites_towards_certified(node)
+    assert got["called"] is True, got
+    assert got["red"] is False, f"{node} se pone rojo al forzar lo que el registro ya dice: mide el fixture, no el linaje"
+
+
+@pytest.mark.real_core_lineage
 def test_b2_el_que_no_se_puede_invocar_muerde_en_el_mecanismo_del_que_depende():
     """`test_candidate_lab::test_f4` necesita un encuentro de laboratorio de varios minutos de núcleo. Lo que afirma
-    sale del conjunto de testigos, que falla cerrado sobre el linaje, y eso cuesta milisegundos: con la lectura real
-    se niega y nombra la razón; con la condición falseada no se niega y abre sus tres testigos."""
+    sale del conjunto de testigos, que falla cerrado sobre el linaje, y eso cuesta milisegundos.
+
+    *[2027-01-01, `TD-2550`: **INVERTIDA**.]* Las dos caras cambiaron de lado al certificarse la octava: con la
+    lectura REAL el conjunto abre sus tres testigos, y con la condición falseada a `CANDIDATE` se niega y nombra la
+    razón. Lo que esta prueba protege es lo mismo y sigue mordiendo igual: que la negativa del conjunto dependa del
+    **linaje** y de nada más, comprobado exigiendo que las dos lecturas den resultados OPUESTOS y que el texto de la
+    negativa sea el del linaje.
+    """
     got = s.ensemble_refusal_under_each_reading()
-    assert got["real_refuses"] is True and got["real_witnesses"] == 0, got
-    assert "not a certified member" in got["real_reason"] and "CANDIDATE" in got["real_reason"], got
-    assert got["falsified_refuses"] is False and got["falsified_witnesses"] == 3, got
+    assert got["real_refuses"] is False and got["real_witnesses"] == 3, got
+    assert got["falsified_refuses"] is True and got["falsified_witnesses"] == 0, got
+    assert "not a certified member" in got["falsified_reason"], got
+    assert "CANDIDATE" in got["falsified_reason"], got
     assert got["the_failure_it_publishes"] == "CoreLineageNotCertified"
 
 
@@ -111,21 +146,32 @@ def test_b3_el_control_positivo_no_deja_la_lectura_cambiada():
 # == c · las dos adaptaciones que la marca sola no da (`TD-1902`) ==================================================
 
 def test_c1_la_memoizacion_de_los_dos_arneses_es_sensible_a_la_lectura():
+    """*[2027-01-01, `TD-2550`]* El censo del arnés de la matriz pasa de **26** a **27** cachés sensibles a la
+    lectura: la función nueva `the_authority_gate_in_an_ordinary_process()`, que mide la compuerta en el proceso con
+    que corre la aplicación y no en la configuración de desarrollo. Lo que esta prueba protege --que **ninguna** caché
+    de los dos arneses sea un `lru_cache` pelado, porque la lectura del linaje tiene que estar en la clave-- no
+    cambia, y el pin sube porque la caché nueva también es sensible. Si alguien añadiera una pelada, la primera
+    aserción la señalaría antes que este número."""
     census = s.cache_census()
     for name, found in census.items():
         assert found["bare_lru_cache"] == (), (name, found["bare_lru_cache"])
         assert found["lineage_sensitive"], name
-    assert len(census["test_phase12_gi_matrix_analysis"]["lineage_sensitive"]) == 26, census
+    assert len(census["test_phase12_gi_matrix_analysis"]["lineage_sensitive"]) == 27, census
     assert len(census["test_integration_state_report_analysis"]["lineage_sensitive"]) == 1, census
 
 
 @pytest.mark.real_core_lineage
 def test_c2_dos_lecturas_dan_dos_entradas_y_el_valor_no_se_reusa():
     """El control positivo de la caché: si la clave no incluyera la lectura, `falsified_reading` repetiría la
-    primera y la segunda entrada no existiría. Era exactamente lo que ponía rojos a tres de los trece."""
+    primera y la segunda entrada no existiría. Era exactamente lo que ponía rojos a tres de los trece.
+
+    *[2027-01-01, `TD-2550`: **INVERTIDA**.]* Los dos valores cambiaron de lado --la lectura real es ahora
+    `CERTIFIED` y la falseada `CANDIDATE`-- porque la octava quedó certificada. Lo que la prueba exige es lo mismo,
+    y las tres afirmaciones que lo sostienen (dos entradas, el valor se mueve, la primera vuelve) no se tocan.
+    """
     got = s.cache_keys_on_the_reading()
-    assert got["real_reading"] == "CANDIDATE", got
-    assert got["falsified_reading"] == "CERTIFIED", got
+    assert got["real_reading"] == "CERTIFIED", got
+    assert got["falsified_reading"] == "CANDIDATE", got
     assert got["the_value_moved"] is True, got
     assert got["entries_after_one_reading"] == 1 and got["entries_after_two_readings"] == 2, got
     assert got["the_first_reading_came_back"] is True, got
@@ -260,24 +306,48 @@ def test_f3_la_cola_larga_publicada_queda_superada_y_su_registro_sellado_no_se_t
 # == g · lo que esta línea NO movió ================================================================================
 
 @pytest.mark.real_core_lineage
-def test_g1_la_compuerta_sigue_rechazando_al_nucleo_activo_y_la_autoridad_sigue_apagada():
-    """Lo que esto NO hizo, comprobado: certificar nada, prometer nada y ampliar nada."""
+def test_g1_la_compuerta_acepta_al_nucleo_activo_y_la_autoridad_SIGUE_apagada():
+    """*[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* El nombre anterior --«la compuerta sigue rechazando al
+    núcleo activo»-- describía el árbol de antes de la promoción que el apartado 4 del mandato ordenó.
+
+    Lo que esta prueba protege es lo que de verdad importaba: que **nada más** se moviera. Queda más estricta que
+    antes, porque ahora exige las dos cosas por separado --que la compuerta acepte por las cuatro condiciones que
+    evalúa, y que la autoridad en tiempo de ejecución siga apagada-- en vez de apoyarse en que el rechazo del linaje
+    lo mantuviera todo cerrado por sí solo.
+    """
     assert rs.COMMON_CORE_RUNTIME_AUTHORITY is False
     verdict = ev.core_lineage_verdict()
-    assert verdict["ok"] is False and verdict["status"] == rs.CANDIDATE, verdict
-    assert verdict["failed"] == ["active_core_certified"], verdict["failed"]
+    assert verdict["ok"] is True and verdict["status"] == rs.CERTIFIED, verdict
+    assert verdict["failed"] == [], verdict["failed"]
     assert verdict["historical_closure_verifies"] is True and verdict["active_core_recomputes"] is True, verdict
+    assert verdict["active_core"] == rs.CORE_LINEAGE[-1].version_id, verdict
+    # Certificar el núcleo activo NO certifica a ningún antecesor, y eso es exactamente lo que el apartado 4 resolvió.
+    assert [entry.version_id for entry in rs.CORE_LINEAGE
+            if not ev._is_the_historical_root(entry)
+            and ev.successor_status(entry) == rs.CANDIDATE] == ["PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"]
 
 
-def test_g2_el_registro_de_la_octava_sigue_candidato_y_sin_corrida():
-    """Escribir el bloque `certification` es del integrador, con la evidencia de la corrida real. Aquí no se tocó."""
+def test_g2_el_registro_de_la_octava_lleva_su_corrida_y_la_sexta_y_la_septima_NO():
+    """*[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* Antes fijaba que el bloque `certification` estuviera
+    vacío, porque escribirlo era del integrador. El apartado 4 del mandato lo autorizó y el integrador lo escribió.
+
+    Lo que sigue protegiendo, y con más piezas que antes: que la palabra `CERTIFIED` **venga con su evidencia** --el
+    digesto certificado, un candidato de 40 hex, una suite sin fallas ni errores y regresiones sin fallidas-- y que
+    no se haya marcado retrospectivamente a ninguna predecesora, que es la prohibición literal del mandato.
+    """
     import json
     record = json.loads((ROOT / "docs" / "revision" / "PHASE2_AMENDMENT_8.json").read_text(encoding="utf-8"))
     certification = record.get("certification") or {}
-    assert certification.get("status") == rs.CANDIDATE, certification
-    assert certification.get("candidate_commit") in (None, ""), certification
-    assert certification.get("certified_core_digest") in (None, ""), certification
-    assert certification.get("run") in (None, {}, ""), certification
+    assert certification.get("status") == rs.CERTIFIED, certification
+    assert len(str(certification.get("candidate_head"))) == 40, certification
+    assert certification.get("certified_core_digest") == rs.CORE_LINEAGE[-1].digest, certification
+    suite = certification.get("full_suite") or {}
+    assert suite.get("failures") == 0 and suite.get("errors") == 0 and suite.get("tests", 0) > 0, suite
+    assert (certification.get("regressions") or {}).get("failed") == 0, certification
+    # Y la prohibición literal: la sexta y la séptima NO se marcan retrospectivamente.
+    for name in ("PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"):
+        other = json.loads((ROOT / "docs" / "revision" / f"{name}.json").read_text(encoding="utf-8"))
+        assert (other.get("certification") or {}).get("status") == rs.CANDIDATE, name
 
 
 def test_g3_el_indice_de_registros_sellados_no_tiene_problemas():

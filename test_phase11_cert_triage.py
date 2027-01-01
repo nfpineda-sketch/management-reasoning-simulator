@@ -141,9 +141,18 @@ def test_e1_la_compuerta_real_sigue_negando_solo_la_certificacion():
     import runtime_shadow as rs
     import runtime_shadow_evidence as ev
     veredicto = ev.core_lineage_verdict()
-    assert veredicto["failed"] == ["active_core_certified"], veredicto
+    # *[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* La única condición negada era la certificación, y el
+    # apartado 4 del mandato la cerró. Lo que esta prueba protege --que el triaje no cambia ni una condición de la
+    # compuerta real, y que el veredicto hable del miembro activo-- es idéntico, y queda más estricto: antes se
+    # exigía UNA condición negada y ahora se exige el valor de las cuatro, con el estado leído del registro.
+    assert veredicto["failed"] == [], veredicto
     assert veredicto["active_core"] == rs.CORE_LINEAGE[-1].version_id
-    assert veredicto["status"] == "CANDIDATE"
+    assert veredicto["status"] == ev.successor_status(rs.CORE_LINEAGE[-1]) == "CERTIFIED"
+    assert veredicto["ok"] is True and veredicto["active_core_certified"] is True
+    # Y las dos que el mandato dejó expresamente sin certificar siguen sin certificar.
+    assert [v.version_id for v in rs.CORE_LINEAGE
+            if not ev._is_the_historical_root(v) and ev.successor_status(v) == rs.CANDIDATE] == [
+        "PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"]
 
 
 def test_e2_clasificar_no_promueve_nada():

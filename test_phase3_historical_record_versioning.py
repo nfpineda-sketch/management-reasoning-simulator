@@ -220,7 +220,28 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: `LEGACY_ENTRIES_DIGEST` no se movió e `index_problems()` sigue vacío.
 #: El valor anterior, el de esas mismas 182 entradas:
 #:     87da62d69d4c1260755c7e4a94abf9164ef9b522fb5c1a610c0f2b5470a2366d
-ALL_ENTRIES_DIGEST = "b7cc11e86fb99280a9bb1ebed069ad9b1a646d46efb252f06a5eb93c908535e1"
+#: *[2027-01-01, `TD-2550`, certificación técnica de la octava enmienda]* Se movió otra vez, y **qué entró está
+#: medido, no supuesto**: el índice pasa de **184** a **185** entradas, con el diff medido contra `27cb445e` en
+#: **9 líneas añadidas y 2 quitadas**. Los dos movimientos, y ninguno más:
+#:   · `PHASE2_AMENDMENT_8.json` pasa de `LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED` --que no lleva huella, porque el
+#:     registro todavía iba a cambiar-- a `LINEAGE_RECORD` con el sha256 del archivo ya certificado (`2016fe5c…`).
+#:     Es el mismo movimiento que hicieron la cuarta y la quinta al certificarse: **no** entra una entrada nueva por
+#:     este lado y ningún pin anterior se edita.
+#:   · `PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_3.json` (`…MEASURED_V4`) es la entrada nueva: el tercer
+#:     sucesor del registro que mide los requisitos de certificación de la octava, que el contrato exige porque el
+#:     SUJETO medido cambió de estado (`CANDIDATE` → `CERTIFIED`) y porque su código generador cambió. Los tres
+#:     antecesores siguen indexados con sus bytes.
+#:   · `PHASE13_HUMAN_REVIEW_PACKAGE_V4.json` (`TD-2555`) y `PHASE10_TRAJECTORY_REVIEW_PACKAGE_V3.json` (`TD-2556`)
+#:     son las otras dos entradas nuevas: los dos paquetes de revisión humana guardaban el estado del candidato en el
+#:     linaje, y la certificación lo movió. Sus antecesores siguen indexados con sus bytes y no se reescribieron.
+#: La línea quitada es el propio `entries_digest` del índice, que se **recomputa** con
+#: `historical_records.entries_digest` sobre el índice resuelto. `LEGACY_ENTRIES_DIGEST` no se movió --las mismas 101
+#: heredadas-- e `index_problems()` sigue vacío. Lo que esta constante protege no cambia.
+#: Total: 184 → **187** entradas, 3 nuevas y 0 quitadas; un pin anterior, el de la octava, pasa de no tener huella a
+#: tenerla, que es lo que certificarse hace con un registro de linaje abierto.
+#: El valor anterior, el de las 184 entradas de antes de la certificación:
+#:     b7cc11e86fb99280a9bb1ebed069ad9b1a646d46efb252f06a5eb93c908535e1
+ALL_ENTRIES_DIGEST = "c8c94f9fb34f59e3bf525d2869bdc1290290f63bc6c3d7b90f82bf1734bb2018"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

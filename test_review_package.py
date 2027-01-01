@@ -476,11 +476,26 @@ def test_j1_el_censo_de_modulos_raiz_no_ve_la_ruta_del_opioide():
 
 
 def test_j2_la_ruta_existe_por_un_paquete_de_directorio():
-    through = measure.route_through_a_package("PHASE4_OPIOID_REVIEW_SET.json")
+    """*[2027-01-01, `TD-2556`: **ADAPTADA**, no aflojada.]* Esta prueba medía la ruta de la representación
+    **superada** del opioide, que sólo alcanzaba `PHASE10_TRAJECTORY_REVIEW_PACKAGE_V1.json`. Al sellarse la V3 del
+    paquete de trayectorias, la V1 dejó de estar nombrada en el código del paquete --`ANTECESOR` nombra ahora a la
+    V2-- y esa ruta desapareció. Es coherente y no es un defecto: una representación superada no se abre.
+
+    Lo que la prueba existe para medir --que un **paquete de directorio** da una ruta que el censo de módulos raíz no
+    ve, porque deriva las trayectorias por medición sin nombrar el archivo-- se mide donde esa ruta existe de verdad:
+    sobre la representación VIVA. El nombre del registro se **deriva** del paquete en vez de escribirse, que es la
+    forma que no envejece con el próximo sucesor, y se conserva la otra mitad: la superada no tiene ruta.
+    """
+    import trajectory_package.index as tindex
+
+    through = measure.route_through_a_package("PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json")
     assert through["has_a_route"] is True
     assert through["packages"] == ["trajectory_package"]
-    assert through["records"] == ["PHASE10_TRAJECTORY_REVIEW_PACKAGE_V1.json"]
+    assert tindex.RECORD_PATH.name in through["records"], through["records"]
     assert through["flag"] == "MRS_TRAJECTORY_PACKAGE"
+    # Y la representación superada ya no se alcanza, porque el paquete dejó de nombrar el registro que la listaba.
+    superada = measure.route_through_a_package("PHASE4_OPIOID_REVIEW_SET.json")
+    assert superada["has_a_route"] is False and superada["records"] == [], superada
 
 
 def test_j3_control_negativo_un_conjunto_sin_ninguna_ruta():
@@ -500,7 +515,11 @@ def test_j4_el_opioide_queda_abrible_y_la_region_conjunta_no():
     assert "PHASE4_OPIOID_REVIEW_SET.json" not in rows, "la representación superada no es un grupo vivo"
     vivo = rows["PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json"]
     assert vivo["revisable_hoy"] is True and vivo["blockers"] == []
-    assert vivo["route_through_a_package"]["records"] == ["PHASE10_TRAJECTORY_REVIEW_PACKAGE_V2.json"]
+    # *[2027-01-01, `TD-2556`]* El nombre del registro se deriva del paquete en vez de escribirse: al sellarse la V3
+    # esta lista pasó a llevar las dos representaciones que el código nombra, y fijar una a mano vuelve a envejecer con
+    # el próximo sucesor. Lo que importa, y es lo que se exige, es que la ruta alcance el registro VIVO.
+    import trajectory_package.index as tindex
+    assert tindex.RECORD_PATH.name in vivo["route_through_a_package"]["records"], vivo["route_through_a_package"]
     assert rows["PHASE3_JOINT_REGION_V1_CANDIDATE_REVIEW_SET.json"]["revisable_hoy"] is False
     assert measure.summary()["trajectories_reviewable_today"] == 38
 

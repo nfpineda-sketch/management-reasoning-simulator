@@ -420,7 +420,22 @@ def test_g4_los_cursos_publicados_de_w4_solo_se_recalculan_con_la_vista_previa_y
     # un candidato, que es LA razón por la que estos cursos no se recalculan solos.
     import runtime_shadow_evidence as ev
     real = getattr(ev.successor_status, "real", ev.successor_status)
-    assert real(activo) == rs.CANDIDATE, real(activo)
+    # *[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada, y la prueba lo anunciaba: «si llegara a estar CERTIFICADO,
+    # esta prueba se pone roja y la declaración habría que reescribirla».]* El apartado 4 del mandato certificó la
+    # octava. La razón por la que estos cursos no se recalculan solos **no era** el estado del linaje: es la
+    # declaración `ONLY_RECOMPUTE_UNDER_THE_CERTIFICATION_PREVIEW`, que se exige arriba y no se toca. Lo que se sigue
+    # midiendo aquí es que el estado se lee del linaje REAL y no del previsualizado, y ahora con la lectura en las dos
+    # direcciones: la real dice lo que el registro del miembro activo dice, y bajo la vista previa un candidato se
+    # lee `CERTIFIED`. Se conserva además lo que el mandato prohíbe mover: la sexta y la séptima siguen `CANDIDATE`
+    # sobre la lectura real.
+    import json as _json
+    import pathlib as _pathlib
+    _raiz = _pathlib.Path(__file__).resolve().parent
+    registro = _json.loads((_raiz / activo.record).read_text(encoding="utf-8"))
+    assert real(activo) == registro["certification"]["status"] == rs.CERTIFIED, real(activo)
+    sin_certificar = [v.version_id for v in rs.CORE_LINEAGE
+                      if not ev._is_the_historical_root(v) and real(v) == rs.CANDIDATE]
+    assert sin_certificar == ["PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"], sin_certificar
 
 
 def test_g6_sobre_los_cursos_publicados_la_separacion_se_ve_de_verdad():

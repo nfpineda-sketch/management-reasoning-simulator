@@ -25,6 +25,33 @@ CATEGORIES = ("executable_on_the_core", "domains_effectively_transferred", "case
               "certifications_done_and_pending")
 
 
+def _what_is_pending(cells, evidence, rs) -> str:
+    """Qué queda pendiente de certificar, **medido** sobre el linaje y sobre la brecha, nunca escrito a mano.
+
+    *[2027-01-01, `TD-2551`]* Lo que esta función repara: la frase anterior nombraba una etapa concreta y un número
+    de celdas concreto, y al certificarse la octava las dos cosas dejaron de ser ciertas a la vez --la condición del
+    linaje ya no bloquea **ninguna** celda-- sin que ninguna prueba se pusiera roja. Ahora se mide: quién sigue
+    candidato, cuántas celdas bloquea la condición del linaje y, cuando no bloquea ninguna, qué las bloquea.
+    """
+    candidates = [entry.version_id for entry in rs.CORE_LINEAGE
+                  if not evidence._is_the_historical_root(entry)
+                  and evidence.successor_status(entry) != "CERTIFIED"]
+    blocked = [key for key, row in cells.items()
+               if any("active_core_certified" in reason for reason in row["blocked_by"])]
+    if blocked:
+        return (f"la certificación técnica de {', '.join(candidates) or 'un miembro del linaje'}, que es la "
+                f"condición `phase2_digest` de la compuerta y bloquea las {len(blocked)} celdas de la brecha")
+    import runtime_authority as ra
+    others = sorted({reason.split(":")[0] for key in cells for reason in cells[key]["blocked_by"]}
+                    & set(ra.GATE_CONDITIONS))
+    remaining = (f"Siguen sin certificar {', '.join(candidates)}, y cada certificación es una decisión propia: la "
+                 f"compuerta lee el estado del núcleo ACTIVO, no el de cada antecesor"
+                 if candidates else "Ningún miembro del linaje sigue sin certificar")
+    return (f"la condición `phase2_digest` de la compuerta ya no bloquea **ninguna** de las {len(cells)} celdas: el "
+            f"núcleo activo está certificado. {remaining}. Lo que bloquea la brecha ahora es el ALCANCE de la "
+            f"concesión viva, no el linaje: `{'`, `'.join(others)}`")
+
+
 @_preview.lineage_sensitive_cache(maxsize=1)
 def report() -> dict:
     import test_authority_transfer_itinerary_analysis as itinerary
@@ -91,8 +118,17 @@ def report() -> dict:
             "active_status": evidence.successor_status(rs.CORE_LINEAGE[-1]),
             "certified_members": tuple(e.version_id for e in rs.CORE_LINEAGE
                                        if evidence.successor_status(e) == "CERTIFIED"),
-            "pending": ("la certificación técnica de PHASE2_AMENDMENT_7, que es la condición `phase2_digest` de "
-                        "la compuerta y bloquea las 20 celdas de la brecha"),
+            # *[2027-01-01, `TD-2551`]* Antes esto era una frase fija --«la certificación técnica de
+            # PHASE2_AMENDMENT_7 … bloquea las 20 celdas de la brecha»-- y al certificarse la OCTAVA quedó
+            # **falsa** sin que nada se pusiera rojo: la condición del linaje ya no bloquea ninguna celda. Una
+            # cifra fija no puede decir la verdad de un árbol que se mueve, así que las dos se **miden**.
+            "still_candidate": tuple(e.version_id for e in rs.CORE_LINEAGE
+                                     if not evidence._is_the_historical_root(e)
+                                     and evidence.successor_status(e) != "CERTIFIED"),
+            "gap_cells_blocked_by_the_lineage": len(
+                [key for key, row in cells.items()
+                 if any("active_core_certified" in reason for reason in row["blocked_by"])]),
+            "pending": _what_is_pending(cells, evidence, rs),
         },
         # el dato que el punto 3 añade
         "the_next_transfer": {

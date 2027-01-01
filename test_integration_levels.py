@@ -150,7 +150,16 @@ def test_c3_el_noveno_nivel_separa_certificado_de_registrado():
     import runtime_shadow as rs
     assert certification["lineage"]["newest"] == rs.CORE_LINEAGE[-1].version_id
     assert certification["lineage"]["newest"] in {version.version_id for version in rs.CORE_LINEAGE}
-    assert certification["lineage"]["status"] == "CANDIDATE", "el miembro activo NO está certificado, y la fila lo dice"
+    # *[2027-01-01, `TD-2550`: **INVERTIDA**.]* El apartado 4 del mandato ordenó certificar la octava, que es el
+    # miembro activo, y el docstring de arriba ya declaraba ese pin como «un rojo previo a este ciclo y ajeno a él».
+    # Lo que el noveno nivel existe para medir --la separación entre REGISTRADO y CERTIFICADO-- no cambia y sigue
+    # exigida arriba: 6 certificados de 11 registrados. Lo que se exige aquí es que la fila diga el estado que el
+    # registro del miembro activo declara, y que certificarlo NO haya certificado a ningún antecesor.
+    assert certification["lineage"]["status"] == "CERTIFIED", "el miembro activo está certificado, y la fila lo dice"
+    import runtime_shadow_evidence as ev
+    assert [version.version_id for version in rs.CORE_LINEAGE
+            if not ev._is_the_historical_root(version)
+            and ev.successor_status(version) == "CANDIDATE"] == ["PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"]
 
 
 # == D · Lo que estos niveles no dicen ============================================================================

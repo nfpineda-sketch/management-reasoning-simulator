@@ -65,23 +65,39 @@ def test_a4_leer_los_requisitos_no_importa_el_verificador_ni_lo_ejecuta():
 
 @pytest.mark.real_core_lineage
 def test_b1_la_compuerta_falla_en_UNA_condicion_y_las_otras_tres_ya_valen():
+    """*[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* Era exacto --fallaba UNA y las otras tres ya valían-- y
+    el apartado 4 del mandato cerró esa una. Lo que esta prueba protege es lo mismo: que las **cuatro** condiciones
+    se midan una por una y que el veredicto no se dé por bueno en bloque. Queda más estricta, porque ahora se exige
+    el valor de las cuatro y no sólo de tres."""
     gate = a.gate_conditions()
     assert gate["active_core"] == a.SUBJECT
-    assert gate["status"] == rs.CANDIDATE
-    assert gate["failed"] == ("active_core_certified",), gate["failed"]
+    assert gate["status"] == rs.CERTIFIED
+    assert gate["failed"] == (), gate["failed"]
     assert gate["measured"]["historical_closure_verifies"] is True
     assert gate["measured"]["active_core_in_lineage"] is True
+    assert gate["measured"]["active_core_certified"] is True
     assert gate["measured"]["active_core_recomputes"] is True
-    assert gate["ok"] is False
+    assert gate["ok"] is True
 
 
 @pytest.mark.real_core_lineage
 def test_b2_el_registro_esta_LIGADO_y_su_bloque_de_certificacion_esta_vacio():
+    """*[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* El bloque ya no está vacío: el apartado 4 del mandato
+    autorizó escribirlo y el integrador lo escribió con la evidencia de la corrida real.
+
+    Lo que esta prueba protege --que el registro esté LIGADO a su entrada del linaje, y que la evidencia se cuente
+    pieza por pieza en vez de darse por hecha con una palabra-- queda igual de exigido, y ahora en el extremo
+    contrario: las seis piezas, **todas**, y cada una nombrada."""
     subject = a.subject_measured()
     assert subject["record_binding_all_met"] is True, subject["record_binding"]
-    assert subject["certification_evidence_met"] == 0, subject["certification_evidence"]
+    assert subject["certification_evidence_met"] == 6, subject["certification_evidence"]
     assert subject["certification_evidence_of"] == 6
-    assert subject["status_in_the_record"] == rs.CANDIDATE
+    assert all(subject["certification_evidence"].values()), subject["certification_evidence"]
+    assert subject["status_in_the_record"] == rs.CERTIFIED
+    assert subject["status_now"] == rs.CERTIFIED
+    # La nota que explicaba el `CANDIDATE` se conserva, bajo el nombre con que el registro guarda lo superado.
+    assert subject["the_reason_field_it_came_from"] == "note_superseded", subject["the_reason_field_it_came_from"]
+    assert "CANDIDATE es el estado declarado" in str(subject["the_record_says_why"])
 
 
 def test_b3_el_cierre_y_los_siete_miembros_anteriores_recomputan_desde_el_arbol_vivo():
@@ -161,10 +177,16 @@ def test_d1_con_la_certificacion_completa_dice_certified_y_sin_cualquier_pieza_n
 @pytest.mark.real_core_lineage
 def test_d2_el_predicado_no_toco_el_registro_real():
     """La medición de D1 pasa un registro sintético EN MEMORIA. El del disco sigue diciendo CANDIDATE."""
+    before = json.loads((ROOT / a.subject_entry().record).read_text(encoding="utf-8"))
     a.evidence_predicate_bites()
-    assert ev.successor_status(a.subject_entry()) == rs.CANDIDATE
-    assert json.loads((ROOT / a.subject_entry().record).read_text(encoding="utf-8"))[
-        "certification"]["status"] == rs.CANDIDATE
+    after = json.loads((ROOT / a.subject_entry().record).read_text(encoding="utf-8"))
+    # *[2027-01-01, `TD-2550`: **INVERTIDA**.]* El registro del disco ya no dice `CANDIDATE`, porque el apartado 4
+    # del mandato autorizó certificarlo. Lo que esta prueba protege --que pasar un registro SINTÉTICO en memoria no
+    # toque el del disco-- queda más estricto: antes se apoyaba en que el estado siguiera siendo el de antes, y
+    # ahora se comparan los bytes del registro antes y después de la medición, sea cual sea su estado.
+    assert after == before, "la medición tocó el registro real"
+    assert ev.successor_status(a.subject_entry()) == rs.CERTIFIED
+    assert after["certification"]["status"] == rs.CERTIFIED
 
 
 @pytest.mark.real_core_lineage
@@ -174,8 +196,14 @@ def test_d3_el_codigo_NO_exige_una_predecesora_certificada_aunque_el_registro_lo
     rule = a.predecessor_rule()
     assert rule["with_a_complete_certification_the_code_says"] == rs.CERTIFIED
     assert rule["the_code_requires_a_certified_predecessor"] is False
-    assert rule["the_record_declares_it_anyway"] is True
     assert rule["predecessors_still_candidate"] == ("PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7")
+    # *[2027-01-01, `TD-2550`: **INVERTIDA** en una aserción.]* La nota que declaraba que la octava «no puede
+    # certificarse antes» que su predecesora pasó a `note_superseded` al escribirse la certificación, y el registro
+    # declara ahora lo contrario: que la sexta y la séptima siguen CANDIDATE y NO se marcan retrospectivamente. Lo
+    # que se midió --que el código no lo exige, y que por tanto no hacerlo fue una decisión-- se confirmó haciéndola.
+    assert rule["the_record_declares_it_anyway"] is True, "la declaración anterior se conserva en el registro"
+    assert rule["the_record_now_states_predecessors_remain_candidate"] is True, rule
+    assert rule["and_that_they_are_not_marked_retrospectively"] is True, rule
 
 
 # == E · la cola larga: 17, en tres clases, y todas bloquean ======================================================
@@ -317,14 +345,24 @@ def test_g2_los_dos_registros_siguen_intactos_y_el_indice_no_tiene_problemas():
 
 @pytest.mark.real_core_lineage
 def test_h1_nada_de_esto_promueve_ningun_miembro_del_linaje():
+    """*[2027-01-01, `TD-2550`: **INVERTIDA** para la octava, intacta para las demás.]* Lo que esta prueba protegía
+    --que MEDIR los requisitos no promueve-- sigue protegido y es más fuerte que antes: lo que promovió a la octava
+    fue una **promoción explícita**, con su corrida y su bloque de certificación, y nada más. Se exige por tanto que
+    el estado de cada miembro sea exactamente el que su propio registro declara, que la sexta y la séptima sigan
+    `CANDIDATE` --la prohibición literal del mandato-- y que la autoridad en tiempo de ejecución siga apagada.
+    """
     assert rs.COMMON_CORE_RUNTIME_AUTHORITY is False
     for version in rs.CORE_LINEAGE:
         status = rs.CERTIFIED if ev._is_the_historical_root(version) else ev.successor_status(version)
-        if version.version_id in ("PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7", "PHASE2_AMENDMENT_8"):
+        if version.version_id in ("PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"):
             assert status == rs.CANDIDATE, version.version_id
         else:
             assert status == rs.CERTIFIED, version.version_id
-    assert ev.core_lineage_ok() is False
+    # El estado viene del registro de cada miembro y de ninguna otra parte: medir no lo escribe.
+    for name in ("PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"):
+        other = json.loads((ROOT / "docs" / "revision" / f"{name}.json").read_text(encoding="utf-8"))
+        assert (other.get("certification") or {}).get("status") == rs.CANDIDATE, name
+    assert ev.core_lineage_ok() is True
 
 
 def test_h2_este_modulo_no_escribe_en_el_nucleo_ni_en_ningun_registro_del_linaje():
@@ -350,9 +388,14 @@ def test_h2_este_modulo_no_escribe_en_el_nucleo_ni_en_ningun_registro_del_linaje
     # segundo sucesor el antecesor pasó a ser el primero de los sucesores. Lo que hay que proteger no es un nombre
     # suelto: es que **la cadena entera siga en disco**, que es lo que el contrato pide. Así queda más estricta, no
     # menos, porque ahora se exige cada eslabón y que ninguno sea el mismo archivo que otro.
-    cadena = (a.FIRST_RECORD_PATH, a.ANCESTOR_RECORD_PATH, a.RECORD_PATH)
+    # *[2027-01-01, `TD-2550`]* La cadena creció a cuatro con el tercer sucesor, y se lee de `CHAIN_PATHS` en vez de
+    # armarse aquí, para que un eslabón nuevo no pueda quedarse fuera de esta guarda sin que se vea.
+    cadena = a.CHAIN_PATHS
     assert a.FIRST_RECORD_PATH.name == "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS.json"
-    assert len({p.name for p in cadena}) == 3, cadena
+    assert len(cadena) == len(a.CHAIN_IDS) == 4, cadena
+    assert len({p.name for p in cadena}) == len(cadena), cadena
+    assert len(set(a.CHAIN_IDS)) == len(a.CHAIN_IDS), a.CHAIN_IDS
+    assert cadena[-1] == a.RECORD_PATH and cadena[-2] == a.ANCESTOR_RECORD_PATH
     for eslabon in cadena[:-1]:
         assert eslabon.exists(), f"el antecesor {eslabon.name} se conserva byte a byte"
     assert a.RECORD_PATH not in cadena[:-1]
@@ -376,7 +419,10 @@ def test_i1_el_registro_esta_sellado_y_no_tiene_problemas():
     stored = _stored()
     assert hr.record_problems(stored) == []
     assert stored["provenance"]["record_id"] == a.RECORD_ID
-    assert stored["subject_status_now"] == rs.CANDIDATE
+    # *[2027-01-01, `TD-2550`: **INVERTIDA**.]* El sujeto de esta medición cambió de estado, que es justo la razón
+    # de que el registro tenga un sucesor y no una corrección. Lo que la prueba protege --que el registro diga el
+    # estado del sujeto y que declare que no promueve nada-- no cambia.
+    assert stored["subject_status_now"] == rs.CERTIFIED
     assert stored["nothing_here_promotes_anything"] is True
 
 

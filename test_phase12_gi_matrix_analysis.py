@@ -1341,15 +1341,68 @@ def the_authority_gate_today() -> dict:
         "without_declaring_actions_it_also_fails": tuple(
             sorted(name for name, value in dict(first.get("conditions") or {}).items() if not value)),
         "the_grant_names": tuple(__import__("runtime_authority").AUTHORITY_DOMAIN),
-        "what_it_means": ("con las diez banderas puestas y declarando que ninguna acción no soportada ocurrió, la "
-                          "compuerta sigue CERRADA por UNA sola condición: la del linaje, porque el núcleo activo "
-                          "está en `CANDIDATE`. Esa condición **no la puede abrir un encargo de medición**: exige "
-                          "certificación técnica sobre un candidato inmutable"),
+        "what_it_means": WHAT_THE_DEVELOPMENT_PROBE_MEANS,
         "environment_passed_is_local": ("el diccionario se construye aquí y se pasa como argumento; `os.environ` "
                                         "no se toca y ninguna bandera queda encendida"),
         "provenance": "runtime_authority.gate(None, environ=<local>, case_id, family)",
         "status": PROPOSED,
     }
+
+
+#: *[2027-01-01, `TD-2550`]* Lo que esta sonda significa **cambió al certificarse la octava enmienda**, y la frase
+#: anterior --«sigue CERRADA por UNA sola condición: la del linaje»-- dejó de describir el árbol. Se declara el
+#: cambio en vez de ocultarlo, porque es exactamente lo que el apartado 33 del mandato obliga a verificar: la sonda
+#: **concede**, y lo que concede es la autoridad acotada de desarrollo que FD-P3-203 ya había decidido, con las
+#: cuatro banderas de desarrollo **suministradas por el arnés**. No es integración efectiva: el proceso de la
+#: aplicación no pone ninguna de esas cuatro, y la cifra de la sala se mide sobre el encuentro, no sobre esta sonda.
+WHAT_THE_DEVELOPMENT_PROBE_MEANS = (
+    "con las diez banderas de la configuración de DESARROLLO puestas por el arnés y declarando que ninguna acción no "
+    "soportada ocurrió, la compuerta CONCEDE desde que la octava enmienda quedó certificada: la condición del linaje "
+    "(`phase2_digest`) era la última que la cerraba. Esto **no** es integración efectiva y **no** cambia lo que ve el "
+    "residente: la aplicación no pone ninguna de las cuatro banderas de desarrollo, así que en su propio proceso la "
+    "compuerta sigue cerrada, y `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`")
+
+
+@_preview.lineage_sensitive_cache(maxsize=1)
+def the_authority_gate_in_an_ordinary_process() -> dict:
+    """**La misma compuerta, en el proceso en que corre la aplicación**: sin ninguna bandera de desarrollo.
+
+    *[2027-01-01, `TD-2550`]* Nació al certificarse la octava. Hasta entonces la sonda de desarrollo bastaba para
+    decir «la sala va a cero», porque la condición del linaje cerraba la compuerta **en las dos configuraciones**.
+    Certificar abrió la de desarrollo, así que la cifra de la sala ya no se puede leer de allí: la pregunta honesta
+    es qué contesta la compuerta **donde vive el residente**, y eso es lo que mide esta función.
+
+    No enciende nada: el entorno es un diccionario vacío construido aquí, que es lo que la aplicación tiene para
+    estas cuatro variables, y `gate` es una consulta.
+    """
+    import runtime_authority as ra
+    result = ra.gate(None, environ={}, case_id=CASES[0], family=FAMILY, unsupported=())
+    body = result.to_dict() if hasattr(result, "to_dict") else dict(vars(result))
+    conditions = dict(body.get("conditions") or {})
+    failing = tuple(sorted(name for name, value in conditions.items() if not value))
+    return {
+        "granted": bool(body.get("granted")),
+        "conditions": conditions,
+        "failing_conditions": failing,
+        "reasons": tuple(str(item) for item in (body.get("reasons") or ())),
+        "what_it_means": ("en el proceso ORDINARIO --el de la aplicación-- la compuerta no concede, y lo que falla "
+                          "son las banderas de desarrollo y la concesión explícita, no el linaje"),
+        "the_lineage_condition_holds_here_too": conditions.get("phase2_digest"),
+        "provenance": "runtime_authority.gate(None, environ={}, case_id, family)",
+        "status": PROPOSED,
+    }
+
+
+def _the_conditions_or_none(failing) -> str:
+    """Cómo se escribe una lista de condiciones fallidas que **puede estar vacía**.
+
+    *[2027-01-01, `TD-2550`]* El defecto que esto repara: el generador daba por hecho que siempre quedaría al menos
+    una condición sin cumplir e interpolaba la lista a secas, así que al certificarse la octava el documento salió
+    con un par de comillas vacías y con una frase que se contradecía a sí misma. No se inventa una condición que ya
+    no falla: se dice que no queda ninguna.
+    """
+    names = tuple(failing or ())
+    return "`" + "`, `".join(names) + "`" if names else "**ninguna: las diez se cumplen**"
 
 
 # == 13 · las cifras agregadas que el mandato pide =============================================================
@@ -1365,12 +1418,20 @@ def aggregate() -> dict:
     from candidate_lab import bedside
     computes = who_computes()
     gate = the_authority_gate_today()
+    ordinary = the_authority_gate_in_an_ordinary_process()
     moved = quantities_moved_by_each_order()
     seen = what_the_user_sees()
     not_read = computed_but_not_read()
     sustained = [field.key for field in bedside.FIELDS if field.provenance == bedside.FROM_THE_CORE]
+    # *[2027-01-01, `TD-2550`]* Esta lista estaba calculada y **no se usaba**: la cifra de la sala salía de la sonda
+    # de desarrollo. Mientras esa sonda no concedía, las dos coincidían en cero y la diferencia no se veía; al
+    # certificarse la octava, la sonda pasó a conceder y la lista siguió vacía. Ahora la cifra se mide de aquí --de
+    # los motores que el encuentro REALMENTE mostró-- y la sonda de desarrollo va al lado, como lo que es.
+    engines_shown: dict = {}
+    for entry in seen.values():
+        engines_shown.update(entry["engine_of_the_number_shown"])
     room = [key for key in bedside.FIELD_KEYS
-            if seen[key]["engine_of_the_number_shown"].get(key) == "CERTIFIED_DEVELOPMENT_PRESSURE_AUTHORITY"]
+            if engines_shown.get(key) == "CERTIFIED_DEVELOPMENT_PRESSURE_AUTHORITY"]
     reaching = [label for label, record in moved.items() if record["reaches_the_mechanism"]]
     acting = [label for label, record in moved.items()
               if record["reaches_the_mechanism"] and record["quantities_moved"]]
@@ -1380,17 +1441,35 @@ def aggregate() -> dict:
     return {
         "observables_the_core_effectively_governs": {
             "in_the_resident_room": {
-                "count": len(ra.AUTHORITY_DOMAIN) if gate["granted"] else 0,
-                "which": tuple(ra.AUTHORITY_DOMAIN) if gate["granted"] else (),
+                "count": len(room),
+                "which": tuple(room),
                 "of": len(bedside.FIELDS),
-                "fraction": (f"{len(ra.AUTHORITY_DOMAIN)} / {len(bedside.FIELDS)}" if gate["granted"]
-                             else f"0 / {len(bedside.FIELDS)}"),
+                "fraction": f"{len(room)} / {len(bedside.FIELDS)}",
+                "measured_on": ("los motores que el encuentro REALMENTE mostró, campo por campo "
+                                "(`what_the_user_sees()[*]['engine_of_the_number_shown']`), no sobre una compuerta"),
+                "the_engines_the_resident_saw": tuple(sorted(set(engines_shown.values()))),
                 "the_grant_names": tuple(ra.AUTHORITY_DOMAIN),
-                "but_the_gate_is_granted_today": gate["granted"],
-                "failing_gate_conditions": gate["failing_conditions"],
-                "why": ("con todas las banderas puestas la compuerta sigue cerrada: "
-                        + "; ".join(gate["reasons"])),
+                "but_the_gate_is_granted_today": ordinary["granted"],
+                "failing_gate_conditions": ordinary["failing_conditions"],
+                "why": ("en el proceso de la aplicación la compuerta no concede: "
+                        + "; ".join(ordinary["reasons"])),
                 "and_only_in": "los minutos que la autoridad viva de desarrollo comprometiera, si pudiera armarse",
+                # *[2027-01-01, `TD-2550`]* Lo que certificar la octava SÍ movió, dicho entero y en su sitio. El
+                # apartado 33 del mandato prohíbe actualizar esta cifra «sin evidencia de integración efectiva», y
+                # conceder una compuerta bajo banderas que la aplicación no pone no es esa evidencia.
+                "if_the_ten_development_flags_were_set": {
+                    "the_gate_grants": gate["granted"],
+                    "it_would_name": tuple(ra.AUTHORITY_DOMAIN),
+                    "hypothetical_fraction": f"{len(ra.AUTHORITY_DOMAIN)} / {len(bedside.FIELDS)}",
+                    "failing_conditions_there": gate["failing_conditions"],
+                    "this_is_not_effective_integration": (
+                        "es el cómputo hipotético «si alguien pusiera las diez banderas». La aplicación no pone "
+                        "ninguna de las cuatro de desarrollo, el encuentro medido no mostró ni un número del núcleo "
+                        "común y `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`"),
+                    "what_changed_when_the_eighth_was_certified": (
+                        "la condición del linaje (`phase2_digest`) era la ÚNICA que cerraba esta sonda; ahora se "
+                        "cumple, así que la sonda concede. La cifra de la sala **no se mueve por eso**"),
+                },
             },
             "in_the_faculty_lab": {
                 "count": len(sustained), "which": tuple(sorted(sustained)),
@@ -1562,6 +1641,7 @@ def render() -> str:
     import runtime_shadow as rs
     built = matrix()
     gate = the_authority_gate_today()
+    ordinary = the_authority_gate_in_an_ordinary_process()
     totals = aggregate()
     not_read = computed_but_not_read()
     watch = substitution_watch()
@@ -1604,11 +1684,24 @@ def render() -> str:
         "",
         "## 0. Las cinco frases que esta medición cambia",
         "",
-        f"1. **Hoy, en ninguna configuración, el residente ve un número calculado por el núcleo común.** La "
-        f"concesión nombra `{'`, `'.join(room['the_grant_names'])}`, pero con las diez banderas puestas la "
-        f"compuerta de autoridad **sigue cerrada** por una sola condición: "
-        f"`{'`, `'.join(gate['failing_conditions'])}`. La cifra honesta de la sala es **{room['fraction']}**, no "
-        f"3 / 17.",
+        f"1. **En la configuración con que corre la aplicación, el residente no ve ni un número calculado por el "
+        f"núcleo común.** Medido sobre el encuentro, campo por campo: los "
+        f"{room['of']} que ve vienen de "
+        f"`{'`, `'.join(room['the_engines_the_resident_saw'])}`, y del núcleo común vienen "
+        f"**{room['count']}**. En ese proceso la compuerta de autoridad tampoco concede, y lo que le falta es "
+        f"{_the_conditions_or_none(ordinary['failing_conditions'])}. La cifra honesta de la sala es "
+        f"**{room['fraction']}**. Con las diez banderas de la configuración de **desarrollo** puestas por un arnés, "
+        f"la compuerta "
+        + ("**sí** concede desde que la octava enmienda quedó certificada, y nombraría "
+           f"`{'`, `'.join(room['the_grant_names'])}`: "
+           f"{room['if_the_ten_development_flags_were_set']['hypothetical_fraction']} es el cómputo **hipotético** "
+           f"«si alguien pusiera las diez banderas», no integración efectiva —la aplicación no pone ninguna de las "
+           f"cuatro de desarrollo y `COMMON_CORE_RUNTIME_AUTHORITY` sigue en "
+           f"`{rs.COMMON_CORE_RUNTIME_AUTHORITY}`—."
+           if room["if_the_ten_development_flags_were_set"]["the_gate_grants"] else
+           "**sigue cerrada** por "
+           f"{_the_conditions_or_none(gate['failing_conditions'])}, así que ni siquiera ese cómputo hipotético "
+           f"llega a 3 / 17."),
         f"2. **El laboratorio docente sí lee nueve de los diecisiete** ({lab['fraction']}) —y "
         f"{counted['how_many_extra']} campos más del control de la fuente que el residente no ve, "
         f"{counted['what_the_lab_declares_in_total']} declarados en total—, y es el **único** "
@@ -1840,7 +1933,12 @@ def render() -> str:
         "| indicador del mandato | cifra | qué cuenta y qué deja fuera |",
         "|---|---|---|",
         f"| observables que el núcleo gobierna efectivamente · **sala** | **{room['fraction']}** | "
-        f"la compuerta de autoridad no está concedida hoy: `{'`, `'.join(gate['failing_conditions'])}` |",
+        f"medido sobre los motores que el encuentro mostró; en el proceso de la aplicación la compuerta de autoridad "
+        f"no concede y le falta {_the_conditions_or_none(ordinary['failing_conditions'])} |",
+        f"| · el mismo indicador **si alguien pusiera las diez banderas de desarrollo** | "
+        f"**{room['if_the_ten_development_flags_were_set']['hypothetical_fraction']}** hipotético | "
+        f"{room['if_the_ten_development_flags_were_set']['this_is_not_effective_integration']}; con esas banderas a "
+        f"la compuerta le falta {_the_conditions_or_none(gate['failing_conditions'])} |",
         f"| observables que el núcleo gobierna efectivamente · **laboratorio** | **{lab['fraction']}** | "
         f"{lab['and_only_in']} |",
         f"| pacientes sostenidos íntegramente por el núcleo | **{totals['patients_the_core_sustains_entirely']['count']}** | "

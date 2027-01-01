@@ -53,22 +53,32 @@ def test_b1_la_brecha_tiene_veinte_celdas_con_nombre():
 # aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
 @pytest.mark.real_core_lineage
 def test_b2_ninguna_celda_esta_lista_porque_el_linaje_es_CANDIDATE():
-    """**El hallazgo del itinerario: la prioridad principal está bloqueada por la certificación del linaje.**
+    """**El hallazgo del itinerario**, medido otra vez después de certificar.
 
-    Mientras el núcleo activo sea `CANDIDATE`, `active_core_certified` niega toda transferencia, así que ninguna
-    celda puede estar a un solo paso. Es la misma causa que clasifica las 57 fallas del candidato anterior.
+    *[2027-01-01, `TD-2552`: **INVERTIDA**, no borrada.]* Era cierto: mientras el núcleo activo fue `CANDIDATE`,
+    `active_core_certified` negaba toda transferencia y las 19 celdas de la brecha caían por esa única condición.
+    El apartado 4 del mandato ordenó certificar la octava y eso se cumplió, así que **la condición del linaje ya no
+    bloquea ninguna celda: 0 de 19**.
+
+    Lo que el título sigue diciendo con razón es lo que importaba: **ninguna celda está lista**. Certificar el núcleo
+    no transfirió nada. Lo que las bloquea ahora está medido y es otra cosa --el ALCANCE de la concesión viva, que
+    nombra dos casos y tres observables--, y eso es un hallazgo, no un detalle: la prioridad principal no estaba
+    bloqueada sólo por la certificación.
     """
-    assert it.counts()[it.READY] == 0
+    assert it.counts()[it.READY] == 0, "certificar el núcleo no deja ninguna celda a un solo paso"
     rows = it.itinerary()
     blocked_by_lineage = [k for k, r in rows.items()
                           if any("active_core_certified" in reason for reason in r["blocked_by"])]
-    # Lo que esta prueba protege es que **todas** las celdas de la brecha caen por la misma condición, no que sean
-    # veinte: se afirma contra el conteo y no contra un literal, que es lo que la hace seguir mordiendo si la brecha
-    # cambia de tamaño. El número de hoy, 19, se declara al lado (`TD-856`).
-    assert len(blocked_by_lineage) == it.counts()[it.NEEDS_READING] == 19, \
-        "todas las celdas de la brecha, por la misma condición"
+    assert blocked_by_lineage == [], "la condición del linaje ya no bloquea ninguna celda"
+    # Y la brecha sigue entera: las mismas 19 celdas, bloqueadas por el alcance de la concesión y no por el linaje.
+    gap = [k for k, r in rows.items() if r["state"] == it.NEEDS_READING]
+    assert len(gap) == it.counts()[it.NEEDS_READING] == 19
+    causes = {reason.split(":")[0] for k in gap for reason in rows[k]["blocked_by"]}
+    assert causes <= {"family_and_case", "authority_domain"}, causes
+    assert "family_and_case" in causes and "authority_domain" in causes, causes
+    assert all(rows[k]["blocked_by"] for k in gap), "ninguna celda de la brecha queda sin causa nombrada"
     import test_candidate_failure_classification as classification
-    assert classification.the_gate_refusal()["active_core_status"] == "CANDIDATE"
+    assert classification.the_gate_refusal()["active_core_status"] == "CERTIFIED"
 
 
 def test_b3_el_siguiente_dominio_se_elige_midiendo_no_opinando():

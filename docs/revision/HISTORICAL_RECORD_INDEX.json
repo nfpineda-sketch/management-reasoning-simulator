@@ -530,7 +530,8 @@
    "class": "LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED"
   },
   "PHASE2_AMENDMENT_8.json": {
-   "class": "LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED"
+   "class": "LINEAGE_RECORD",
+   "file_sha256": "2016fe5ce4677142175cd303b1a600562d5def378ec5388c86fae1eb2a1eb73b"
   },
   "PHASE3_BLEED_RATE_SCALE_CHECKPOINT.json": {
    "class": "LEGACY_UNVERSIONED",
@@ -891,8 +892,26 @@
    "record_id": "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V3",
    "record_digest": "fcfeba78a7d1212f41bae27168fbbdcdd6bf2e9faaec1b331ee9e0a99b651abe",
    "file_sha256": "06b395db7f629a7c9eecf6a71fc0ac88f519d33efbf7c9b935614a5ad4ec7bf4"
+  },
+  "PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_3.json": {
+   "class": "VERSIONED",
+   "file_sha256": "631b287962c2ad7d8698478e90e7cf0a418580bca730e8a128990e1cf0b90b52",
+   "record_id": "EIGHTH_CERTIFICATION_REQUIREMENTS_MEASURED_V4",
+   "record_digest": "06c2f2481e4e7174a5ddbb19d5145bde9de5b9f1d7466506bac838adc4a57010"
+  },
+  "PHASE13_HUMAN_REVIEW_PACKAGE_V4.json": {
+   "class": "VERSIONED",
+   "file_sha256": "77f7563bca3e1566ee65dd1b0d09ba50142e1502f1d24886718bf30b3885490c",
+   "record_id": "HUMAN_REVIEW_PACKAGE_V4",
+   "record_digest": "671afe547caa8dd1d02a3d790a51644b22f78c207b2fba1a7f5614e1a948cbbc"
+  },
+  "PHASE10_TRAJECTORY_REVIEW_PACKAGE_V3.json": {
+   "class": "VERSIONED",
+   "file_sha256": "805604dd246bcec708b7be8932a9038a16c1e82eba87cadb68c53d237db47234",
+   "record_id": "TRAJECTORY_REVIEW_PACKAGE_V3",
+   "record_digest": "59373520b6e6e339696f05924c60349ee93d0f12031e36ea3aeef92ec3d89900"
   }
  },
  "rule": "A record listed here is immutable: its bytes are the pinned ones. It is never regenerated under new code; a newer representation is a successor record that names the one it supersedes.",
- "entries_digest": "b7cc11e86fb99280a9bb1ebed069ad9b1a646d46efb252f06a5eb93c908535e1"
+ "entries_digest": "c8c94f9fb34f59e3bf525d2869bdc1290290f63bc6c3d7b90f82bf1734bb2018"
 }

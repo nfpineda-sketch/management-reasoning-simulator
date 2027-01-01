@@ -207,7 +207,7 @@ Cada compuerta se LEE de donde vive y se evalúa aquí; ninguna se declara cerra
 | compuerta | qué comprueba | valor hoy | ¿sigue cerrada? |
 |---|---|---|---|
 | `COMMON_CORE_RUNTIME_AUTHORITY` | que el núcleo común no tenga autoridad en tiempo de ejecución; el motor de familias heredado sigue siendo la única autoridad | `False` | sí |
-| `core_lineage_ok` | que el núcleo activo sea un miembro CERTIFICADO del linaje, leído del registro REAL y nunca a través de una vista previa de certificación; es un REQUISITO y no una compuerta que deba seguir cerrada, así que su valor sigue al estado que el registro sellado del miembro activo declara: se cumple con una etapa CERTIFIED y no se cumple mientras una etapa recién abierta diga CANDIDATE, sin que eso abra nada | `active_core: PHASE2_AMENDMENT_8, real_status: CANDIDATE` | sí |
+| `core_lineage_ok` | que el núcleo activo sea un miembro CERTIFICADO del linaje, leído del registro REAL y nunca a través de una vista previa de certificación; es un REQUISITO y no una compuerta que deba seguir cerrada, así que su valor sigue al estado que el registro sellado del miembro activo declara: se cumple con una etapa CERTIFIED y no se cumple mientras una etapa recién abierta diga CANDIDATE, sin que eso abra nada | `active_core: PHASE2_AMENDMENT_8, real_status: CERTIFIED` | requisito **cumplido** |
 | `runtime_authority.gate` | las diez condiciones de la autoridad acotada de desarrollo de presión de GI, evaluadas todas y no hasta el primer fallo | `conditions: 10, granted: False` | sí |
 | `MRS_PHASE3_GI_PILOT` | la configuración del piloto con residentes, apagada por omisión; el piloto sigue pospuesto | `False` | sí |
 | `may_read_evidence` | que el documento oficial del programa esté verificado; un marco provisional no puede leer la evidencia de ningún encuentro real | `EMERGENCY_MEDICINE_REFERENCE: True, HOSPITAL_MEDICINE_ADAPTABILITY_TEST: False, INTERNAL_MEDICINE_ADAPTABILITY_TEST: False` | sí |
@@ -241,7 +241,7 @@ cuántas condiciones se evalúan, no cuáles fallan: cuáles de las diez condici
 ## Apéndice · cómo se reproduce
 
 Arnés `test_integration_cost_analysis.py`; pruebas `test_integration_cost.py`. Esquema `integration_cost_v1`. Llamadas de IA:
-**0**. Huella de la medición: `7cc9298609c2bf04994c5d366051ead8b495dfe2e70ec8c75d56ecdb82ffabee`.
+**0**. Huella de la medición: `1cb5139963a221d507bc9869150457c9847a1e151a58a2ff1c11439c46c879fc`.
 
 La huella cubre lo que este documento enseña —el censo, los niveles, el orden, las compuertas y el alcance de las
 ocho piezas— y **no** la versión del código: cambia cuando cambia una medición, no cuando cambia el commit.

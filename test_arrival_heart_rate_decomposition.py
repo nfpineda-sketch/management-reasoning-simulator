@@ -99,5 +99,12 @@ def test_e1_nada_de_esto_toca_el_nucleo_ni_la_autoridad():
     # etapa sobre la que se escribió sigue EN el linaje (nadie la retiró) y se deja intacta la afirmación del
     # estado, que es la que hace de control negativo.
     assert "PHASE2_AMENDMENT_7" in [v.version_id for v in rs.CORE_LINEAGE], "la etapa sobre la que se midió sigue en el linaje"
-    assert evidence.successor_status(rs.CORE_LINEAGE[-1]) == "CANDIDATE"
+    # *[2027-01-01, `TD-2550`: **INVERTIDA**.]* El apartado 4 del mandato ordenó certificar la octava, así que el
+    # miembro activo ya no se lee `CANDIDATE`. Lo que esta prueba protege --que esta capa no abra ninguna enmienda ni
+    # ninguna autoridad-- no depende de CUÁL sea ese estado, sino de que esta capa no lo haya movido: por eso se
+    # exige el estado que el registro declara Y que la sexta y la séptima, que nadie certificó, sigan candidatas.
+    assert evidence.successor_status(rs.CORE_LINEAGE[-1]) == "CERTIFIED"
+    assert [v.version_id for v in rs.CORE_LINEAGE
+            if not evidence._is_the_historical_root(v)
+            and evidence.successor_status(v) == "CANDIDATE"] == ["PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"]
     assert any("no edita `clinical_core/`" in text for text in d.what_this_does_not_do())

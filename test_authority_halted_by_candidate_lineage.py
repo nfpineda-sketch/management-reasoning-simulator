@@ -11,6 +11,18 @@ del par) ataron correctamente el alcance al núcleo nuevo, pero **no tocan —ni
 **Consecuencia para el orden del trabajo:** el punto 1 del mandato (certificar) es **precondición** del punto 2
 (transferir autoridad), no una línea paralela. Mientras la séptima siga candidata, ningún caso del banco se
 sostiene en el núcleo con autoridad, ni siquiera parcialmente.
+
+*[2027-01-01, `TD-2550`]* **La premisa de arriba describe el árbol de entonces y ya no el de hoy**, y su propia
+`test_a3` lo anunció: «sí se pondrá roja el día que la etapa activa se certifique, y ése es el rojo correcto». El
+apartado 4 del mandato del 2026-12-31 autorizó certificar la **octava** enmienda, que es la etapa activa, y se
+certificó (corrida `53053992665` sobre `27cb445e`). La condición `active_core_certified` / `phase2_digest` **se
+cumple** ahora, en cualquier configuración y sin ninguna, porque no depende de la configuración. Las cuatro pruebas
+de este archivo se **invirtieron**, no se borraron, y lo que miden es el reverso exacto de la misma propiedad:
+
+* el punto 1 está cumplido: la condición del linaje ya no detiene nada;
+* cumplirlo **no transfirió ninguna autoridad**: la compuerta sigue sin conceder con esta configuración, la sexta y
+  la séptima siguen `CANDIDATE` --no se marcaron retrospectivamente-- y `COMMON_CORE_RUNTIME_AUTHORITY` sigue en
+  `False`.
 """
 
 from __future__ import annotations
@@ -41,12 +53,20 @@ def _gate():
 # aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
 @pytest.mark.real_core_lineage
 def test_a1_la_compuerta_no_concede_y_una_de_las_razones_es_el_linaje_candidato():
+    """*[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* El apartado 4 del mandato ordeno certificar la octava,
+    asi que la razon del linaje ya no esta entre las que la compuerta da. Lo que esta prueba protege --que la
+    compuerta NOMBRE lo que le falta, en vez de dejarlo deducir-- queda igual de exigido: se fija que la condicion
+    del linaje se cumpla, que la compuerta siga sin conceder, y que la razon que ahora da sea exactamente la suya.
+    El nombre guarda el estado que este archivo midio."""
     gate = _gate()
     assert gate.granted is False
     failing = {name for name, holds in gate.conditions.items() if not holds}
-    assert "phase2_digest" in failing, gate.conditions
-    assert any("is not a certified member of the core lineage" in str(r) for r in gate.reasons), gate.reasons
-    assert any("CANDIDATE" in str(r) and "active_core_certified" in str(r) for r in gate.reasons), gate.reasons
+    assert "phase2_digest" not in failing, gate.conditions
+    assert gate.conditions["phase2_digest"] is True, gate.conditions
+    assert not any("is not a certified member of the core lineage" in str(r) for r in gate.reasons), gate.reasons
+    # Lo que la cierra ahora, con esta configuracion, es una bandera del proceso: se nombra y no se deduce.
+    assert failing == {"authority_flag"}, gate.conditions
+    assert any("MRS_PHASE3_AUTHORITY" in str(r) for r in gate.reasons), gate.reasons
 
 
 def test_a2_la_concesion_si_esta_re_ligada_correctamente_al_nucleo_activo():
@@ -84,9 +104,16 @@ def test_a3_el_linaje_activo_es_candidato():
     séptima, sigue comprobada **como miembro** del linaje.]*"""
     verdict = ev.core_lineage_verdict()
     assert verdict["active_core"] == rs.CORE_LINEAGE[-1].version_id
-    assert verdict["status"] == rs.CANDIDATE
-    assert verdict["active_core_certified"] is False
+    # *[2027-01-01, `TD-2550`: **INVERTIDA**.]* Este es el rojo que el comentario de arriba anuncio: «si se pondra
+    # roja el dia que la etapa activa se certifique, y ese es el rojo correcto». Ese dia llego. La premisa del
+    # archivo --la autoridad detenida por un linaje candidato-- deja de valer, y lo que se exige en su lugar es lo
+    # que SI es cierto y hay que proteger: el nucleo activo esta certificado, y la sexta y la septima NO lo estan.
+    assert verdict["status"] == rs.CERTIFIED
+    assert verdict["active_core_certified"] is True
     assert "PHASE2_AMENDMENT_7" in {version.version_id for version in rs.CORE_LINEAGE}
+    assert [version.version_id for version in rs.CORE_LINEAGE
+            if not ev._is_the_historical_root(version)
+            and ev.successor_status(version) == rs.CANDIDATE] == ["PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"]
 
 
 # P14-09 (`TD-1902`, mandato del 2026-12-31): CONTROL NEGATIVO DEL LINAJE REAL. Lo que afirma es que el
@@ -96,14 +123,20 @@ def test_a3_el_linaje_activo_es_candidato():
 # aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
 @pytest.mark.real_core_lineage
 def test_b1_la_condicion_del_linaje_no_se_arregla_con_configuracion():
-    """Ninguna variable de entorno la mueve: sólo certificar. Se comprueba añadiendo cuanta configuración se
-    quiera y viendo que `phase2_digest` sigue fallando."""
+    """*[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* Era cierto --ninguna variable de entorno la movia, solo
+    certificar-- y se cumplio: certificar la movio. Lo que esta prueba protege es la misma propiedad leida al
+    derecho: que `phase2_digest` responda al ESTADO DEL LINAJE y no a la configuracion. Antes se comprobaba siendo
+    generoso con la configuracion y viendo que seguia fallando; ahora se comprueba que se cumple con la
+    configuracion generosa Y tambien sin ninguna configuracion, que es lo que demuestra que no depende de ella."""
     generous = dict(DEVELOPMENT_ENVIRON)
     generous.update({"MRS_PHASE3_COMMON_CORE": "on", "MRS_PHASE3_DEV_AUTHORITY": "on",
                      "MRS_COMMON_CORE_AUTHORITY": "on", "MRS_ENV": "development"})
     gate = ra.gate(None, environ=generous, case_id="gi_bleed_57m", family="gi_bleed", unsupported=())
-    assert gate.conditions["phase2_digest"] is False
-    assert gate.granted is False
+    assert gate.conditions["phase2_digest"] is True
+    bare = ra.gate(None, environ={}, case_id="gi_bleed_57m", family="gi_bleed", unsupported=())
+    assert bare.conditions["phase2_digest"] is True, "la condicion del linaje no depende de la configuracion"
+    # Y lo que la configuracion SI mueve sigue sin conceder en los dos casos: certificar no abrio la autoridad.
+    assert gate.granted is False and bare.granted is False
 
 
 # P14-09 (`TD-1902`, mandato del 2026-12-31): CONTROL NEGATIVO DEL LINAJE REAL. Lo que afirma es que el
@@ -113,12 +146,14 @@ def test_b1_la_condicion_del_linaje_no_se_arregla_con_configuracion():
 # aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
 @pytest.mark.real_core_lineage
 def test_b2_el_punto_1_es_precondicion_del_punto_2():
-    """Mientras la séptima siga candidata, **ningún** caso se sostiene en el núcleo con autoridad: ni los dos de
-    GI, que son los únicos que la concesión nombra."""
+    """*[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* El punto 1 era precondicion del punto 2 y ya esta
+    cumplido: la condicion del linaje se cumple para los dos casos que la concesion nombra. Lo que se exige ahora es
+    la otra mitad de la misma frase, la que importa para el orden del trabajo: cumplir la precondicion **no**
+    transfiere ninguna autoridad por si solo. Con esta configuracion la compuerta sigue sin conceder."""
     for case_id in g.LIVE_GRANT["cases"]:
         gate = ra.gate(None, environ=DEVELOPMENT_ENVIRON, case_id=case_id, family="gi_bleed", unsupported=())
+        assert gate.conditions["phase2_digest"] is True, case_id
         assert gate.granted is False, case_id
-        assert gate.conditions["phase2_digest"] is False, case_id
 
 
 def test_c1_esta_linea_no_enciende_nada():

@@ -174,8 +174,14 @@ def test_c5_un_dominio_toma_sus_claves_del_nucleo_de_sus_campos_y_no_de_core_fie
 # aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
 @pytest.mark.real_core_lineage
 def test_d1_la_compuerta_de_autoridad_no_se_abre_hoy():
+    """*[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* La sonda de DESARROLLO concede desde que la octava
+    quedó certificada: era la condición del linaje la que la cerraba. Lo que el nombre afirma sigue siendo cierto
+    **donde importa** --en el proceso de la aplicación, que es donde vive el residente-- y es eso lo que se exige
+    aquí, junto con el cambio real, declarado y no escondido."""
     gate = mx.the_authority_gate_today()
-    assert gate["granted"] is False
+    ordinary = mx.the_authority_gate_in_an_ordinary_process()
+    assert gate["granted"] is True, gate["failing_conditions"]
+    assert ordinary["granted"] is False, ordinary["conditions"]
     assert gate["the_grant_names"] == ("sbp", "dbp", "map"), gate["the_grant_names"]
 
 
@@ -186,11 +192,20 @@ def test_d1_la_compuerta_de_autoridad_no_se_abre_hoy():
 # aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
 @pytest.mark.real_core_lineage
 def test_d2_y_lo_unico_que_la_cierra_es_el_linaje():
-    """Con las diez banderas puestas y las acciones declaradas, falla UNA condición y es la del núcleo candidato."""
+    """*[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* El nombre guarda el pasado: la del linaje **era** la
+    única condición que cerraba la sonda de desarrollo, y al cumplirse no queda ninguna. Lo que esta prueba protege
+    --que se sepa exactamente qué cierra la compuerta, y que no se diga «cerrada» sin nombrar la condición-- queda
+    igual de exigido y ahora sobre las dos configuraciones: con las diez banderas no falla ninguna condición, y en
+    el proceso de la aplicación fallan exactamente las cuatro que la aplicación no suministra.
+    """
     gate = mx.the_authority_gate_today()
-    assert gate["failing_conditions"] == ("phase2_digest",), gate["failing_conditions"]
-    assert any("not a certified member of the core lineage" in reason for reason in gate["reasons"]), gate["reasons"]
-    assert any("CANDIDATE" in reason for reason in gate["reasons"]), gate["reasons"]
+    assert gate["failing_conditions"] == (), gate["failing_conditions"]
+    assert gate["conditions"]["phase2_digest"] is True, gate["conditions"]
+    assert not any("not a certified member of the core lineage" in reason for reason in gate["reasons"]), gate["reasons"]
+    ordinary = mx.the_authority_gate_in_an_ordinary_process()
+    assert ordinary["failing_conditions"] == ("approved_snapshot", "authority_flag", "environment",
+                                              "explicit_development_grant"), ordinary["failing_conditions"]
+    assert ordinary["the_lineage_condition_holds_here_too"] is True, ordinary["conditions"]
 
 
 def test_d3_consultar_la_compuerta_no_enciende_ninguna_bandera():
@@ -212,9 +227,37 @@ def test_d3_consultar_la_compuerta_no_enciende_ninguna_bandera():
 # aflojada: bajo ella este control pasa en las dos direcciones y sigue mordiendo si la condicion se falsea.
 @pytest.mark.real_core_lineage
 def test_d4_la_cifra_de_la_sala_sigue_a_la_compuerta_y_no_a_la_concesion():
+    """*[2027-01-01, `TD-2550`]* **La cifra no se movió, y eso es el hallazgo.** Lo que cambió es de dónde sale: la
+    sonda de desarrollo concede desde la certificación, así que leer la cifra de allí habría dado `3 / 17` y habría
+    afirmado una integración efectiva que no ocurrió --justo lo que el apartado 33 del mandato prohíbe--. Ahora la
+    cifra se mide sobre los motores que el encuentro REALMENTE mostró, y la compuerta que la acompaña es la del
+    proceso de la aplicación. El cómputo hipotético se declara al lado, rotulado, y **no** es la cifra.
+    """
     room = mx.aggregate()["observables_the_core_effectively_governs"]["in_the_resident_room"]
     assert room["but_the_gate_is_granted_today"] is False
     assert room["count"] == 0 and room["fraction"] == "0 / 17", room
+    # Medido sobre el encuentro y no sobre una compuerta: ningún campo viene del núcleo común.
+    assert room["which"] == (), room["which"]
+    assert "CERTIFIED_DEVELOPMENT_PRESSURE_AUTHORITY" not in room["the_engines_the_resident_saw"], room
+    # Y el cómputo hipotético, que SÍ se movió, va declarado como tal y no como la cifra.
+    hypothetical = room["if_the_ten_development_flags_were_set"]
+    assert hypothetical["the_gate_grants"] is True, hypothetical
+    assert hypothetical["hypothetical_fraction"] == "3 / 17", hypothetical
+    assert "hipotético" in hypothetical["this_is_not_effective_integration"], hypothetical
+
+
+def test_d5_una_lista_de_condiciones_vacia_se_escribe_y_no_se_interpola():
+    """El control del defecto de presentación que la certificación destapó (`TD-2550`).
+
+    El generador daba por hecho que siempre quedaría al menos una condición sin cumplir e interpolaba la lista a
+    secas: con la lista vacía salía un par de comillas vacías y una frase que se contradecía. Se exige aquí que la
+    redacción diga que no queda ninguna, y que con condiciones siga nombrándolas una por una: si alguien volviera a
+    interpolar la lista a pelo, esto se pondría rojo.
+    """
+    assert mx._the_conditions_or_none(()) == "**ninguna: las diez se cumplen**"
+    assert mx._the_conditions_or_none(None) == "**ninguna: las diez se cumplen**"
+    assert mx._the_conditions_or_none(("phase2_digest",)) == "`phase2_digest`"
+    assert mx._the_conditions_or_none(("a", "b")) == "`a`, `b`"
 
 
 # -- E · las órdenes contra el mecanismo ------------------------------------------------------------------------
@@ -543,6 +586,16 @@ def test_h4_el_documento_no_promete_lo_que_la_corrida_no_mide():
     assert "`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`" in publicado
     for forbidden in ("CLINICALLY_VALIDATED", "validado clínicamente", "aprobado para residentes"):
         assert forbidden not in publicado, forbidden
+    # *[2027-01-01, `TD-2550`]* El apartado 33 del mandato: `3 / 17` **nunca** puede aparecer como la cifra de la
+    # sala. Donde aparezca, el documento tiene que decir en la misma línea que es un cómputo hipotético.
+    for linea in publicado.splitlines():
+        if "3 / 17" in linea:
+            assert "hipotético" in linea, linea
+    # Y el defecto de presentación que la certificación destapó: ni una condición vacía, ni una frase contradictoria.
+    assert "condición: ``" not in publicado
+    assert "le falta `` " not in publicado and "le falta ``" not in publicado
+    assert "**3 / 17**, no 3 / 17" not in publicado
+    assert "**0 / 17**, no 0 / 17" not in publicado
 
 
 # -- I · lo que esta capa no hace ------------------------------------------------------------------------------

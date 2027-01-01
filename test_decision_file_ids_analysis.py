@@ -434,7 +434,13 @@ RANGOS_RESERVADOS = {
     # alta libre para la línea siguiente en vez de reclamar números de otra. No hace falta añadir un tramo nuevo:
     # `(2550, 2599)` sigue libre y por encima del mayor declarado, así que `siguiente_tramo_libre()` tiene qué ofrecer.
     (2500, 2549): "phase-14-six-reds",   # reclamado al abrir: TD-2500..TD-2502 son suyas
-    (2550, 2599): None,
+    # `TD-2550`: el tramo que `siguiente_tramo_libre()` ofrecía cuando esta línea abrió su primera deuda, reclamado
+    # en el mismo commit que la abre, como el encargo exige. Reclamarlo deja a `siguiente_tramo_libre()` sin nada que
+    # ofrecer --mide el primer tramo LIBRE por encima del mayor declarado--, así que se añade el tramo libre
+    # siguiente, que es exactamente lo que `si_no_queda_ninguno` prescribe. No afloja ninguna guarda:
+    # `problemas_de_asignacion()` sigue exigiendo que un tramo libre no contenga ninguna declaración.
+    (2550, 2599): "phase-14-eighth-certified",   # reclamado al abrir: TD-2550..TD-2552 son suyas
+    (2600, 2699): None,
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de

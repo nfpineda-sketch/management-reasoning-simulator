@@ -1710,11 +1710,16 @@ def render_coherence(found: Mapping) -> str:
               f"{summary['trajectories']} trayectorias: "
               + ", ".join(f"`{name}`" for name in silence["said_nothing_here"]) + ". " + silence["what_it_means"], ""]
     if summary["shadow_failures"]:
+        # *[2027-01-01, `TD-2550`]* Esta prosa afirmaba una causa que el generador **no mide**: «el núcleo vivo de
+        # este árbol es un candidato del linaje». Mientras lo fue, la frase era cierta por coincidencia; al
+        # certificarse la octava la sección dejó de emitirse, y si mañana la sombra registrara cualquier otro fallo
+        # la frase habría mentido. Ahora dice sólo lo que el generador sabe --que hubo fallos y cuáles son--, y el
+        # fallo, que lleva su propia causa escrita, es quien la nombra. Hoy no cambia ni un byte publicado, porque
+        # esta rama no se emite; lo que cambia es que deja de prometer lo que no comprueba.
         lines += ["### Lo que la sombra registró al abrirse", "",
-                  "La sesión de sombra de las dieciocho trayectorias registró el mismo fallo declarado, que es "
-                  "anterior a este trabajo y no lo produce: el núcleo vivo de este árbol es un **candidato** del "
-                  "linaje y la compuerta lo dice. Se publica porque un lector tiene que saber con qué núcleo se "
-                  "midió.", ""]
+                  "La sesión de sombra de las dieciocho trayectorias registró los fallos declarados que siguen, "
+                  "anteriores a este trabajo y que no los produce. Cada uno lleva su propia causa escrita. Se "
+                  "publican porque un lector tiene que saber con qué núcleo se midió.", ""]
         lines += [f"* `{failure}`" for failure in summary["shadow_failures"]]
         lines.append("")
     return "\n".join(lines)

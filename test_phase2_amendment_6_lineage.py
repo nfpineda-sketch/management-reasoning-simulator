@@ -239,19 +239,37 @@ def test_c4_una_insercion_no_declarada_rompe_la_reversion():
 @pytest.mark.live_core_tree       # TD-690: el asunto es el nucleo VIVO (la compuerta del linaje), no el arbol de esta enmienda
 @pytest.mark.real_core_lineage
 def test_d1_el_registro_dice_candidate_y_la_compuerta_la_rechaza_nombrando_la_condicion():
+    """*[2027-01-01, `TD-2550`: **INVERTIDA** en su segunda mitad, no borrada.]* La primera mitad --que el registro de
+    la sexta dice `CANDIDATE` y que ese registro está LIGADO a esta entrada del linaje-- no se toca, y el apartado 4
+    del mandato la protege expresamente: certificó la octava **sin** marcar retrospectivamente la sexta ni la séptima.
+
+    La segunda mitad afirmaba que la compuerta VIVA rechaza. Eso era cierto mientras el núcleo activo fuera un
+    candidato, y el comentario de abajo ya lo anticipaba al derivar el nombre del motivo en vez de fijarlo. Al
+    certificarse la octava la compuerta viva acepta, y lo que esta prueba tiene que seguir protegiendo es la
+    **implicación**, no el resultado de hoy: si la sexta fuera el núcleo activo, la compuerta la rechazaría nombrando
+    su estado y su etapa. Se mide con la condición real, sin inyectar nada --la compuerta obedece al registro del
+    miembro activo, y el de la sexta dice `CANDIDATE`--, y el motivo se sigue exigiendo cuando hay rechazo."""
     assert record()["certification"]["status"] == rs.CANDIDATE
     entrada = entry()
     assert ev.successor_status(entrada) == rs.CANDIDATE, "el registro está LIGADO a esta entrada del linaje"
     veredicto = ev.core_lineage_verdict()
-    assert veredicto["ok"] is False and veredicto["failed"] == ["active_core_certified"]
-    # y las otras tres condiciones SÍ se cumplen: lo que falta es la certificación, no la reconstrucción
+    activa = rs.CORE_LINEAGE[-1]
+    # La compuerta obedece al registro del miembro ACTIVO, en las dos direcciones, y el activo ya no es ésta.
+    assert veredicto["active_core"] == activa.version_id != entrada.version_id
+    assert veredicto["active_core_certified"] is (ev.successor_status(activa) == rs.CERTIFIED)
+    assert veredicto["ok"] is veredicto["active_core_certified"]
+    assert veredicto["failed"] == ([] if veredicto["ok"] else ["active_core_certified"])
+    # y las otras tres condiciones SÍ se cumplen: lo que falta o sobra es la certificación, no la reconstrucción
     assert veredicto["historical_closure_verifies"] and veredicto["active_core_in_lineage"]
     assert veredicto["active_core_recomputes"]
     motivo = ev.core_lineage_reason()
-    # El motivo nombra la etapa ACTIVA, que desde la apertura de la séptima ya no es ésta: se deriva del linaje en
-    # vez de fijarse, porque fijar el nombre de la sexta haría pasar por verde una compuerta que habla de otra etapa.
-    assert rs.CORE_LINEAGE[-1].version_id in motivo and rs.CANDIDATE in motivo
-    assert "does not recompute" not in motivo, "el cierre SÍ recalcula: el motivo no puede decir lo contrario"
+    if veredicto["ok"]:
+        assert motivo == "", motivo
+    else:
+        # El motivo nombra la etapa ACTIVA, que desde la apertura de la séptima ya no es ésta: se deriva del linaje en
+        # vez de fijarse, porque fijar el nombre de la sexta haría pasar por verde una compuerta de otra etapa.
+        assert activa.version_id in motivo and rs.CANDIDATE in motivo
+        assert "does not recompute" not in motivo, "el cierre SÍ recalcula: el motivo no puede decir lo contrario"
 
 
 def test_d2_el_indice_la_lleva_con_la_clase_abierta_y_sin_pin_de_bytes():
