@@ -29,7 +29,8 @@ leído de su propio registro. Ninguno se declara a mano.
 | constante | qué dice | ¿degradado? |
 |---|---|---|
 | `GOVERNING` | la autoridad comprometió el dominio en este turno: el valor es el que ella escribió | no |
-| `STOPPED` | la autoridad **se detuvo**; el dominio vuelve a gobernarlo el motor heredado y lo que se lee es suyo | **sí** |
+| `STOPPED` | la autoridad **se detuvo** *[2027-01-01, punto 7 del mandato de continuidad nocturna: el usuario resolvió `TD-3004`. Este renglón describía lo medido entonces, que es lo que el mandato ahora **prohíbe**: «Prohíbo regresar silenciosamente al motor heredado». Hoy, donde la autoridad gobernó, su estado **se conserva** y la evolución experimental del dominio queda **en pausa**; donde no llegó a gobernar, el estado es `NEVER_GOVERNED` y no se pausa nada. Ver `docs/PHASE17_DEGRADED_SEMANTICS.md`]* | **sí** |
+| `NEVER_GOVERNED` | *[2027-01-01, punto 7]* la autoridad se detuvo **sin gobernar ningún minuto**: no hay estado experimental que conservar, y el motor heredado calcula el dominio desde el primer minuto, **declarado aquí** | **sí** |
 | `NO_CORE_VALUE` | el núcleo **no produjo valor** para este minuto y la capa siguió rechazando la escritura heredada: el campo no es una medición de este minuto | **sí** |
 | `NO_MINUTE_DUE` | ningún minuto simulado pasó en este turno, así que no había valor que producir | no |
 | `NOT_INSTALLED_STATE` | la capa no está instalada en este encuentro (la bandera no nombra un modo) | no |
@@ -56,7 +57,7 @@ prueba.
 | brazo | qué rompe | estados declarados | turnos degradados |
 |---|---|---|---|
 | la autoridad sana | nada: es el control | `GOVERNING` **10 / 10** | **0** |
-| la autoridad se detiene | el centinela de `pulse_present`, que la autoridad **lee** | `NO_CORE_VALUE` ×1, luego `STOPPED` **9 de 10** | 10 |
+| la autoridad se detiene | el centinela de `pulse_present`, que la autoridad **lee** | `NO_CORE_VALUE` ×1, luego `NEVER_GOVERNED` **9 de 10** *[2027-01-01, punto 7: eran `STOPPED`. La propia prueba de este brazo ya medía `committed == []`: la autoridad no comprometió ningún minuto, así que no hay nada que pausar]* | 10 |
 | se detiene **después** de gobernar | ningún rompedor: la orden que esta configuración no soporta (`TD-2852`) | `GOVERNING` ×2 y el encuentro **termina** (§6.1) | 0 |
 | el núcleo calla | `AuthoritySite.minute` devuelve `None` | `NO_CORE_VALUE` **9 de 10**, `NO_MINUTE_DUE` ×1 | 9 |
 | la capa apagada | nada: la bandera no nombra ningún modo | ninguno (no hay informe de turno) **0 / 10** | **0** |
@@ -83,7 +84,7 @@ turno**, y no compromete ningún minuto. Lo que pasa después, medido turno a tu
 
 * el **primer** turno declara `NO_CORE_VALUE`: la capa seguía instalada, la validación del minuto se refusó y nadie
   produjo un número para él;
-* los **9** siguientes declaran `STOPPED`, con la razón de la autoridad dentro del propio estado, y la propiedad del
+* los **9** siguientes declaran `NEVER_GOVERNED` *[2027-01-01, punto 7]*, con la razón de la autoridad dentro del propio estado, y la propiedad del
   dominio ya no se afirma en ninguno;
 * el encuentro **no se detiene**: la presión que el residente lee al final es **104/63** en vez de **114/70**, y nada en
   la pantalla dice que el motor cambió. Eso **sigue igual**: esta etapa no lo repara, lo hace legible.

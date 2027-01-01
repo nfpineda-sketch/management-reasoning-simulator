@@ -29,6 +29,7 @@ from __future__ import annotations
 import pathlib
 from typing import Any, Mapping
 
+import physiology_view as pv
 import substitution_site as sub
 import test_engine_attribution_analysis as att
 
@@ -66,8 +67,13 @@ EXPECTED: dict = {
     # todavia instalada --la validacion del minuto se refusa, de modo que nadie produce valor para ese minuto-- y a
     # partir del segundo la capa ya no concede el dominio. Los dos estados degradados aparecen en este mismo brazo, y
     # en ese orden. La primera version de esta tabla esperaba solo `STOPPED` y la medicion no lo sostuvo.
-    AUTHORITY_STOPS_AT_THE_FIRST_TURN: {"allowed": (sub.NO_CORE_VALUE, sub.STOPPED),
-                                        "required": (sub.NO_CORE_VALUE, sub.STOPPED), "degraded_turns": None},
+    # *[2027-01-01, punto 7: el segundo estado de este brazo ya no es `STOPPED` sino `NEVER_GOVERNED`. No es un
+    # nombre nuevo para lo mismo: medido, el centinela detiene la autoridad DENTRO del primer turno, así que ningún
+    # minuto quedó gobernado, y ahí el punto 7 manda **no** pausar --pausar congelaría la llegada 45 minutos, que es
+    # lo que el mismo punto prohíbe-- sino declarar que el motor heredado calcula el dominio desde el primer minuto.]*
+    AUTHORITY_STOPS_AT_THE_FIRST_TURN: {"allowed": (sub.NO_CORE_VALUE, sub.NEVER_GOVERNED),
+                                        "required": (sub.NO_CORE_VALUE, sub.NEVER_GOVERNED),
+                                        "degraded_turns": None},
     # Y medido tambien: cuando la autoridad se detiene DESPUES de gobernar --la orden que esta configuracion no
     # soporta-- el encuentro **no continua** (`TD-2852`), de modo que no hay ningun turno posterior que pueda declarar
     # `STOPPED`. El brazo se conserva porque eso es el resultado: el estado «se detuvo despues de gobernar» no es
@@ -87,7 +93,10 @@ SCREEN_MUST_NOT_NAME = ("governance_state", "DEGRADED", "degraded", "NO_CORE_VAL
 #: Lo que la vista de procedencia tiene que contestar de un campo del dominio en cada estado. `None` = «la vista no
 #: cambia su respuesta en este estado», que es el caso de los estados no degradados.
 VIEW_VERDICT_BY_STATE: dict = {
-    sub.NO_CORE_VALUE: "NO_ENGINE_PRODUCED_THIS_VALUE_IN_THIS_MINUTE_IT_IS_THE_VALUE_THE_FIELD_CARRIED",
+    # *[2027-01-01, punto 7: la vista ya no describe el número que el campo traía; lo **declara no disponible** y
+    # dice que es un fallo técnico del modelo. Se lee de la propia vista en vez de escribirse aquí, para que no haya
+    # dos copias del literal que se puedan separar.]*
+    sub.NO_CORE_VALUE: pv.PRODUCED_BY_NO_ENGINE,
 }
 
 
@@ -263,6 +272,7 @@ def the_two_failure_modes(measured: Mapping) -> dict:
             "minutes_the_authority_committed": stops["committed"],
             "the_encounter_stopped": stops["broke_at"] is not None,
             "turns_declared_stopped": sum(1 for state in stops["states"] if state == sub.STOPPED),
+            "turns_declared_never_governed": sum(1 for state in stops["states"] if state == sub.NEVER_GOVERNED),
             "of_how_many_turns": stops["how_many_turns"],
             "the_domain_the_resident_reads_at_the_end": stops["turns"][-1]["domain"] if stops["turns"] else {},
             "the_same_domain_with_a_healthy_authority": healthy["turns"][-1]["domain"] if healthy["turns"] else {},
@@ -369,11 +379,79 @@ def the_stop_that_names_the_minute_it_governed_until(measured: Mapping) -> dict:
                            "why": halted.governance_why, "degraded": halted.report()["degraded"]},
         "without_an_anchor": {"state": never.governance_state, "governed_until": never.governed_until,
                               "why": never.governance_why, "degraded": never.report()["degraded"]},
+        # *[2027-01-01, punto 7: antes las dos detenciones se distinguian por el MINUTO con el mismo estado. Ahora
+        # se distinguen tambien por el estado, que es mas fuerte y es lo que decide si hay pausa: la que goberno
+        # conserva su estado (`STOPPED`), la que no goberno no tiene nada que conservar (`NEVER_GOVERNED`).]*
         "the_two_stops_are_told_apart": (halted.governed_until is not None and never.governed_until is None
-                                         and halted.governance_state == never.governance_state == sub.STOPPED),
+                                         and halted.governance_state == sub.STOPPED
+                                         and never.governance_state == sub.NEVER_GOVERNED
+                                         and halted.governance_state != never.governance_state),
         "this_is_not_an_encounter": ("el estado lo construye el escritor real del ancla, no la pagina: mide que la "
                                      "capa LEE la evidencia y nombra el minuto, no que un encuentro llegue ahi"),
     }
+
+
+class _Spec:
+    """El `spec` del dominio que el sitio nombra, con lo unico que la pausa le pregunta: sus campos."""
+
+    def __init__(self, fields: tuple) -> None:
+        self.fields, self.live, self.domain_id = tuple(fields), True, "probe_domain"
+        self.derived_in_display = ()
+
+
+def the_pause_preserves_the_domain_it_governed(measured: Mapping) -> dict:
+    """*[2027-01-01, punto 7]* Que en `STOPPED` el dominio se CONSERVA y la escritura del heredado se retira.
+
+    POR QUE ESTA APARTE, Y QUE ES. Lo mismo que la funcion de arriba: la pagina no alcanza una detencion posterior a
+    un compromiso, porque esa detencion **termina el encuentro** (`TD-3002`). Asi que la pausa se ejercita sobre el
+    estado que el escritor real del ancla deja, con un motor heredado de prueba que escribe el dominio DENTRO del
+    turno --que es exactamente lo que el motor heredado hace cuando la capa desaparece-- y se mide si al cerrar el
+    dominio quedo con el valor conservado o con el que escribio ese motor. **No es un encuentro** y no lo pretende:
+    es la unica forma de medir la rama sin fabricar una detencion que la pagina no produce.
+
+    El brazo `never` es el control: la autoridad no goberno ningun minuto, de modo que NO hay que pausar nada y el
+    valor que escribio el motor heredado tiene que quedarse. Sin ese brazo la prueba no distinguiria «pausa» de
+    «revierte siempre», que es lo que el punto 7 separa.
+    """
+    import test_observable_reach_analysis as reach
+    healthy = dict(measured["arms"])[HEALTHY]["turns"]
+    last = healthy[-1]
+    point = {field: value for field, value in last["domain"].items() if isinstance(value, (int, float))}
+    fields = tuple(sorted(point))
+    port = sub.AuthorityPort(site_key="site", site_for=None, derived_map=None,
+                             registered_domain=lambda domain: _Spec(fields))
+    out: dict = {"the_point_comes_from_the_measurement": dict(point), "fields": list(fields)}
+    for name, state in (("governed_then_stopped",
+                         reach.an_encounter_whose_authority_committed(point, minute=int(last["minute"]))),
+                        ("never_governed",
+                         {"observable": dict(point), "sim_time": int(last["minute"])})):
+        store = {"state": state, "site": _HaltedSite("VALIDATION_REFUSED: ['probe']")}
+        turn = sub._NoSubstitution(
+            sub.Ownership(sub.MODE_OFF, "", (), (), "", "", sub.SITE_HALTED), "probe", store=store, port=port)
+        with turn:
+            # el motor heredado, escribiendo el dominio dentro del turno: +16 sobre cada campo, como hace de verdad
+            for field in fields:
+                store["state"]["observable"][field] = point[field] + 16
+        report = turn.report()
+        out[name] = {
+            "state": turn.governance_state,
+            "domain_at_close": {field: store["state"]["observable"][field] for field in fields},
+            "it_is_what_the_authority_governed": all(
+                store["state"]["observable"][field] == point[field] for field in fields),
+            "it_is_what_the_legacy_engine_wrote": all(
+                store["state"]["observable"][field] == point[field] + 16 for field in fields),
+            "paused_fields": report["paused_fields"],
+            "legacy_writes_undone": report["legacy_writes_undone"],
+            "this_is": report["this_is"],
+            "why": turn.governance_why,
+        }
+    out["the_pause_applies_only_where_the_authority_governed"] = bool(
+        out["governed_then_stopped"]["it_is_what_the_authority_governed"]
+        and out["never_governed"]["it_is_what_the_legacy_engine_wrote"])
+    out["and_it_is_never_called_a_clinical_finding"] = all(
+        out[name]["this_is"] == sub.A_TECHNICAL_FAILURE_OF_THE_MODEL
+        for name in ("governed_then_stopped", "never_governed"))
+    return out
 
 
 # =================================================================================================================
@@ -421,7 +499,12 @@ def headline_numbers(measured: Mapping) -> dict:
         "healthy_turns": arms[HEALTHY]["how_many_turns"],
         "healthy_governing_turns": sum(1 for state in arms[HEALTHY]["states"] if state == sub.GOVERNING),
         "healthy_degraded_turns": arms[HEALTHY]["degraded_turns"],
+        # *[2027-01-01, punto 7: `stopped_turns` cuenta el estado `STOPPED`, que en este brazo ya no aparece: la
+        # autoridad no goberno ningun minuto, asi que los nueve turnos declaran `NEVER_GOVERNED`. Las dos cifras van
+        # separadas a proposito --un 0 y un 9-- porque son dos conductas distintas y juntarlas las volveria a
+        # confundir, que es lo que el punto 7 manda separar.]*
         "stopped_turns": modes["a_the_authority_stops"]["turns_declared_stopped"],
+        "never_governed_turns": modes["a_the_authority_stops"]["turns_declared_never_governed"],
         "stopped_of": modes["a_the_authority_stops"]["of_how_many_turns"],
         "mute_no_core_value_turns": modes["b_the_core_is_mute"]["turns_declared_without_a_core_value"],
         "mute_no_minute_due_turns": modes["b_the_core_is_mute"]["turns_in_which_no_minute_was_due"],

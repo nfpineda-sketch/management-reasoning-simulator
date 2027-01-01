@@ -763,11 +763,24 @@ GOVERNED_BY_A_CERTIFIED_AUTHORITY = "THE_VALUE_IN_THE_STATE_IS_THE_ONE_A_CERTIFI
 #: no lo escribió el motor heredado --la capa rechazó esa escritura-- ni lo comprometió ninguna autoridad: es el
 #: valor que el campo traía. Decirlo «heredado» es afirmar una escritura que la evidencia del turno niega, y decirlo
 #: con un silencio es justamente lo que hacía que un campo congelado se leyera como un paciente estable.
-PRODUCED_BY_NO_ENGINE = "NO_ENGINE_PRODUCED_THIS_VALUE_IN_THIS_MINUTE_IT_IS_THE_VALUE_THE_FIELD_CARRIED"
+# *[2027-01-01, punto 7: el mandato fija que en `NO_CORE_VALUE` se **declara el valor no disponible**, y prohíbe
+# «congelar un valor y presentarlo como estabilidad clínica». El veredicto anterior terminaba en
+# `..._IT_IS_THE_VALUE_THE_FIELD_CARRIED`, que describía el número en vez de declararlo no disponible. Ahora lo
+# declara, y añade que es un **fallo técnico del modelo y no un hallazgo clínico**, que es la distinción que el
+# mismo punto 7 pide hacer explícita.]*
+PRODUCED_BY_NO_ENGINE = ("NO_ENGINE_PRODUCED_THIS_VALUE_IN_THIS_MINUTE_THE_VALUE_IS_DECLARED_UNAVAILABLE_"
+                         "A_TECHNICAL_FAILURE_OF_THE_MODEL_NOT_A_CLINICAL_FINDING")
 #: Los dos estados degradados que la capa declara en la procedencia del turno (`substitution_site.DEGRADED_STATES`).
 #: Se leen del informe POR CLAVE y no importando la capa, como todo lo demás de esta sección.
-STATE_NO_CORE_VALUE = "THE_CORE_PRODUCED_NO_VALUE_FOR_THIS_MINUTE_AND_THE_FIELD_IS_NOT_A_MEASUREMENT"
-STATE_STOPPED = "THE_AUTHORITY_STOPPED_AND_THE_LEGACY_ENGINE_GOVERNS_THE_DOMAIN_AGAIN"
+# *[2027-01-01, punto 7 del mandato de continuidad nocturna: los dos valores cambian con la semántica que el usuario
+# resolvió para `TD-3004`. Se siguen leyendo **por clave** del informe y no importando la capa, como el resto de esta
+# sección, así que esto es la copia declarada de `substitution_site.STOPPED` y `NO_CORE_VALUE` y nada más.]*
+STATE_NO_CORE_VALUE = "THE_CORE_PRODUCED_NO_VALUE_FOR_THIS_MINUTE_AND_THE_VALUE_IS_DECLARED_UNAVAILABLE"
+STATE_STOPPED = "THE_AUTHORITY_STOPPED_THE_STATE_IS_PRESERVED_AND_THE_EXPERIMENTAL_EVOLUTION_OF_THE_DOMAIN_IS_PAUSED"
+# *[2027-01-01, punto 7: el estado que se separó de `STOPPED` porque la autoridad no llegó a gobernar ningún
+# minuto. No pausa nada y no marca ningún campo: no hubo dominio transferido que preservar.]*
+STATE_NEVER_GOVERNED = ("THE_AUTHORITY_STOPPED_WITHOUT_EVER_GOVERNING_A_MINUTE_SO_THERE_IS_NO_EXPERIMENTAL_STATE_TO_"
+                        "PRESERVE_AND_THE_LEGACY_ENGINE_COMPUTES_THE_DOMAIN_FROM_THE_FIRST_MINUTE_AS_DECLARED_HERE")
 
 
 def turn_governance_state(report: Any) -> dict:

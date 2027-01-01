@@ -20156,7 +20156,7 @@ desde la integración del techo.
 
 **Criterio de retiro:** cerrada. Un literal escrito donde iba una lectura es la clase, y sigue abierta: `TD-2801`
 cerró el del generador de la matriz, éste el de su prueba, y nadie ha barrido el árbol buscando más.
-### `TD-3004` · El modo degradado está declarado; qué debe **pasar** en él sigue sin decidir
+### `TD-3004` · **RESUELTA el 2027-01-01 por el punto 7 del mandato de continuidad nocturna** (ver `TD-3250`) · El modo degradado está declarado; qué debe **pasar** en él sigue sin decidir
 
 *[2027-01-01, integración: abierta como `TD-3000` por `phase-16-degraded-mode` y **renumerada** al integrar, porque la rama de integración ya había publicado otra `TD-3000` en `699adf9e`. Dos líneas de la misma jornada llegaron al mismo tramo; el contenido no cambió.]*
 
@@ -20245,3 +20245,34 @@ otra línea en una rama que no es la suya. Los tres puntos que su propia documen
 nombre del motor y siguen verdes.
 
 **Criterio de retiro:** que la prueba exija `{"LEGACY_FAMILY_ENGINE"}`, que es lo que el generador reparado produce.
+
+### `TD-3250` · **cerrada el mismo día**: `TD-3004` resuelta — la semántica del modo degradado, implementada y medida
+
+**Qué la cierra.** El **punto 7** del mandato de continuidad nocturna del 2027-01-01 resuelve `TD-3004`, que la
+etapa `TD-2851` había dejado expresamente abierta: `GOVERNING` sigue gobernando; `STOPPED` **conserva el estado y
+pausa la evolución experimental afectada, indicando explícitamente el motivo**; `NO_CORE_VALUE` **declara el valor
+no disponible**; queda **prohibido regresar silenciosamente al motor heredado** y **prohibido congelar un valor y
+presentarlo como estabilidad clínica**; y hay que **distinguir muerte, paro o deterioro fisiológico genuino de un
+fallo técnico del modelo**.
+
+**Qué se implementó.** No son rótulos: cambia lo que pasa con el dominio transferido. En `STOPPED` la capa deja de
+desaparecer —el valor del dominio se lee al abrir el turno y se restituye al cerrar, de modo que la escritura del
+motor heredado **no queda**—, y el informe nombra `paused_fields` y `legacy_writes_undone` campo por campo. Los dos
+veredictos nuevos (`this_is`) separan el fallo técnico del curso fisiológico genuino en cada turno.
+
+**El hallazgo que corrigió el diseño.** La primera versión pausaba en **todo** `STOPPED`, y al medirla el brazo del
+centinela del pulso quedó conservando la **llegada del caso** (88/54/65) durante los 45 minutos del encuentro, donde
+sin la pausa el motor heredado lo llevaba a 104/63/77. Eso es justo lo que la **otra** cláusula del mismo punto 7
+prohíbe. La causa: en ese brazo la autoridad **no gobernó ningún minuto** —la propia prueba ya medía
+`committed == []`—, así que no había estado experimental que conservar. Las dos cláusulas se cumplen **separando
+los dos casos**, que es lo que el punto 7 pide al mandar distinguir: `STOPPED` (gobernó → conserva y pausa) y
+`NEVER_GOVERNED` (no gobernó → no pausa nada y **declara** que el motor heredado calcula el dominio desde el primer
+minuto). Declarado no es silencioso, y no transferido no es devuelto.
+
+**Qué NO resuelve.** Ninguna magnitud se eligió; no se tocó `clinical_core/`, el lector, las concesiones ni las
+instantáneas; `COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`; **ninguna persona docente revisó** esta semántica,
+que no es validación clínica ni educativa. La pausa de `STOPPED` **no es alcanzable por la página** (`TD-3002`: la
+única detención posterior a un compromiso termina el encuentro), así que se ejercita sobre el estado que deja el
+escritor real del ancla y no sobre un encuentro.
+
+**Criterio de retiro:** no aplica; queda como registro de la resolución. Documento: `docs/PHASE17_DEGRADED_SEMANTICS.md`.

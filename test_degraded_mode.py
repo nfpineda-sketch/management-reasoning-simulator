@@ -78,11 +78,15 @@ def test_a1_la_bandera_global_sigue_apagada():
 
 
 def test_a2_los_estados_son_constantes_explicitas_y_exhaustivas():
-    """Seis estados con nombre, dos de ellos degradados, ninguno vacio y ninguno repetido."""
+    """Siete estados con nombre, tres de ellos degradados, ninguno vacio y ninguno repetido.
+
+    *[2027-01-01, punto 7: eran seis y dos. El septimo, `NEVER_GOVERNED`, se separo de `STOPPED` al medir que en el
+    brazo alcanzable la autoridad no goberno ningun minuto, de modo que no habia estado experimental que conservar.]*
+    """
     said = deg.the_states_are_exhaustive_and_named()
-    assert said["how_many"] == 6 and said["how_many_degraded"] == 2
+    assert said["how_many"] == 7 and said["how_many_degraded"] == 3
     assert said["all_distinct"] and said["none_is_empty"] and said["degraded_are_states"]
-    assert set(said["degraded"]) == {sub.STOPPED, sub.NO_CORE_VALUE}
+    assert set(said["degraded"]) == {sub.STOPPED, sub.NEVER_GOVERNED, sub.NO_CORE_VALUE}
     assert sub.GOVERNING not in said["degraded"] and sub.NOT_INSTALLED_STATE not in said["degraded"]
 
 
@@ -210,10 +214,16 @@ def test_c3_la_falsificacion_es_de_la_LECTURA_y_no_de_la_medicion(measured):
 
 # == D · el modo (a): la autoridad se detiene ====================================================================
 def test_d1_la_autoridad_se_detiene_y_el_estado_lo_dice_turno_a_turno(measured):
-    """Nueve de los diez turnos declaran que la autoridad se detuvo, y el primero que nadie produjo valor."""
+    """Nueve de los diez turnos declaran que la autoridad se detuvo, y el primero que nadie produjo valor.
+
+    *[2027-01-01, punto 7: los nueve declaran `NEVER_GOVERNED` y no `STOPPED`. Lo decide el ultimo aserto de esta
+    misma prueba, que ya estaba aqui antes del cambio: `committed == []`. La autoridad no comprometio ningun minuto,
+    asi que no hay estado experimental que conservar, y pausar el dominio congelaria la LLEGADA del caso durante los
+    45 minutos del encuentro --medido: 88/54/65--, que es lo que el punto 7 prohibe presentar como estabilidad.]*
+    """
     arm = measured["one"]["arms"][deg.AUTHORITY_STOPS_AT_THE_FIRST_TURN]
     assert arm["states"][0] == sub.NO_CORE_VALUE, arm["states"]
-    assert set(arm["states"][1:]) == {sub.STOPPED}, arm["states"]
+    assert set(arm["states"][1:]) == {sub.NEVER_GOVERNED}, arm["states"]
     assert arm["degraded_turns"] == 10
     assert arm["halt_reason"] == "VALIDATION_REFUSED: ['no_legacy_arrest']", arm["halt_reason"]
     assert arm["committed"] == [], "la autoridad no comprometio ningun minuto en este brazo"
@@ -338,11 +348,62 @@ def test_f3_el_estado_detenido_no_le_pone_la_marca_a_ningun_campo(measured):
     import physiology_view as pv
     arm = measured["one"]["arms"][deg.AUTHORITY_STOPS_AT_THE_FIRST_TURN]
     for turn in arm["turns"]:
-        if turn["state"] != sub.STOPPED:
+        if turn["state"] != sub.NEVER_GOVERNED:                   # punto 7: este brazo nunca goberno un minuto
             continue
         assert not turn["fields_no_engine_produced"], turn["step"]
         for field in DOMAIN:
             assert turn["view_verdict"][field] == pv.GOVERNED_BY_THE_LEGACY_ENGINE, (turn["step"], field)
+
+
+# == P7 · la semantica que el punto 7 del mandato resuelve ======================================================
+def test_p7_1_la_pausa_conserva_el_dominio_que_la_autoridad_goberno(measured):
+    """*[2027-01-01, punto 7]* «Conserva el estado y pausa la evolucion experimental afectada».
+
+    Las dos mitades, y la segunda es la que impide que esto sea «revertir siempre»:
+      - donde la autoridad GOBERNO, el dominio queda con lo que ella goberno y la escritura del motor heredado se
+        retira, una por una y nombrada en el registro;
+      - donde NO goberno, no se pausa nada y lo que el motor heredado escribio se queda.
+    """
+    said = deg.the_pause_preserves_the_domain_it_governed(measured["one"])
+    gobernó = said["governed_then_stopped"]
+    assert gobernó["state"] == sub.STOPPED, gobernó["state"]
+    assert gobernó["it_is_what_the_authority_governed"] is True, gobernó["domain_at_close"]
+    assert gobernó["it_is_what_the_legacy_engine_wrote"] is False, gobernó["domain_at_close"]
+    assert sorted(gobernó["paused_fields"]) == said["fields"], gobernó["paused_fields"]
+    assert len(gobernó["legacy_writes_undone"]) == len(said["fields"]), gobernó["legacy_writes_undone"]
+    for item in gobernó["legacy_writes_undone"]:
+        assert item["restored_to"] == said["the_point_comes_from_the_measurement"][item["field"]], item
+
+    nunca = said["never_governed"]
+    assert nunca["state"] == sub.NEVER_GOVERNED, nunca["state"]
+    assert nunca["it_is_what_the_legacy_engine_wrote"] is True, nunca["domain_at_close"]
+    assert nunca["paused_fields"] == [] and nunca["legacy_writes_undone"] == []
+    assert said["the_pause_applies_only_where_the_authority_governed"] is True
+
+
+def test_p7_2_ninguno_de_los_dos_se_presenta_como_un_hallazgo_clinico(measured):
+    """*[2027-01-01, punto 7]* «Distingue muerte, paro o deterioro fisiologico genuino de un fallo tecnico»."""
+    said = deg.the_pause_preserves_the_domain_it_governed(measured["one"])
+    assert said["and_it_is_never_called_a_clinical_finding"] is True
+    # y el motivo se dice, en los dos: el punto 7 exige indicarlo explicitamente
+    assert "pausa" in said["governed_then_stopped"]["why"], said["governed_then_stopped"]["why"]
+    assert "no hay estado experimental que conservar" in said["never_governed"]["why"], said["never_governed"]["why"]
+    # el estado sano NO es un fallo tecnico: si lo fuera, el campo no distinguiria nada
+    healthy = measured["one"]["arms"][deg.HEALTHY]["turns"][-1]
+    assert healthy["state"] == sub.GOVERNING, healthy["state"]
+
+
+def test_p7_3_la_pausa_no_existe_fuera_del_estado_que_la_justifica():
+    """Sin bandera no se pausa, no se lee el almacen y no se toca un solo campo: la produccion cuesta lo que costaba."""
+    observable = {"sbp": 100, "dbp": 60, "map": 73}
+    store = {"state": {"observable": observable}}
+    turn = sub._NoSubstitution(None, "probe", store=store, port=None)
+    assert turn.governance_state == sub.NOT_INSTALLED_STATE
+    with turn:
+        observable["sbp"] = 77                                       # el motor heredado, haciendo su trabajo
+    assert observable["sbp"] == 77, "sin capa la pausa no puede tocar nada"
+    assert turn.paused_fields == () and turn.paused_writes == ()
+    assert turn.report()["this_is"] == sub.A_GENUINE_PHYSIOLOGICAL_COURSE
 
 
 # == G · la ruta de produccion ==================================================================================
@@ -448,13 +509,16 @@ def test_k1_cada_cifra_de_cabecera_del_documento_es_la_que_salio_de_la_medicion(
     texto = DOCUMENTO.read_text(encoding="utf-8")
     cifras = measured["headline"]
     assert cifras == {"healthy_turns": 10, "healthy_governing_turns": 10, "healthy_degraded_turns": 0,
-                      "stopped_turns": 9, "stopped_of": 10, "mute_no_core_value_turns": 9,
+                      # *[2027-01-01, punto 7: eran 9 `STOPPED`. Ahora son 0 `STOPPED` y 9 `NEVER_GOVERNED`,
+                      # porque la autoridad no goberno ningun minuto en este brazo y ahi no se pausa nada.]*
+                      "stopped_turns": 0, "never_governed_turns": 9,
+                      "stopped_of": 10, "mute_no_core_value_turns": 9,
                       "mute_no_minute_due_turns": 1, "mute_of": 10,
                       "fields_no_engine_produced": ("dbp", "map", "sbp"),
                       "layer_off_turns": 10, "layer_off_degraded_turns": 0,
                       "governed_until_in_the_stop_arm": (2, 2)}, cifras
     for frase in (f"**{cifras['healthy_governing_turns']} / {cifras['healthy_turns']}**",
-                  f"**{cifras['stopped_turns']} de {cifras['stopped_of']}**",
+                  f"**{cifras['never_governed_turns']} de {cifras['stopped_of']}**",
                   f"**{cifras['mute_no_core_value_turns']} de {cifras['mute_of']}**",
                   "138", "60", "104/63", "114/70", "88/54/65"):
         assert frase in texto, frase

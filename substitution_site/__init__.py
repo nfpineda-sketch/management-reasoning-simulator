@@ -70,7 +70,7 @@ import dataclasses
 import os
 import traceback
 from copy import deepcopy
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, MutableMapping, Sequence
 
 # =================================================================================================================
 # 1 · la sucesion declarada del contrato de escritura del observable
@@ -135,11 +135,41 @@ VERDICTS = (CORE_GOVERNED, CARRIED, WITHHELD_ABSENT, LEGACY_LEAKED, NOT_INSTALLE
 #
 #: La autoridad comprometio el dominio en este turno: el valor es el que ella escribio.
 GOVERNING = "THE_DEVELOPMENT_AUTHORITY_GOVERNS_THE_TRANSFERRED_DOMAIN"
-#: La autoridad se detuvo. El dominio vuelve a gobernarlo el motor heredado y el valor que se lee es el suyo.
-STOPPED = "THE_AUTHORITY_STOPPED_AND_THE_LEGACY_ENGINE_GOVERNS_THE_DOMAIN_AGAIN"
-#: El nucleo no produjo valor para este minuto y la capa siguio rechazando la escritura heredada: el campo no es una
-#: medicion de este minuto, es el valor que traia. No dice que el paciente este estable: dice que nadie lo produjo.
-NO_CORE_VALUE = "THE_CORE_PRODUCED_NO_VALUE_FOR_THIS_MINUTE_AND_THE_FIELD_IS_NOT_A_MEASUREMENT"
+#: La autoridad se detuvo. *[2027-01-01, punto 7 del mandato de continuidad nocturna: el usuario **resuelve**
+#: `TD-3004` y fija la semantica. Antes esta constante decia `..._AND_THE_LEGACY_ENGINE_GOVERNS_THE_DOMAIN_AGAIN`,
+#: que era la descripcion FIEL de lo que la medicion hallo y es exactamente lo que el mandato ahora **prohibe**:
+#: «Prohibo regresar silenciosamente al motor heredado». Lo que debe pasar es «conserva el estado y pausa la
+#: evolucion experimental afectada, indicando explicitamente el motivo». El valor no es un nombre nuevo para la
+#: misma conducta: la capa **sigue reteniendo** la escritura heredada sobre los campos del dominio, de modo que el
+#: dominio **se conserva** en vez de seguir evolucionando por el motor heredado. Eso se mide, no se declara.]*
+STOPPED = "THE_AUTHORITY_STOPPED_THE_STATE_IS_PRESERVED_AND_THE_EXPERIMENTAL_EVOLUTION_OF_THE_DOMAIN_IS_PAUSED"
+#: El nucleo no produjo valor para este minuto. *[2027-01-01, punto 7: el mandato fija que en este estado se
+#: «declara el valor no disponible», y prohibe «congelar un valor y presentarlo como estabilidad clinica». Antes esta
+#: constante terminaba en `..._AND_THE_FIELD_IS_NOT_A_MEASUREMENT`, que lo decia a medias: decia que no era una
+#: medicion y seguia entregando el numero. Ahora el campo se declara **no disponible**, que es lo que el mandato
+#: manda decir.]*
+NO_CORE_VALUE = "THE_CORE_PRODUCED_NO_VALUE_FOR_THIS_MINUTE_AND_THE_VALUE_IS_DECLARED_UNAVAILABLE"
+#: *[2027-01-01, punto 7: «Distingue muerte, paro o deterioro fisiologico genuino de un fallo tecnico del modelo».
+#: Los dos estados degradados son **fallos tecnicos del modelo**, nunca hallazgos clinicos: un dominio que no
+#: evoluciona porque la autoridad se detuvo no es un paciente que se estabilizo, y un valor que nadie produjo no es
+#: una medicion normal. Un deterioro genuino viene del motor, con su procedencia, y NO pasa por estos estados.]*
+A_TECHNICAL_FAILURE_OF_THE_MODEL = "THIS_IS_A_TECHNICAL_FAILURE_OF_THE_MODEL_NOT_A_CLINICAL_FINDING"
+#: *[2027-01-01, punto 7, **hallazgo de la medicion y no del encargo**. La primera version de esta etapa pausaba el
+#: dominio en todo `STOPPED`, y al medirlo el brazo del centinela del pulso quedo conservando la LLEGADA del caso
+#: (88/54/65) durante los 45 minutos del encuentro, donde sin la pausa el motor heredado lo llevaba a 104/63/77. Eso
+#: es precisamente lo que la OTRA clausula del mismo punto 7 prohibe: «congelar un valor y presentarlo como
+#: estabilidad clinica». La causa es que en ese brazo la autoridad **no goberno ningun minuto**: el centinela la
+#: detiene dentro del primer turno. Donde la autoridad nunca goberno no hay estado experimental que conservar, y
+#: tampoco hay un «regreso» al motor heredado que prohibir, porque el dominio nunca se transfirio. Las dos clausulas
+#: del punto 7 se cumplen **separando los dos casos**, que es lo que el mismo punto pide al mandar distinguir:
+#:   - la autoridad goberno y se detuvo  -> `STOPPED`: se conserva su ultimo estado y la evolucion queda en pausa;
+#:   - la autoridad se detuvo sin gobernar -> `NEVER_GOVERNED`: no se pausa nada, y se DECLARA que el dominio lo
+#:     calcula el motor heredado desde el primer minuto. Declarado no es silencioso, y no transferido no es devuelto.
+#: Ninguna magnitud se elige aqui: lo unico que se decide es sobre que estado se aplica la pausa que el usuario
+#: resolvio.]*
+NEVER_GOVERNED = ("THE_AUTHORITY_STOPPED_WITHOUT_EVER_GOVERNING_A_MINUTE_SO_THERE_IS_NO_EXPERIMENTAL_STATE_TO_"
+                  "PRESERVE_AND_THE_LEGACY_ENGINE_COMPUTES_THE_DOMAIN_FROM_THE_FIRST_MINUTE_AS_DECLARED_HERE")
+A_GENUINE_PHYSIOLOGICAL_COURSE = "THIS_IS_THE_PATIENTS_OWN_PHYSIOLOGICAL_COURSE_PRODUCED_BY_AN_ENGINE"
 #: Ningun minuto simulado paso en este turno, asi que no habia valor que producir. No es una degradacion.
 NO_MINUTE_DUE = "NO_SIMULATED_MINUTE_PASSED_IN_THIS_TURN_SO_NO_VALUE_WAS_DUE"
 #: La capa no esta instalada en este encuentro (la bandera no nombra un modo, o la autoridad nunca abrio). Es el
@@ -147,9 +177,12 @@ NO_MINUTE_DUE = "NO_SIMULATED_MINUTE_PASSED_IN_THIS_TURN_SO_NO_VALUE_WAS_DUE"
 NOT_INSTALLED_STATE = "THE_SUBSTITUTION_LAYER_IS_NOT_INSTALLED_IN_THIS_ENCOUNTER"
 #: El dominio cambio dentro del turno sin venir de la autoridad. El veredicto ya lo acusa; el estado no lo suaviza.
 LEAKED_STATE = LEGACY_LEAKED
-GOVERNANCE_STATES = (GOVERNING, STOPPED, NO_CORE_VALUE, NO_MINUTE_DUE, NOT_INSTALLED_STATE, LEAKED_STATE)
-#: Los dos estados que `TD-2851` midio como silenciosos. Son los unicos que cuentan como degradacion.
-DEGRADED_STATES = (STOPPED, NO_CORE_VALUE)
+GOVERNANCE_STATES = (GOVERNING, STOPPED, NEVER_GOVERNED, NO_CORE_VALUE, NO_MINUTE_DUE, NOT_INSTALLED_STATE,
+                    LEAKED_STATE)
+#: Los estados que `TD-2851` midio como silenciosos, mas el que el punto 7 separa de `STOPPED`. `NEVER_GOVERNED` es
+#: una degradacion de la SUSTITUCION --el experimento no llego a correr-- aunque no lo sea del dominio, que ningun
+#: minuto dejo de tener su motor: por eso cuenta como degradado y no pausa nada.
+DEGRADED_STATES = (STOPPED, NEVER_GOVERNED, NO_CORE_VALUE)
 
 #: Por que una resolucion no concedio la propiedad de ningun dominio. Nunca un silencio.
 NO_FLAG = "THE_SUBSTITUTION_FLAG_IS_NOT_SET_TO_A_MODE"
@@ -797,6 +830,10 @@ class _NoSubstitution:
     verdict = NOT_INSTALLED
     refused: tuple = ()
     guard_present_at_close = None
+    #: Punto 7: el dominio en pausa, lo que se conservo y las escrituras heredadas que se retiraron.
+    paused_fields: tuple = ()
+    preserved: dict = {}
+    paused_writes: tuple = ()
 
     def __init__(self, ownership: Ownership | None = None, route: str = "", *,
                  store: Any = None, port: AuthorityPort | None = None) -> None:
@@ -821,20 +858,81 @@ class _NoSubstitution:
             state, halted, halt_reason = None, False, ""
         governed_until = last_minute_the_authority_governed(state)
         if halted or str(self.ownership.reason or "").startswith(SITE_HALTED) or governed_until is not None:
-            return STOPPED, (
-                f"{self.ownership.reason or SITE_HALTED}"
-                + (f"; la autoridad lo declara: {halt_reason}" if halt_reason else "")
-                + ("; el ancla de procedencia dice que la autoridad goberno hasta el minuto "
-                   f"{governed_until}, y desde aqui el dominio lo gobierna el motor heredado"
-                   if governed_until is not None
-                   else "; el encuentro no llego a tener ningun minuto gobernado por la autoridad, de modo que el "
-                        "dominio lo gobierna el motor heredado desde el principio")), governed_until
+            motivo = (f"{self.ownership.reason or SITE_HALTED}"
+                      + (f"; la autoridad lo declara: {halt_reason}" if halt_reason else ""))
+            if governed_until is not None:
+                # *[2027-01-01, punto 7: goberno y se detuvo. Se CONSERVA su ultimo estado y la evolucion
+                # experimental del dominio queda EN PAUSA, con el motivo dicho. No vuelve al motor heredado.]*
+                return STOPPED, (
+                    f"{motivo}; el ancla de procedencia dice que la autoridad goberno hasta el minuto "
+                    f"{governed_until}: su estado se conserva y la evolucion experimental del dominio queda en "
+                    "pausa por este fallo tecnico del modelo, que no es un hallazgo clinico"), governed_until
+            # *[2027-01-01, punto 7: se detuvo SIN gobernar. No hay estado experimental que conservar, y pausar aqui
+            # congelaria la llegada del caso durante todo el encuentro, que es lo que el mandato prohibe.]*
+            return NEVER_GOVERNED, (
+                f"{motivo}; el encuentro no llego a tener ningun minuto gobernado por la autoridad, de modo que no "
+                "hay estado experimental que conservar: el dominio lo calcula el motor heredado desde el primer "
+                "minuto, y esto lo declara en vez de callarlo"), governed_until
         return NOT_INSTALLED_STATE, str(self.ownership.reason or NO_FLAG), governed_until
 
+    # -- punto 7 del mandato: en `STOPPED` el dominio se CONSERVA y su evolucion queda en PAUSA -----------------
+    def _the_paused_fields(self) -> tuple:
+        """Los campos cuya evolucion experimental queda en pausa: el dominio que la autoridad gobernaba. Nunca lanza.
+
+        No salen de `self.ownership.fields`, que en este estado viene **vacio** a proposito --`resolve` devuelve
+        `Ownership(MODE_OFF, "", (), (), ...)` en cuanto el sitio esta detenido--, sino del `spec` del dominio que el
+        sitio sigue nombrando. Que ese `spec` siga ahi es lo que permite pausar exactamente el dominio transferido y
+        **nada mas**: un campo que la autoridad nunca gobernó no se toca.
+        """
+        try:
+            site = self._store.get(self._port.site_key) if (
+                self._store is not None and self._port is not None) else None
+            spec = self._port.registered_domain(getattr(site, "domain", ()) or ()) if (
+                site is not None and self._port is not None) else None
+            return tuple(getattr(spec, "fields", ()) or ())
+        except Exception:                                            # una duda no pausa nada
+            return ()
+
     def __enter__(self) -> "_NoSubstitution":
+        # *[2027-01-01, punto 7: «conserva el estado y pausa la evolucion experimental afectada». Antes este objeto
+        # era inerte en los dos estados, y la medicion hallo lo que el mandato ahora prohibe: con la autoridad
+        # detenida el motor heredado **volvia a gobernar la presion a mitad de encuentro** (112/69 -> 104/63). La
+        # pausa no es un rotulo: el valor del dominio se captura al abrir y se restituye al cerrar, de modo que lo que
+        # el heredado escriba dentro del turno **no queda**. Fuera de `STOPPED` no cuesta nada: ni una lectura.]*
+        if self.governance_state != STOPPED:
+            return self
+        self.paused_fields = self._the_paused_fields()
+        self.preserved = self._read_the_domain()
         return self
 
+    def _read_the_domain(self) -> dict:
+        """El valor que los campos pausados traen. Solo los PRESENTES: crear una clave seria inventar un valor."""
+        try:
+            state = self._store.get("state") if self._store is not None else None
+            observable = state.get("observable") if isinstance(state, Mapping) else None
+            if not isinstance(observable, Mapping):
+                return {}
+            return {name: observable[name] for name in self.paused_fields if name in observable}
+        except Exception:                                            # pragma: no cover - una duda no conserva nada
+            return {}
+
     def __exit__(self, *exc: Any) -> bool:
+        if self.governance_state != STOPPED or not self.preserved:
+            return False
+        # Restituir el valor conservado: la evolucion experimental del dominio queda EN PAUSA y el motor heredado no
+        # lo gobierna. Solo los campos que se leyeron presentes al abrir, y solo con el valor que traian: esto no
+        # escribe fisiologia, **retira** la escritura de un motor que el mandato ya no deja gobernar este dominio.
+        try:
+            state = self._store.get("state") if self._store is not None else None
+            observable = state.get("observable") if isinstance(state, Mapping) else None
+            if not isinstance(observable, MutableMapping):
+                return False
+            for name, value in self.preserved.items():
+                if observable.get(name) != value:
+                    observable[name] = value
+                    self.paused_writes = self.paused_writes + ({"field": name, "restored_to": value},)
+        except Exception:                                            # pragma: no cover
+            pass
         return False
 
     def report(self) -> dict:
@@ -846,6 +944,14 @@ class _NoSubstitution:
                 "the_authority_committed_in_this_turn": False,
                 "last_minute_the_authority_governed": self.governed_until,
                 "fields_no_engine_produced_in_this_minute": [],
+                # *[2027-01-01, punto 7: lo que la pausa hizo, en el registro. `paused_fields` es el dominio cuya
+                # evolucion se detuvo; `legacy_writes_undone` son las escrituras del motor heredado que se
+                # retiraron, una por una y con el valor al que se restituyo el campo. Vacio no significa «no se
+                # pauso»: significa que el heredado no movio el dominio en este turno.]*
+                "paused_fields": list(self.paused_fields),
+                "legacy_writes_undone": [dict(item) for item in self.paused_writes],
+                "this_is": A_TECHNICAL_FAILURE_OF_THE_MODEL if self.governance_state in DEGRADED_STATES
+                else A_GENUINE_PHYSIOLOGICAL_COURSE,
                 "contract": CONTRACT_V1}
 
 

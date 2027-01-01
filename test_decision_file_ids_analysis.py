@@ -541,7 +541,14 @@ RANGOS_RESERVADOS = {
     (3200, 3249): "phase-17-gi-source-control",   # laboratorio, control de la fuente y colapso
     (3250, 3299): "phase-17-degraded-semantics",  # la semántica del modo degradado que el mandato resuelve
     (3300, 3349): None,
-    (3050, 3099): None,
+    # *[2027-01-01, `TD-3250`: aqui habia una segunda entrada `(3050, 3099): None`, y era **mia**. El commit que
+    # declaro los cinco tramos por adelantado para evitar tramos duplicados **creo uno**: inserto el bloque ENCIMA de
+    # un hueco viejo con la misma clave, de modo que la segunda gano y el tramo de `phase-17-gi-arrival` volvia a
+    # aparecer libre. `problemas_de_asignacion()` devolvia `[]` y no podia verlo, porque sus reglas leen el
+    # diccionario **ya evaluado**, donde una clave escrita dos veces es una sola entrada: por eso lo di por bueno. Lo
+    # hallo la linea de `phase-17-gi-source-control` al medir la fuente por AST, no el verificador. La entrada se
+    # retira --no reclama el tramo; el valor que rige es el declarado arriba-- y la regla que lo caza llega con esa
+    # linea al integrar. Quinta vez en la jornada que un tramo se duplica, y la primera por mi propia mano.]*
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de
