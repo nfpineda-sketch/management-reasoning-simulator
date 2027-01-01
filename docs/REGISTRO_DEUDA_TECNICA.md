@@ -18848,7 +18848,7 @@ esa cadena. Eso es una decisión de integración, no una edición.
 escritores, y `test_a7` afirma que la cifra publicada **no** se movió. El día que el sondeo se corrija, el primero se
 pondrá rojo y dirá que la deuda se cerró.
 
-## `TD-2652` · El pin de las entradas del índice no se movió al certificar la Enmienda 8
+## `TD-2652` · Catorce rojas previas que la certificación de la Enmienda 8 dejó en los bloques obligatorios
 
 **Estado: abierta · de la línea que certificó la Enmienda 8, no de ésta. Roja y reproducida sobre la cabeza limpia.**
 
@@ -18864,6 +18864,58 @@ valor que el árbol limpio**, así que ningún cambio de aquí mueve ninguna ent
 **Lo que lo cerraría**: que la línea que certificó la Enmienda 8 vuelva a fijar la constante de forma deliberada, que es
 lo que el contrato espera de quien mueve una entrada. No se toca aquí: re-fijar a ciegas un pin ajeno borraría
 justamente la señal que el pin existe para dar.
+
+**Y no es una sola prueba: son catorce, medidas en los dos árboles.** La verificación obligatoria de esta línea corrió
+los seis bloques y los comparó con la cabeza limpia `19b7425f` en un worktree aparte. Resultado:
+
+| dónde | en la cabeza limpia | en esta rama |
+|---|---|---|
+| `documentos_generados` (14 módulos) | **9 fallas**, 453 pasadas | **8 fallas**, 457 pasadas |
+| `test_clean_certification_run.py` con vista previa | **5 fallas**, 58 pasadas | **5 fallas**, 61 pasadas |
+| `test_phase3_historical_record_versioning::test_v9` | **roja** | roja, con el **mismo** digesto |
+
+La falla que desaparece en esta rama es `test_phase4_opioid_consolidation::test_a3`, que es la primera causa de
+`TD-2410`: esta línea la repara y **no introduce ninguna**.
+
+Las ocho que quedan del bloque fallan **también en aislamiento** sobre la cabeza limpia, así que no son contaminación
+entre archivos: `test_phase12_gi_matrix.py` (4), `test_phase3_case_trajectories::test_d2`,
+`test_phase3_faculty_case_package::test_d3`, `test_phase3_physiology_provenance::test_e3` y
+`test_review_package::test_i4` (1 cada una). De las cuatro de `test_phase12_gi_matrix.py` la causa está **medida**:
+`assert gate["granted"] is False` lee hoy `True`, porque con la octava certificada la compuerta del linaje **sí** se
+abre; las cinco de `test_clean_certification_run.py` son de la misma clase --afirman que la octava «sigue candidata» y
+que «la compuerta sigue rechazando al núcleo activo»--. Las otras cuatro fijan un digesto o un SHA que ya no coincide
+y esta línea **no** les atribuye causa.
+
+**Por qué importa**: la cabeza base de la Fase 13 se publica con catorce rojas dentro de los bloques que la propia
+verificación obligatoria exige correr. Quien las repare tiene que decidir, una por una, si lo que la prueba afirmaba
+era el estado anterior --y entonces se actualiza con su razón-- o si la certificación abrió algo que no debía abrirse.
+Eso es decisión de la línea que certificó, no de ésta.
+
+## `TD-2653` · Cuatro rojas que sólo existen al correr el bloque de lectores completo, y son previas
+
+**Estado: abierta · previa, medida en los dos árboles; no se aísla a un archivo sino a una combinación.**
+
+`test_real_session_integration.py` pasa **199 de 199 en proceso propio**, tanto en la cabeza limpia como en esta rama.
+Corrido como el bloque `lectores_en_sesion_real` lo compone --los quince módulos de `curricular_y_trace` delante, en el
+mismo proceso-- da **4 fallas y 599 pasadas**, y **exactamente las mismas cuatro en los dos árboles**:
+`test_b1[gi_pressure_domain-sustitucion_efectiva]`, `test_b2`, `test_f1` y `test_f2`, todas sobre el cruce de la
+sustitución efectiva y la octava condición del dominio transferido.
+
+**Lo que se midió para no suponer el culpable.** Ningún módulo del bloque lo reproduce **solo** con él: se probaron uno
+a uno los siete del segundo tramo (`test_contextual_opportunities.py`, `test_curricular_formative_exercise.py`,
+`test_decision_reconciliation.py`, `test_decision_reconciliation_successor.py`, `test_curricular_chain.py`,
+`test_curricular_evidence_class.py`, `test_trace_capture_bridge_analysis.py`) y los dos que importan
+`substitution_site` / `runtime_authority` (`test_clinical_trace.py`, `test_clinical_trace_screens.py`), y **todos dan
+verde**. El primer tramo de ocho más el arnés también da verde (327 pasadas). Los **siete juntos** sí lo reproducen.
+Así que el disparador es una **combinación**, no un archivo, y bisecarla hasta el par cuesta más corridas de las que
+esta línea puede gastar en una deuda que no es suya.
+
+**Es la misma clase que `TD-2410` y `TD-2650`**: un resultado que depende de estado de proceso que la clave de quien lo
+guarda no incluye. Ninguna `skip` ni tolerancia se añadió por esto.
+
+**Lo que lo cerraría**: bisecar el par y, una vez nombrado, meter en la clave de la memoización el estado ambiental del
+que el resultado depende --que es lo que `lineage_sensitive_cache` ya hace para los decoradores--, o restaurar ese
+estado en el arnés que lo deja puesto.
 
 ---
 
