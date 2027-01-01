@@ -20120,3 +20120,29 @@ quita el token a una de las dos, esto lo dice.
 
 **Criterio de retiro:** cerrada. La clase sigue abierta en las 20 ciegas que quedan, 4 de ellas con un sucesor de por
 medio; esta deuda sólo cierra las dos que esta jornada añadió.
+
+### `TD-3000` · **cerrada el mismo día**: un motor, no dos — la prueba fijaba el nombre de la variable
+
+**Qué pasaba.** La confirmación `53133556665` sobre `b67670a9` dejó **una** falla en el fragmento 0, con las **51
+omisiones por configuración ya en cero** (`TD-2950` funcionó: el fragmento pasó de 5 306 a 5 483 pruebas). La falla
+era `test_substitution_governance::test_a4`, en la línea que exigía
+`{"LEGACY_ENGINE", "LEGACY_FAMILY_ENGINE"}` como «los motores que el residente vio».
+
+**Por qué.** `TD-2801` reparó el generador de la matriz, que escribía el literal `"LEGACY_ENGINE"` donde iba un valor
+leído. Medido: `physiology_view.LEGACY_ENGINE` es el **nombre del símbolo** y su **valor** es
+`'LEGACY_FAMILY_ENGINE'`. Nunca hubo dos motores: la matriz publicaba el **nombre de la variable y su valor** como si
+fueran dos motores distintos, y esta prueba fijaba ese par inventado. Reparado el generador, la matriz publica
+**uno** y la prueba se puso roja exigiendo el otro.
+
+**Lo exigido no se afloja.** Ahora se exige que sea **exactamente uno**, que sea `pv.LEGACY_ENGINE` leído del módulo
+en vez de escrito a mano, y --control negativo del defecto-- que la cadena `"LEGACY_ENGINE"` **no** vuelva a
+aparecer entre los motores publicados. Las otras tres cosas que la prueba protegía siguen intactas: la cifra honesta
+es `0 / 17`, el hipotético nunca aparece sin su configuración, y la compuerta no concede con sus cuatro condiciones
+nombradas.
+
+**Una nota sobre mi propio informe.** Yo reporté esa cifra como «los dos motores que el residente vio», campo por
+campo. Era **uno**, y la mitad del par era el nombre de una variable. El informe consolidado ya lo dice corregido
+desde la integración del techo.
+
+**Criterio de retiro:** cerrada. Un literal escrito donde iba una lectura es la clase, y sigue abierta: `TD-2801`
+cerró el del generador de la matriz, éste el de su prueba, y nadie ha barrido el árbol buscando más.

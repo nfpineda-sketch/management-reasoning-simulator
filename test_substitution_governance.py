@@ -70,13 +70,23 @@ def test_a4_la_cifra_de_la_matriz_dice_su_configuracion():
     Lo que cambió son los NOMBRES de las claves, no lo exigido. Si el generador volviera a publicar el 3 / 17 como
     la cifra de la sala, o a omitir bajo qué configuración lo calcula, esta prueba se pone roja igual que antes.
     """
+    import physiology_view as pv
     import test_phase12_gi_matrix_analysis as mx
     room = mx.aggregate()["observables_the_core_effectively_governs"]["in_the_resident_room"]
 
     # 1 · la cifra honesta, y que se midió sobre el encuentro y no sobre la compuerta.
     assert room["fraction"] == "0 / 17", room
     assert room["count"] == 0 and list(room["which"]) == [], room
-    assert set(room["the_engines_the_resident_saw"]) == {"LEGACY_ENGINE", "LEGACY_FAMILY_ENGINE"}, room
+    # *[2027-01-01, `TD-2953`: **UN** motor, no dos.] Esta línea exigía `{"LEGACY_ENGINE", "LEGACY_FAMILY_ENGINE"}`, y
+    # el primero **no es un motor**: es el NOMBRE del símbolo `physiology_view.LEGACY_ENGINE`, cuyo VALOR es
+    # `'LEGACY_FAMILY_ENGINE'`. El generador escribía el literal `"LEGACY_ENGINE"` --el nombre de la variable-- donde
+    # iba su valor, así que la matriz publicaba el nombre y el valor del mismo motor como si fueran dos. `TD-2801` lo
+    # reparó en el generador y esta prueba seguía fijando el par inventado. Lo exigido no se afloja: se exige que sea
+    # **exactamente uno**, que sea el valor real, y --control negativo del defecto-- que el nombre del símbolo NO
+    # vuelva a publicarse como si fuera un motor.
+    vistos = set(room["the_engines_the_resident_saw"])
+    assert vistos == {pv.LEGACY_ENGINE}, room
+    assert len(vistos) == 1 and "LEGACY_ENGINE" not in vistos, room
     assert "campo por campo" in room["measured_on"], room["measured_on"]
 
     # 2 · en el proceso de la aplicación la compuerta NO concede, y se nombra lo que le falta.
