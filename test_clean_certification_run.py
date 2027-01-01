@@ -184,8 +184,15 @@ def test_c1b_el_censo_ve_tambien_las_caches_escritas_con_un_diccionario(tmp_path
     pase inadvertido. El costo de cada reparación se lee del acoplamiento con los registros sellados y no se supone.
     """
     got = s.lineage_blind_dict_caches()
-    assert got["modules"] == 15 and len(got["blind"]) == 20, got
-    assert got["the_key_names_the_reading"] == (), got
+    # *[2027-01-01, `TD-2952`: los módulos pasan de **15 a 17**, y las ciegas **siguen en 20**. Las dos líneas de la
+    # Fase 16 trajeron una caché de diccionario cada una --`test_engine_attribution_analysis::_CLEAN`, el recorrido
+    # limpio de diez turnos, y la del fixture de `test_trace_population`--, así que hay dos módulos más **con** caché;
+    # las dos se repararon en el mismo commit con el token canónico dentro del subíndice, así que ninguna se sumó a
+    # las ciegas. Es la primera vez que esta prueba ve una caché **consciente**: la lista dejó de estar vacía y ahora
+    # se exige nominalmente, de modo que si alguien le quita el token a una de las dos, esto lo dice.]*
+    assert got["modules"] == 17 and len(got["blind"]) == 20, got
+    assert got["the_key_names_the_reading"] == (
+        "test_engine_attribution_analysis.py::_CLEAN", "test_trace_population.py::_BY_READING"), got
     assert got["modules_whose_repair_needs_a_successor"] == (
         "test_gi_consciousness_unification.py", "test_gi_full_regeneration.py",
         "test_gi_source_control_closure.py", "test_next_family_analysis.py"), got

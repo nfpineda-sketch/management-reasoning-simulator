@@ -20091,3 +20091,32 @@ integrarse, y eso es ahora legible en vez de silencioso.
 
 **Criterio de retiro:** mientras `the_base_already_contains_todays_code` sea `True`, esta comparación **no protege
 nada** y su verde no es evidencia. Recupera su mordida sola en la próxima rama que salga de aquí y cambie la vía.
+
+### `TD-2952` · **cerrada el mismo día**: las dos cachés ciegas que trajeron las líneas de la Fase 16
+
+**Qué pasaba.** La única falla de la confirmación integral `53114749036` --1 en 22 191 pruebas-- era
+`test_clean_certification_run::test_c1b`, el censo de cachés de diccionario que `TD-2410` dejó **con las cifras
+fijadas** justamente para que una caché nueva no pase inadvertida. Las cifras se habían movido de `15 / 20 / 11` a
+`17 / 22 / 13`: **+2 exactas en las tres**.
+
+**Las dos eran mías**, de las líneas de la Fase 16 que integré hoy: `test_engine_attribution_analysis::_CLEAN` --el
+recorrido limpio de diez turnos, memoizado por `(caso, modo, guion)`-- y el diccionario del fixture de módulo de
+`test_trace_population`. Ninguna nombraba la lectura del linaje en su clave, que es la forma exacta que contaminó una
+corrida.
+
+**Reparadas, no declaradas.** Las dos estaban en «reparables libremente» --ningún registro sellado las declara como
+código generador--, así que se reparan en vez de mover el pin:
+- `_CLEAN` lleva ahora `lineage_reading_token()` **dentro del subíndice**, que es lo que el censo sabe leer. Un
+  primer intento usó `core_lineage_verdict()["status"]` guardado en una variable: funcionaba y **el censo no lo
+  veía**, porque sólo mira la expresión del subíndice y la variable se llamaba `key`. Se cambió al token canónico del
+  repositorio, que además distingue la lectura real de la de la vista previa aunque ambas den el mismo estado.
+- en `test_trace_population` la memoización de verdad pasó **detrás**, a `_BY_READING`, con el token en la clave;
+  `TRACES` queda como la vista plana que leen las pruebas y **sus veinticuatro usos no se tocaron**.
+
+**El resultado medido:** ciegas **20** y reparables libremente **11** --los dos pins originales, porque reparar no
+suma--, y `modules` sube de **15 a 17**, que es correcto: hay dos módulos más **con** caché. Y por primera vez la
+lista de cachés **conscientes** deja de estar vacía, así que la prueba pasó a exigirlas **por nombre**: si alguien le
+quita el token a una de las dos, esto lo dice.
+
+**Criterio de retiro:** cerrada. La clase sigue abierta en las 20 ciegas que quedan, 4 de ellas con un sucesor de por
+medio; esta deuda sólo cierra las dos que esta jornada añadió.

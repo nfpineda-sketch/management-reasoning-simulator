@@ -421,15 +421,20 @@ def the_consequence_of_each_turn(run: Mapping) -> tuple:
 #: identificador aleatorio del encuentro y el de cada envio, y ninguno es un observable--, asi que se mide UNA vez
 #: por (caso, modo, guion) y los brazos lo reusan. Que sea determinista no se supone: `test_e0` lo mide corriendolo
 #: dos veces y comparando los 19 campos minuto a minuto.
+from test_core_certification_preview import lineage_reading_token  # `TD-2952`: la clave nombra la lectura
+
 _CLEAN: dict = {}
 
 
 def clean_run(monkeypatch: Any, store: Any, *, case: str = CASES[0], mode: str | None = "substitute",
               script: Sequence = SCRIPT) -> dict:
+    # `TD-2952`: la clave **nombra la lectura del linaje**, con el token canónico del repositorio y escrito dentro del
+    # subíndice, que es lo que el censo de `TD-2410` sabe leer. El recorrido depende del núcleo activo: una clave
+    # ciega devolvería, bajo la vista previa, el recorrido medido sin ella --la forma exacta que contaminó una corrida.
     key = (case, mode, tuple(script))
-    if key not in _CLEAN:
-        _CLEAN[key] = walk(monkeypatch, store, case=case, mode=mode, script=script)
-    return _CLEAN[key]
+    if (lineage_reading_token(), key) not in _CLEAN:
+        _CLEAN[lineage_reading_token(), key] = walk(monkeypatch, store, case=case, mode=mode, script=script)
+    return _CLEAN[lineage_reading_token(), key]
 
 
 # =================================================================================================================

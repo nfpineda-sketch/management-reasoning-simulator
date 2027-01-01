@@ -39,7 +39,14 @@ import test_trace_population_analysis as tp
 ROOT = pathlib.Path(__file__).resolve().parent
 MODULES = ("test_trace_population_analysis", "test_trace_population")
 
+from test_core_certification_preview import lineage_reading_token  # `TD-2952`: la clave nombra la lectura
+
 TRACES: dict = {}
+
+#: `TD-2952`: la memoización de verdad, con la lectura del linaje **en la clave**. `TRACES` queda como la vista plana
+#: que leen las pruebas --sus veinticuatro usos no cambian-- y se rellena desde aquí, de modo que dos lecturas del
+#: linaje ocupan entradas distintas en vez de que la segunda reciba lo que midió la primera.
+_BY_READING: dict = {}
 
 #: Una revisión posterior de un intento. Es una sonda de INTENTO: las preguntas son las de la aplicación y el texto
 #: no es de ningún residente.
@@ -50,10 +57,17 @@ REVIEW_PROBE: dict = {"payload": {"session": {"precomparison_decision_review": {
 
 @pytest.fixture(scope="module", autouse=True)
 def material():
-    page = json.loads(mra.PAGE_ENCOUNTER.read_text(encoding="utf-8"))["events"]
-    TRACES["PAGE"] = ct.read(page)
-    for chain_set in e2e.SETS:
-        TRACES[chain_set.id] = e2e.trace_of(e2e.play(chain_set.case_id, chain_set.turns), chain_set)
+    # `TD-2952`: la clave **nombra la lectura del linaje**. Las cadenas se juegan contra el motor, cuyo núcleo activo
+    # depende del linaje: con una clave que no lo nombrara, una segunda lectura bajo la vista previa reusaría las
+    # trayectorias medidas sin ella. Es la forma que `TD-2410` cerró en otros trece sitios.
+    if lineage_reading_token() not in _BY_READING:
+        page = json.loads(mra.PAGE_ENCOUNTER.read_text(encoding="utf-8"))["events"]
+        built = {"PAGE": ct.read(page)}
+        for chain_set in e2e.SETS:
+            built[chain_set.id] = e2e.trace_of(e2e.play(chain_set.case_id, chain_set.turns), chain_set)
+        _BY_READING[lineage_reading_token()] = built
+    TRACES.clear()
+    TRACES.update(_BY_READING[lineage_reading_token()])
     return TRACES
 
 
