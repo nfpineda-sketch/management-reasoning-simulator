@@ -18817,3 +18817,208 @@ sucesores, o si el acoplamiento del código generador debería medirse sobre alg
 entero (que hoy no distingue un comentario de una ecuación). Lo segundo es decisión arquitectónica y no se propone aquí.
 
 
+## `TD-2651` · El sondeo de la regla de desarrollo mide un caso con los escritores de otro
+
+**Estado: abierta · decisión de integración (mueve una cifra que vive en registros sellados); medida, con control
+positivo.** Hallada al resolver `C-D34`, que la necesitaba para separar la frontera de la enfermedad del artefacto.
+
+**Qué es.** `test_integration_levels_analysis.anchorable_by_the_development_rule()` ancla el arribo del caso que está
+midiendo y después corre
+
+    integration.run(anchors, adapter.writers(adapter.cases[0], PROBE_POINT), 5, adapter.profile(PROBE_POINT))
+
+es decir, los escritores del **primer** caso del adaptador, no los del caso cuyo arribo acaba de anclar. Para una
+familia de un solo caso da igual. En el trauma no: `trauma_hemothorax_41m` se sondea con los escritores de
+`trauma_limb_hemorrhage_27m`, que es una herida arterial de 145 mL/min, y por eso alcanza la frontera al minuto 5.
+
+**Medido** (`test_boundary_refusals_analysis`, sólo lectura, sin tratar a nadie y sin tocar ningún umbral): con cada
+caso sobre **sus** escritores, `trauma_hemothorax_41m` completa sus cinco minutos sin excepción, y
+`reachable_by_the_development_rule` diría **26** en vez de 25. Es **un** caso: los otros tres rechazos no se mueven
+(`trauma_limb_hemorrhage_27m` ya se medía con los suyos y sigue alcanzando la frontera; los dos de arribo no anclable
+siguen sin anclar).
+
+**Por qué no se corrige aquí.** La cifra 25 está publicada y vive dentro de registros sellados
+(`PHASE14_INTEGRATION_LEVEL_FIGURES_SUCCESSOR.json` la guarda como `is_now`, y la cadena del censo de familias la
+recomprueba llamando a la medición). Corregir el sondeo cambia esa cifra, y el contrato de registros históricos pide un
+**sucesor** que nombre al anterior, no una regeneración en el sitio: `test_family_census_figure_successor::test_a5`
+exige igualdad exacta de digesto bajo el mismo código generador, de modo que la corrección arrastra un sucesor nuevo de
+esa cadena. Eso es una decisión de integración, no una edición.
+
+**Control.** `test_boundary_refusals::test_a4` afirma hoy que el rechazo del hemotórax **desaparece** con sus propios
+escritores, y `test_a7` afirma que la cifra publicada **no** se movió. El día que el sondeo se corrija, el primero se
+pondrá rojo y dirá que la deuda se cerró.
+
+## `TD-2652` · El pin de las entradas del índice no se movió al certificar la Enmienda 8
+
+**Estado: abierta · de la línea que certificó la Enmienda 8, no de ésta. Roja y reproducida sobre la cabeza limpia.**
+
+`test_phase3_historical_record_versioning::test_v9` está **roja sobre `19b7425f` sin ninguna modificación** (verificado
+en un worktree aparte). Falla en
+`assert hr.entries_digest(index) == ALL_ENTRIES_DIGEST`, cuyo propio mensaje nombra la causa legítima: «a new record, a
+certified lineage record, or a pin that must not move». Certificar la Enmienda 8 movió su entrada del índice de abierta
+—sin pin de bytes— a certificada —con pin—, y la constante fijada no se acompañó.
+
+Medido: el digesto del árbol es `780a6751…` y el pin dice `b7cc11e8…`; **el árbol de esta línea da exactamente el mismo
+valor que el árbol limpio**, así que ningún cambio de aquí mueve ninguna entrada del índice.
+
+**Lo que lo cerraría**: que la línea que certificó la Enmienda 8 vuelva a fijar la constante de forma deliberada, que es
+lo que el contrato espera de quien mueve una entrada. No se toca aquí: re-fijar a ciegas un pin ajeno borraría
+justamente la señal que el pin existe para dar.
+
+---
+
+## Cierres del 2027-01-01 (línea `phase-15-debts`)
+
+### `TD-2408` · resuelta como **candidato experimental reversible**, con la causa raíz corregida hacia arriba
+
+**Estado: el disparador NO se cambia; el candidato queda medido al lado, con su tamaño exacto y su control.**
+
+**Causa raíz medida, y es doble.** (1) El disparador contesta desde la ruta de revisión: medido por AST sobre la
+condición del `if` que emite el identificador, la única condición es `not trajectory.get('route')`, los únicos nombres
+son `trajectory` y `route`, y **ninguna** fuente de autoridad aparece en ella
+(`test_authority_trigger_analysis.the_trigger_answers_from_the_route`). Eso confirma la deuda. (2) Lo que la deuda no
+decía: **la sustitución no se puede cablear hoy**. La autoridad se concede **por caso** (`AUTHORITY_CASES =
+("gi_bleed_57m", "gi_bleed_72f")`, dominio `("sbp", "dbp", "map")`, leídos por AST sin importar el módulo de la otra
+línea), y de las **81** trayectorias vivas sólo **25** traen caso. De las 56 que no, **30** pertenecen a conjuntos que
+sí declaran uno en otro sitio —`audit.cases` en plural en la etapa 3B de GI, `audit.case_id` en singular en la traza de
+manejo— y **26** no lo declaran en ninguna parte. Un disparador que leyera sólo `case_id` diría «ninguna autoridad posee
+estas variables» justo en las 20 trayectorias de la etapa 3B y en las 10 de la traza, que son las dos familias donde la
+autoridad viva de desarrollo **sí** posee la presión: cambiaría un silencio por una frase falsa.
+
+**Qué cambió.** Nada ejecutable del paquete. Se añaden dos módulos de **sólo lectura**,
+`test_authority_trigger_analysis.py` y `test_authority_trigger.py` (8 pruebas), con el candidato implementado y medido:
+`candidate_limitation` devuelve `NO_AUTHORITY_OWNS_THESE_VALUES` cuando ninguna autoridad posee nada y
+`ONLY_A_DEVELOPMENT_AUTHORITY_OWNS_PART_OF_THESE_VALUES` cuando una de desarrollo posee la presión. Medido trayectoria
+por trayectoria sobre las vivas: la ruta **silencia** la afirmación en **46**, la dice de más en **0**, y coincide en
+**35** —exactamente las de los tres conjuntos sin página—.
+
+**Por qué no se cambia el disparador.** `trajectory_package/index.cannot_conclude` es código generador de
+`PHASE10_TRAJECTORY_REVIEW_PACKAGE_V1.json` y `V2.json`, y su salida está **dentro** de esos registros; la rama de
+envejecimiento de `test_trajectory_package::test_a1` tolera filas nuevas en las decisiones pero exige que «el censo, los
+grupos y lo que el paquete afirma» se reproduzcan **exactos**, así que el cambio pide un sucesor V3 y la regeneración
+del documento. La propia deuda deja esa decisión a la línea dueña del paquete, y hoy el cambio empeoraría lo publicado
+(punto 2). **Residuo declarado**: declarar el caso donde la trayectoria lo lee es el paso que desbloquea el candidato;
+la etapa 3B codifica el caso como `M` o `F` en el identificador del escenario y **ningún campo declara esa convención**,
+que esta línea no inventa.
+
+**Control que muerde.** `test_authority_trigger::test_a2` se pone rojo si la condición deja de leer la ruta sin que la
+medición se actualice; `test_a5` fija los tres conteos; `test_a6` fija el censo de casos y las dos formas de
+declararlo; `test_a7` fija que los registros sellados **sí** traen la frase en las 18 del opioide —el síntoma publicado
+de la deuda, «dejó de aparecer trayectoria por trayectoria», **no se reproduce sobre el registro**: lo que falla es el
+disparador, no el archivo—.
+
+### `TD-2409` · **resuelta**: la medición distingue nombrar un registro de cargarlo
+
+**Causa raíz medida, y es una línea.** `review_package/measure.route_through_a_package` decidía el paso (2) con
+
+    pins = any(path.name.replace(".json", "") in module.read_text(…) for module in package.glob("*.py"))
+
+esto es, **subcadena del tronco sobre el texto del módulo**. Dos defectos en una: un nombre *citado* cuenta igual que
+una ruta construida —`trajectory_package/index.py` nombra `PHASE10_TRAJECTORY_REVIEW_PACKAGE_V1.json` porque es su
+`ANTECESOR` declarado, y lo nombra justo para decir que ya **no** lo dibuja—, y un tronco cuenta por cualquier nombre
+que lo contenga, de modo que `X` contaba por `X_SUCCESSOR`.
+
+**Qué cambió.** `review_package/measure._builds_a_path_to`, por AST: el literal tiene que ser **el archivo** —igual al
+nombre, o terminado en `/<nombre>`— y además llegar a una forma de apertura: el operando derecho de un `/` de ruta, o el
+argumento de `Path`, `open`, `read_text`, `read_bytes`, `load` o `loads`. Un comentario y un docstring quedan fuera por
+construcción; una constante suelta, también.
+
+**Medido antes y después.** Antes: `PHASE4_OPIOID_REVIEW_SET.json` —la representación **superada**— medía
+`has_a_route: True` por el V1. Después: `{'packages': [], 'records': [], 'has_a_route': False, 'flag': None}`, y la
+representación **viva** conserva su ruta por el V2. Ningún documento generado se movió (el bloque de documentos
+generados sólo señala lo que esta línea editó a mano).
+
+**Control que muerde.** `test_review_package::test_j2` pasa a medir la representación viva, igual que `test_j4` desde
+`TD-2403`; `test_j2b` es el control en las dos direcciones sobre la **misma** fuente —el antecesor está nombrado y no
+se carga; el V2 se carga—, y se pondría rojo si la medición volviera a contar el texto; `test_j2c` ejercita
+`_builds_a_path_to` sobre fuente sintética, cuatro formas que cargan y seis que sólo nombran, incluidas las dos del
+tronco (`X_SUCCESSOR` y `OTRO_X`).
+
+**Residuo declarado.** El cambio envejece `PHASE13_HUMAN_REVIEW_PACKAGE_V1/V2/V3.json`, que fijan el SHA de
+`review_package/measure.py` en su código generador. Ninguna guarda del árbol compara una regeneración de esos registros
+con lo guardado (verificado: ningún uso de `same_generating_code` en `test_review_package.py`, y el de
+`test_phase3_historical_record_versioning` corre sobre un registro sintético), así que **ninguna prueba se apaga ni se
+pone roja por esto**; lo que queda es que una representación futura de esos tres sea un sucesor, que es lo que el
+contrato ya manda.
+
+### `TD-2501` · **cerrada**: queda sólo la nota de proceso, y no se propone un mecanismo
+
+Verificado sobre el árbol de hoy: la regla general `test_stage_scope.v2_records_that_are_a_candidate_of` la usan los
+**dos** arneses (`test_phase3_bleed_rate_scale.py:254` y `test_phase3_joint_feasibility.py:252`) y su control positivo
+`test_stage_scope::test_a5` pasa y muerde en las dos direcciones —sobre el árbol real no señala ninguno de los dos
+registros que llevan «V2» por otra razón; sobre un directorio de prueba señala las **dos** formas de fabricar un
+candidato, la del nombre y la del `record_type`—.
+
+Lo que queda es lo que la propia deuda dejó dicho: dos líneas de la misma jornada repararon el mismo problema de dos
+maneras válidas sin saber una de la otra. **No se propone un mecanismo**: es una decisión de quien reparte el trabajo, y
+esta línea no la toma. Misma clase que `TD-2406` / `TD-2454`.
+
+### `C-D34` · resuelta en la única dirección que el mandato permite: **(b) limitación nombrada**, y la frontera no se esconde
+
+**Causa raíz medida.** El sondeo de la regla de desarrollo corre **5 minutos sin tratar** y el núcleo declina el punto
+con `UnresolvedBoundary`: «minute 5: effective output reached zero while a pulse is present and no declared terminal
+transition applied (**the collapse rule is off or its criterion is not met; threshold and dwell are TBD**)». La frontera
+es del paciente, no del arnés.
+
+**Decisión.** De las tres salidas que el registro único plantea, (a) —declarar la regla de colapso— elegiría **dos
+magnitudes que el propio núcleo marca TBD**, y el mandato lo prohíbe; (c) —tratar antes de medir— es literalmente lo que
+el apartado 22 prohíbe, porque escondería la frontera en vez de decir dónde está. Queda (b): **nombrar la limitación**,
+que no es una magnitud y es reversible. Se nombra con su clase, no con una frase: cada rechazo del denominador queda
+clasificado en `CORE_DECLINES_TO_ANCHOR_THE_ARRIVAL`, `THE_DISEASE_REACHES_THE_BOUNDARY_UNTREATED` o
+`AN_ARTEFACT_OF_THE_PROBE_NOT_OF_THE_PATIENT`.
+
+**Hallazgo material, que cambia el tamaño de la decisión clínica.** Los **dos** casos del trauma que el registro daba
+por detenidos en la frontera no son dos: **uno**. `trauma_hemothorax_41m` se rechazaba porque el sondeo lo medía con los
+escritores de la hemorragia de extremidad (`TD-2651`); con los suyos completa sus cinco minutos. La limitación clínica
+de `C-D34` recae sobre **`trauma_limb_hemorrhage_27m` y sólo sobre él**.
+
+**Qué cambió.** Dos módulos de **sólo lectura**: `test_boundary_refusals_analysis.py` y `test_boundary_refusals.py`
+(8 pruebas). Ninguna cifra publicada se mueve, ningún umbral se toca, ninguna orden se emite y la regla de colapso sigue
+apagada y sin declarar.
+
+**Control que muerde.** `test_boundary_refusals::test_a3` afirma que el rechazo de la hemorragia de extremidad
+**sobrevive** a sus propios escritores (es la enfermedad) y `test_a4` que el del hemotórax **desaparece** (era del
+sondeo): si alguien iguala los dos casos, uno de los dos se pone rojo. `test_a6` afirma que el núcleo sigue diciendo de
+sí mismo que su umbral está sin elegir, y `test_a7` que el sondeo sigue sin tratar a nadie y que la cifra publicada
+sigue en 25.
+
+**Lo que no se declara.** Ninguna validación clínica: que la hemorragia de extremidad alcance la frontera sin tratar es
+lo que el modelo dice de ese paciente, no un juicio sobre si debería. Qué hacer con esa frontera —declarar la regla de
+colapso con sus dos magnitudes, o aceptar la limitación como definitiva— sigue siendo **decisión clínica docente**.
+
+### El enlace del opioide (`TD-2450`, `TD-2451`, `TD-2453`) · **resuelto como no decidible por un número**
+
+**Reproducido de forma independiente sobre esta cabeza**, no copiado: las 24 pruebas de
+`test_opioid_transmission.py` pasan, y las cifras centrales salen de correr la capa, no del documento. En
+`opioid_35m` el techo de la región es 0,060621; ahí, sin tratar, SpO₂(60) = 78,0 %, y con naloxona SpO₂(40) = 82,94 %.
+Para devolver 85 % hace falta **1,83×** el techo, para 90 % **4,60×**, para 94 % **8,51×**, y ninguna de esas
+fracciones deja al paciente sin tratar dentro de la banda docente. En `opioid_67f` el 85 % sí cae dentro: el caso que
+**ata** la región común es el varón.
+
+**Lo que esta línea añade, y es el mecanismo y no el borde.** En el techo de **cada** caso, con naloxona al minuto 10,
+el PaCO₂ del minuto 40 está por debajo del de llegada **y** por debajo de lo normal —72,55 → 27,79 mmHg en el varón;
+64,14 → 32,61 en la mujer, con la FR de 5,71 a 14,90 /min— y la saturación sigue **por debajo del 90 %**. Una brecha
+que persiste cuando su supuesto motor ya desapareció **no es una brecha ventilatoria**, así que escalar un enlace
+hipoventilación → oxigenación no puede cerrarla. Y la otra mitad: con el enlace apagado —que es el perfil comprometido
+bit a bit— la saturación no se aparta **ni una milésima** de la de llegada, en los dos regímenes y en cada minuto: la
+hipoxemia de llegada **no tiene mecanismo en el modelo**, es un valor declarado del caso, y un enlace anclado al PaCO₂
+de llegada puede apartarse de ella y volver, nunca explicarla.
+
+**Decisión.** No se declara ninguna fracción ni ningún cociente respiratorio, y la razón no es prudencial: **no falta un
+valor, falta una forma**. Separar la caída de la recuperación exige una transmisión **asimétrica** o un componente no
+ventilatorio de la hipoxemia de llegada —la ecuación **absoluta** del gas alveolar con su fracción de cortocircuito—,
+y P2T-5 excluye las dos por su nombre. Eso es fisiología nueva y **decisión docente**, no un número que esta línea
+pueda elegir. `TD-2451` (son **dos** campos: la fracción y `respiratory_quotient`, y R = 0,8 sigue siendo
+`SYNTHETIC_PHYSIOLOGIC_REFERENCE` sin aprobar) y `TD-2453` (la región es condicional) quedan **sin cerrar por la misma
+razón y con la misma evidencia**.
+
+**Qué cambió.** `test_opioid_transmission_analysis.the_residual_gap_is_not_ventilatory()`, sólo lectura, que no declara
+ninguna magnitud: el único número que introduce es 45 mmHg como **referencia de lectura** del PaCO₂ normal alto, que no
+entra en ningún perfil ni en ningún caso y del que ninguna conclusión depende —el resultado se sostiene igual con el
+PaCO₂ **de llegada del propio caso**, que se reporta al lado—.
+
+**Control que muerde.** `test_opioid_transmission::test_d3b` afirma el mecanismo en los dos casos y
+`test_d3c` es su control negativo: a transmisión completa el PaCO₂ y la FR del minuto 40 son **idénticos** a los del
+techo —la naloxona es la misma orden— y la saturación pasa de 82,9 % a 97,4 %, de modo que lo que separa los dos
+desenlaces es el **coeficiente** y no la ventilación; y esa misma fracción arrastra al régimen sin tratar al 25,2 %,
+fuera de la banda docente. Si alguien declarase una fracción que cierre la brecha, `test_d3c` diría con qué precio.

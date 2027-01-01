@@ -476,11 +476,62 @@ def test_j1_el_censo_de_modulos_raiz_no_ve_la_ruta_del_opioide():
 
 
 def test_j2_la_ruta_existe_por_un_paquete_de_directorio():
-    through = measure.route_through_a_package("PHASE4_OPIOID_REVIEW_SET.json")
+    """ADAPTADA el 2027-01-01 (`TD-2409`): la ruta se mide sobre la representación que el paquete **carga**.
+
+    Antes esta prueba la afirmaba de `PHASE4_OPIOID_REVIEW_SET.json` a través de
+    `PHASE10_TRAJECTORY_REVIEW_PACKAGE_V1.json`, y era falso de la manera más difícil de ver: el V1 **nombra** ese
+    archivo en su constante `ANTECESOR` y nunca lo abre. La medición comparaba subcadenas del texto del módulo, así
+    que un nombre citado en una constante contaba igual que una ruta construida. Ahora se exige que el nombre sea el
+    operando de un `/` o el argumento de un lector (`_builds_a_path_to`), que es lo que distingue nombrar de cargar.
+
+    Lo que la prueba afirma no se afloja --hay una ruta, por un paquete de directorio, detrás de su bandera-- y lo
+    afirma del archivo que una persona docente abriría de verdad, igual que `test_j4` desde `TD-2403`.
+    """
+    through = measure.route_through_a_package("PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json")
     assert through["has_a_route"] is True
     assert through["packages"] == ["trajectory_package"]
-    assert through["records"] == ["PHASE10_TRAJECTORY_REVIEW_PACKAGE_V1.json"]
+    assert through["records"] == ["PHASE10_TRAJECTORY_REVIEW_PACKAGE_V2.json"]
     assert through["flag"] == "MRS_TRAJECTORY_PACKAGE"
+
+
+def test_j2b_control_nombrar_un_registro_no_es_cargarlo():
+    """*[`TD-2409`, 2027-01-01]* El control que hace morder al anterior, en las dos direcciones.
+
+    La representación superada **sigue nombrada**, palabra por palabra, en `trajectory_package/index.py`: es el valor
+    de `ANTECESOR`. Si la medición volviera a contar el texto, esta prueba se pondría roja, porque diría que tiene
+    ruta. Y el registro del propio paquete --que el paquete tampoco carga-- tampoco la tiene.
+    """
+    import pathlib
+    fuente = pathlib.Path("trajectory_package/index.py").read_text(encoding="utf-8")
+    #: El registro que la representación superada del opioide usaba como ruta: el paquete lo nombra como su ANTECESOR
+    #: declarado, y lo nombra justamente para decir que ya **no** lo dibuja.
+    antecesor = "PHASE10_TRAJECTORY_REVIEW_PACKAGE_V1.json"
+    assert f'ANTECESOR = "{antecesor}"' in fuente, "si el nombre ya no estuviera citado, esto no mediría nada"
+    assert not measure._builds_a_path_to(fuente, antecesor, where="index.py")
+    # y el que sí se carga, en la misma fuente, por la misma medición: las dos direcciones
+    assert measure._builds_a_path_to(fuente, "PHASE10_TRAJECTORY_REVIEW_PACKAGE_V2.json", where="index.py")
+    # de modo que la representación superada del opioide deja de tener ruta, y la viva la conserva
+    assert measure.route_through_a_package("PHASE4_OPIOID_REVIEW_SET.json") == {
+        "packages": [], "records": [], "has_a_route": False, "flag": None}
+    assert measure.route_through_a_package("PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json")["has_a_route"] is True
+
+
+def test_j2c_la_medicion_distingue_construir_una_ruta_de_citar_un_nombre():
+    """Las dos direcciones de `_builds_a_path_to`, sobre fuente sintética: positivo y negativo, sin tocar el árbol."""
+    nombre = "UN_REGISTRO.json"
+    for fuente in (f'RUTA = CARPETA / "{nombre}"',
+                   f'datos = json.loads(Path("{nombre}").read_text())',
+                   f'texto = open("{nombre}").read()',
+                   f'CUERPO = json.load(AQUI / "{nombre}")'):
+        assert measure._builds_a_path_to(fuente, nombre), fuente
+    for fuente in (f'ANTECESOR = "{nombre}"',
+                   f'#: el antecesor es {nombre}',
+                   f'MENSAJE = f"superado por {nombre}"',
+                   f'TABLA = {{"was": "{nombre}"}}',
+                   # y la otra mitad de `TD-2409`: un nombre que CONTIENE al del archivo no es el archivo
+                   f'RUTA = CARPETA / "UN_REGISTRO_SUCCESSOR.json"',
+                   f'datos = json.loads(Path("OTRO_UN_REGISTRO.json").read_text())'):
+        assert not measure._builds_a_path_to(fuente, nombre), fuente
 
 
 def test_j3_control_negativo_un_conjunto_sin_ninguna_ruta():
