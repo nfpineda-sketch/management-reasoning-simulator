@@ -638,6 +638,15 @@ def test_t3_every_operation_the_page_gates_by_name_is_classified_and_the_buttons
         # por omisión, y lo que guarda son las palabras del residente con su minuto y su procedencia: no mueve el
         # reloj, no retiene una orden y no puntúa.
         "_record_words('Save')": gated_regions,
+        # `TD-2605` (2027-01-01): la TERCERA casilla --lo que el residente decidió NO hacer y por qué--, que entró
+        # con `MRS_NON_INTERVENTION_CAPTURE`. Misma clasificación que las otras dos y por la misma razón medida:
+        # por AST su `form_submit_button` (app.py:12379) cae dentro de la MISMA región gated por
+        # `not _authority_stopped` que la casilla retrospectiva, así que una sesión detenida no la dibuja nunca;
+        # además sólo se dibuja con su compuerta abierta, apagada por omisión. Lo que guarda son las palabras del
+        # residente sobre una decisión de no intervenir, con su minuto: no mueve el reloj, no emite una orden y no
+        # puntúa. Va también en el bucle de abajo, así que esto NO es una declaración: si el botón saliera de la
+        # región, la prueba se pone roja aunque la etiqueta siguiera aquí.
+        "_record_words('Save what you decided')": gated_regions,
         "_send_words('Send')": gated_regions, "_record_words('Cancel pending orders')": gated_regions,
         "_record_words('Complete Encounter & Begin Review')": "disabled while stopped", "_close_lang.say('Finish now')": "disabled while stopped",
         "_close_lang.say('Continue the encounter')": "harmless: only clears the pending close",
@@ -645,10 +654,11 @@ def test_t3_every_operation_the_page_gates_by_name_is_classified_and_the_buttons
         "'Reset scenario'": "leaves the session",
     }
     assert labels == set(known), (sorted(labels - set(known)), sorted(set(known) - labels))
-    # `TD-917`: y la clasificación de los dos botones de captura se MIDE, no se cree. Los dos tienen que caer dentro
-    # de una región que el paro no dibuja: si alguno saliera de ella, la prueba se pone roja aunque la etiqueta
-    # siguiera declarada arriba.
-    for etiqueta in ("_record_words('Save')", "_record_words('Save what you saw')"):
+    # `TD-917`, y desde `TD-2605` son TRES: la clasificación de los botones de captura se MIDE, no se cree. Los tres
+    # tienen que caer dentro de una región que el paro no dibuja: si alguno saliera de ella, la prueba se pone roja
+    # aunque la etiqueta siguiera declarada arriba.
+    for etiqueta in ("_record_words('Save')", "_record_words('Save what you saw')",
+                     "_record_words('Save what you decided')"):
         sitios = [node for node in ast.walk(workspace)
                   if isinstance(node, ast.Call) and node.args and ast.unparse(node.args[0]) == etiqueta]
         assert sitios, etiqueta

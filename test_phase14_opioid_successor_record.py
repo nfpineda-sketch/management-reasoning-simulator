@@ -63,9 +63,22 @@ def test_f2_el_contenido_es_el_que_el_codigo_de_hoy_produce_y_la_diferencia_es_u
         # y los dos digestos que son su consecuencia. Si tocara un escenario, una serie o un título, esto lo diría.
         permitido = (".generated_under", ".summary.shadow_failures", ".succession",
                      ".provenance.source_data_digest", ".record_digest")
+        # `TD-2605` (2027-01-01): hay una SEGUNDA causa, distinta de la condición de la compuerta, y se separa en vez
+        # de ensancharle la lista. `TD-2550` reparó la prosa de `test_next_family_analysis.py` --afirmaba que el
+        # núcleo vivo es un candidato del linaje, que el generador **no mide**-- y esa reparación cambia el archivo,
+        # así que mueve su huella y el `generating_code_fingerprint` que la resume. Lo que NO mueve es el contenido:
+        # con la octava certificada esa rama del generador ni siquiera se emite. Por eso estas dos rutas se admiten
+        # **sólo** acompañadas de la prueba de que nada publicado se movió por ellas, que es el `fuera` de abajo más
+        # el `.items` de después: si la reparación hubiera tocado un escenario, una serie o un título, seguiría roja.
+        por_el_generador = (".provenance.generating_code", ".provenance.generating_code_fingerprint")
         diferencia = sorted(ors.regeneration_difference(almacenado, osr.build_successor()))
-        fuera = [ruta for ruta in diferencia if not ruta.startswith(permitido)]
+        fuera = [ruta for ruta in diferencia if not ruta.startswith(permitido + por_el_generador)]
         assert fuera == [], fuera
+        del_generador = [ruta for ruta in diferencia if ruta.startswith(por_el_generador)]
+        if del_generador:
+            # la huella del generador se movió: entonces el fingerprint TIENE que haberse movido con ella, y al revés
+            assert any(ruta.startswith(".provenance.generating_code.") for ruta in del_generador), del_generador
+            assert ".provenance.generating_code_fingerprint" in del_generador, del_generador
         assert ".generated_under.the_lineage_gate_refused_the_active_core" in diferencia
         assert not any(ruta.startswith(".items") for ruta in diferencia)
     assert sr.differences(osr.predecessor()["items"], osr.build_successor()["items"]) == []

@@ -241,7 +241,20 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: tenerla, que es lo que certificarse hace con un registro de linaje abierto.
 #: El valor anterior, el de las 184 entradas de antes de la certificación:
 #:     b7cc11e86fb99280a9bb1ebed069ad9b1a646d46efb252f06a5eb93c908535e1
-ALL_ENTRIES_DIGEST = "c8c94f9fb34f59e3bf525d2869bdc1290290f63bc6c3d7b90f82bf1734bb2018"
+#:
+#: `TD-2555`, tercera vez (2027-01-01, integración de las cuatro líneas de la jornada): **187 → 188**, una entrada
+#: nueva y 0 quitadas. La entrada es `PHASE13_HUMAN_REVIEW_PACKAGE_V5.json`, el **quinto** sucesor del paquete de
+#: revisión humana, y la causa es la misma que la tercera y la cuarta: el registro fija por digesto el documento que
+#: describe, y la integración lo regeneró porque las deudas nuevas mueven su conteo. El V4 **no se reescribió** --
+#: sigue indexado con sus bytes y el V5 lo nombra como antecesor--, el cambio es de **conteo** y no de contenido
+#: clínico (ninguna trayectoria, ninguna limitación, ningún grupo y ningún orden de desbloqueo se mueven), y el V5 se
+#: generó con **su propio constructor**, que liga su código generador, no editando un JSON a mano.
+#: Que esta constante se mueva es el mecanismo previsto, no una excepción: protege contra un movimiento
+#: **silencioso**, y por eso cada movimiento se declara aquí con su entrada y su razón. `LEGACY_ENTRIES_DIGEST` no
+#: se movió --las mismas 101 heredadas-- e `index_problems()` sigue vacío.
+#: El valor anterior, el de las 187 entradas de la certificación de la octava:
+#:     c8c94f9fb34f59e3bf525d2869bdc1290290f63bc6c3d7b90f82bf1734bb2018
+ALL_ENTRIES_DIGEST = "eb558c2c69155cd0d984598a1c732e11a1d8a8cb488393d3b48e46a10a1b42a8"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

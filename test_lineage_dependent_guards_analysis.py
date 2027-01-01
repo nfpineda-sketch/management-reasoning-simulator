@@ -210,7 +210,12 @@ def _outcome(function) -> str:
     return "green"
 
 
-def test_functions_of(module_name: str) -> tuple:
+def guard_functions_of(module_name: str) -> tuple:
+    # `TD-2605` (2027-01-01): se llamaba `test_functions_of`. No es una prueba: es la utilidad que enumera las
+    # funciones de prueba de un módulo, y toma un argumento. pytest la recogía como prueba y le pedía un fixture
+    # `module_name` que no existe, de modo que este archivo daba **1 error de recolección** en la certificación
+    # integral. No se veía corriendo `test_lineage_dependent_guards.py`, que es el archivo de controles: sólo
+    # aparece cuando la suite recoge también el de análisis.
     """Las funciones `test_*` de nivel superior de un módulo, leídas por AST. No importa el módulo."""
     path = ROOT / f"{module_name}.py"
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -227,7 +232,7 @@ def confirm(module_name: str, budget_s: float = 120.0) -> dict:
     started = time.monotonic()
     module = importlib.import_module(module_name)
     rows, depends, not_callable = {}, [], []
-    for name in test_functions_of(module_name):
+    for name in guard_functions_of(module_name):
         function = getattr(module, name, None)
         if function is None or list(inspect.signature(function).parameters):
             not_callable.append(name)
