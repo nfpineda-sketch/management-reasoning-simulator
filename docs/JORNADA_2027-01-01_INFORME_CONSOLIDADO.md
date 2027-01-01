@@ -64,7 +64,8 @@ verificación sin heredar su sello.
 | `53074248330` | `19b7425f` | **47** | 0 | 12 · 10 · 15 · 10 entre los cuatro fragmentos |
 | `53104028249` | `3510e29b` | **4** | 1 | **cerrado**: esperadas 21 882 = vistas 21 882, 0 faltan, 0 duplicadas, 0 inesperadas |
 | `53114749036` | `b66973f1` | **1** | 0 | fragmento 0 con **0 fallas**, rojo sólo por las 51 omisiones por configuración |
-| `53133556665` | `b67670a9` | — | — | **lanzada al cerrar este documento: su resultado no se conoce** |
+| `53133556665` | `b67670a9` | **1** | 0 | manifiesto cerrado (21 983 = 21 983); fragmentos 1, 2 y 3 verdes y **0 omisiones por configuración** |
+| **`53150065735`** | **`04cf63b7`** | **0** | **0** | **VERDE. 22 295 pruebas, manifiesto cerrado (22 020 = 22 020), 0 omisiones por configuración en los cuatro fragmentos** |
 
 De las 47 primeras, **43** las cubría `phase-14-eighth-certified`, **1** `phase-15-debts` y **4** la línea del cambio
 de estado. Las cinco de `53104028249` se reprodujeron localmente y se cerraron por **tres causas distintas**, sin
@@ -253,8 +254,12 @@ registro sucesor.
    inicie sesión, y este árbol publicaría `v0.24.13-clinical-encounter · build dd17529d65f6`. Lo que impide leerla es
    que el muro de Streamlit Cloud está **delante** de esa leyenda. Reapuntar la rama exige la consola de Streamlit
    Cloud, que esta sesión no tiene, y **no se pidieron credenciales para ella**.
-6. **La confirmación integral sin vista previa sobre la cabeza actual está en curso al cerrar este documento**
-   (corrida `53133556665`, candidato `b67670a9`). Su resultado no se conoce y **no se anticipa aquí**. Lo que sí
+6. **La confirmación integral sin vista previa cerró VERDE sobre `04cf63b7`** (corrida `53150065735`): **22 295
+   pruebas, 0 fallas, 0 errores**, manifiesto cerrado (22 020 esperadas = 22 020 vistas, 0 faltan, 0 duplicadas, 0
+   inesperadas) y **0 omisiones por configuración en los cuatro fragmentos**, con `MRS_CORE_CERTIFICATION_PREVIEW`
+   vacío. Es el **primer verde sin vista previa de la jornada** y cumple el punto 2 del mandato ampliado. El camino
+   fue `47 → 4 + 1 error → 1 → 0`, y cada paso se cerró reproduciendo la falla localmente, nunca deseleccionando.
+   Lo que sí
    está medido es la tendencia de las tres anteriores: 47 → 4 → 1 fallas, con el manifiesto cerrado y exacto.
 7. **Ninguna de las mediciones de esta jornada es una revisión clínica.** El apartado 29 lo permite expresamente
    —«Puedes realizar revisión preliminar estructurada mediante IA, pero no registrarla como revisión clínica
@@ -269,15 +274,30 @@ registro sucesor.
 
 ## Qué quedó en marcha al cerrar este documento
 
-**Las tres líneas de la Fase 16 publicaron y quedaron integradas.** `phase-16-trace-curriculum` (la ocupación del
+**Las cuatro líneas de la Fase 16 publicaron y quedaron integradas.** `phase-16-trace-curriculum` (la ocupación del
 Trace: 108 celdas, 82 con valor, 11 `NOT_EXPRESSED` de las cuales **9 en campos que ninguna casilla pregunta**),
-`phase-16-observable-reach` (el techo, que eran dos líneas) y `phase-16-engine-attribution` (el mapa de motores y el
-denominador de 24). Ninguna amplió autoridad ni cambió lo que ve el residente.
+`phase-16-observable-reach` (el techo, que eran dos líneas), `phase-16-engine-attribution` (el mapa de motores y el
+denominador de 24) y `phase-16-degraded-mode` (los tres estados de la capa, y la corrección de `TD-3001`). Ninguna
+amplió autoridad ni cambió lo que ve el residente.
 
-Lo único que sigue abierto mecánicamente es la **corrida `53133556665`**, y una contradicción que espera decisión
-del usuario: **el apartado 28 del mandato habla de doce observables del Management Trace y el árbol declara ocho
-piezas y siete dimensiones**. Está planteada y registrada (`TD-2900`), y **no se resolvió en silencio ni se
-inventaron doce nombres**.
+**Nada sigue abierto mecánicamente**: la confirmación sin vista previa cerró verde sobre `04cf63b7` y ninguna línea
+queda viva. Lo que queda son **decisiones**, y tres esperan al usuario, planteadas y registradas, **sin resolver en
+silencio**:
+
+1. **el apartado 28 del mandato habla de doce observables del Management Trace y el árbol declara ocho piezas y siete
+   dimensiones** (`TD-2900`), planteada tres veces y **sin inventar doce nombres**;
+2. **el denominador del progreso**: `17` es lo que la sala muestra y `24` lo que el encuentro tiene, y los dos
+   conjuntos **no se contienen** (`TD-2850`);
+3. **qué debe pasar en cada estado degradado** (`TD-3004`): hoy el encuentro **no se detiene**, el residente **no ve
+   nada**, y el retroceso al motor heredado ocurre **de hecho** --ahora declarado en el registro, que no es lo mismo
+   que decidido--.
+
+**Cuatro cifras que yo publiqué resultaron falsas al medirlas, y las cuatro las corrigió la medición, no el
+criterio:** que catorce observables no tuvieran ancla de procedencia (eran dos líneas de código), que el residente
+viera dos motores (`LEGACY_ENGINE` es el nombre de la variable cuyo valor es el único motor), que los rechazos
+cayeran de 138 a 60 (era un turno contado diez veces; son 6) y que la huella de build no fuera legible por culpa de
+la aplicación (la aplicación cumple; el muro es de la plataforma). Queda dicho aquí porque un informe que sólo
+recoge los aciertos no sirve para decidir.
 
 Las decisiones que quedaron explícitamente para revisión humana, sin excepción: ratificación clínica definitiva,
 revisión docente formal, validación educativa, despliegue a residentes o uso asistencial, políticas institucionales
