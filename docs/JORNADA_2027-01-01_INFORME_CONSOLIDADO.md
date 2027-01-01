@@ -13,7 +13,7 @@ la remota. `demo-estable` intacta en `b3c9c58a`. `COMMON_CORE_RUNTIME_AUTHORITY 
 
 ## A · Commits
 
-Veinte commits sobre la cabeza con la que se abrió la jornada, en cinco ramas integradas en
+Veintiséis commits sobre la cabeza con la que se abrió la jornada, en siete ramas integradas en
 `phase-13-integration`.
 
 | rama | qué trajo |
@@ -23,9 +23,14 @@ Veinte commits sobre la cabeza con la que se abrió la jornada, en cinco ramas i
 | `phase-15-parallel` | La tercera casilla del Management Trace y la medición del 3/17 en encuentros reales |
 | `phase-15-debts` | Siete deudas, entre ellas `TD-2410`, `C-D34` y el enlace del opioide |
 | `phase-15-state-change` | Las rojas que el cambio de estado dejó y la lista derivada de guardas dependientes del linaje |
+| `phase-16-observable-reach` | El techo de atribución, que resultó ser dos líneas de código, y las tres clases de observable |
+| `phase-16-engine-attribution` | El mapa de qué motor gobierna cada observable, medido con cuatro rompedores |
 
 Cabezas de integración: `19b7425f` (certificación), `3c79ff73` (sustitución y Trace), `19468214` (la octava),
-`2ea1ad5d` (las deudas y el sucesor V5), `3510e29b` (el cambio de estado y las guardas derivadas).
+`2ea1ad5d` (las deudas y el sucesor V5), `3510e29b` (el cambio de estado y las guardas derivadas), `0511f114` (la
+ocupación del Trace), `b66973f1` (las cinco rojas de la confirmación), `f8b6e4d9` (el techo de atribución),
+`218483d2` (el mapa de motores) y **`b67670a9`** (las dos cachés ciegas de `TD-2952`), que es la cabeza con la que
+se cierra este documento.
 
 ---
 
@@ -52,11 +57,26 @@ sexta o séptima como certificadas si sus propias certificaciones no ocurrieron�
 certificó directamente, que es lo que `TD-1900` resolvió, y las anteriores se **reconstruyen** desde ella en cada
 verificación sin heredar su sello.
 
-**Confirmación sin vista previa.** La corrida `53074248330` sobre `19b7425f` dio **47 fallas y 0 errores**, repartidas
-12 · 10 · 15 · 10 entre los cuatro fragmentos, con **51 omitidas por configuración** que las corridas con vista
-previa daban en cero. De esas 47, **43 las cubría** `phase-14-eighth-certified`, **1** `phase-15-debts` y **4** eran
-de la línea del cambio de estado. La confirmación sobre la cabeza actual `3510e29b` es la corrida
-**`53104028249`**, y **al cerrar este documento estaba en curso: su resultado no se conoce**.
+**Confirmación sin vista previa: de 47 fallas a 1, y luego a ninguna conocida.** La serie, con su candidato:
+
+| corrida | candidato | fallas | errores | manifiesto |
+|---|---|---|---|---|
+| `53074248330` | `19b7425f` | **47** | 0 | 12 · 10 · 15 · 10 entre los cuatro fragmentos |
+| `53104028249` | `3510e29b` | **4** | 1 | **cerrado**: esperadas 21 882 = vistas 21 882, 0 faltan, 0 duplicadas, 0 inesperadas |
+| `53114749036` | `b66973f1` | **1** | 0 | fragmento 0 con **0 fallas**, rojo sólo por las 51 omisiones por configuración |
+| `53133556665` | `b67670a9` | — | — | **lanzada al cerrar este documento: su resultado no se conoce** |
+
+De las 47 primeras, **43** las cubría `phase-14-eighth-certified`, **1** `phase-15-debts` y **4** la línea del cambio
+de estado. Las cinco de `53104028249` se reprodujeron localmente y se cerraron por **tres causas distintas**, sin
+admitir ninguna en una lista de excepciones. La única de `53114749036` era el censo de cachés de diccionario, y sus
+dos cachés nuevas **eran de esta misma jornada**: se repararon con el token canónico en vez de mover el pin
+(`TD-2952`).
+
+**Y una de las rojas era cobertura perdida, no una falla.** El fragmento 0 de `53114749036` devolvió **0 fallas y 0
+errores** y aun así quedó rojo, por **51 omisiones por configuración** cuyo motivo —«el linaje activo está en
+`CANDIDATE`»— **ya era falso**: la guarda **deducía** el estado de que faltara la variable de entorno en vez de
+leerlo. Al certificarse la octava, 51 pruebas obligatorias dejaron de correr sin que nadie lo notara. Reparada la
+guarda para que **lea** el veredicto, las 51 **pasan todas** (`TD-2950`).
 
 ---
 
@@ -71,10 +91,29 @@ lo que el residente ve hoy es `0 / 17`**, medida en encuentros reales por dos l�
 puestas, cero minutos comprometidos, 38 llamadas a `family_engine._surface`, y los diecisiete campos atribuidos al
 motor heredado uno por uno, campo por campo.
 
-**Y hay un techo estructural que explica por qué la cifra no puede subir de tres sin trabajo de arquitectura.**
-`physiology_view` mide **tres** campos y devuelve «heredado» para los **catorce** restantes **por construcción**
-(`TD-2602`): no es que estén gobernados por el heredado y haya que cambiarlos, es que ningún mecanismo puede
-siquiera **expresar** que el núcleo gobierne uno de ellos.
+**El techo estructural se midió, y resultó ser dos líneas de código, no una arquitectura.** `TD-2602` afirmaba que
+para catorce campos «no hay ancla de procedencia que los cubra». **La premisa era falsa**: `advance_anchor` recibe el
+punto comprometido **como parámetro** y no impone dominio; llamándolo tal cual está se obtiene un ancla de `hr` o de
+`crt` que verifica contra su propio verificador. Lo que había era una lista blanca comprobada **antes** que la
+evidencia y una **constante** `return LEGACY_ENGINE` en la vista de perfusión. Reparadas, el techo de atribución pasó
+de **3 / 17 a 7 / 17** —`hr`, `spo2`, `respiratory_rate` y `crt` ganaron vía de lectura—. **Sigue siendo un
+hipotético y la cifra efectiva no se movió.** Lo que queda estrecho es otra cosa: el **único sitio de llamada** del
+escritor del ancla, y cambiarlo es cambiar lo que la autoridad **escribe** (`TD-2800`).
+
+De los diez que siguen sin vía, la razón no es una lista de campos sino **dos**: cinco porque el valor es una
+**palabra** y la procedencia viaja dentro del valor —los portadores son subclases de `int`/`float`—, y cinco porque
+el valor **no está en `state["observable"]`** sino en el historial de diagnósticos. Por esa segunda razón
+`hemoglobin_g_dl` y `lactate_mmol_l` siguen sin vía **pese a que el núcleo publica su misma cantidad**, y **no** por
+una decisión docente (`TD-2802`).
+
+**Y el denominador está mal, que es el hallazgo más incómodo de la jornada.** El encuentro tiene **24** observables,
+no 17: 19 en `state["observable"]` y 5 canales de laboratorio que llegan por `state["diagnostics"]`. Los dos
+conjuntos **no se contienen**: hay **7** observables que el heredado escribe cada minuto y que ningún campo de la
+sala nombra (`discomfort`, `glucose_mg_dl`, `pain_score`, `pulse_present`, `rhythm`, `temperature_c`, `visual`) y
+**5** campos de la sala que nunca viajan en el observable. Los 17 son lo que la sala **muestra**; los 24 son lo que
+el encuentro **tiene**. Una cifra «x / 17» no cubre el encuentro, y la cifra honesta de la configuración con la capa
+de sustitución es **3 de 24** (`TD-2850`). Cuál de los dos lleva la cifra de progreso —o si deben ser dos cifras con
+su nombre— **es decisión docente y de metodología, y no se tomó**.
 
 **El cuarto observable (`crt`) tiene las cuatro condiciones técnicas cerradas y sigue bloqueado por decisión
 humana**: espera cuatro decisiones docentes **más un quinto requisito que nadie había nombrado** —
@@ -103,6 +142,28 @@ Sin la capa, sabotear al heredado convierte el encuentro en **otro paciente**. C
 idéntico en los dos casos de GI. **El heredado dejó de gobernar la presión: no la sobrescribe después.** El
 centinela nunca llega a la pantalla en ningún brazo, que es exactamente por qué comparar valores finales no
 distingue una cosa de la otra y hubo que medir el comportamiento.
+
+**El mapa completo, campo por campo.** El centinela se extendió con tres rompedores más —un **marcador** de autoría
+que escribe antes de `_surface` un valor que ningún motor produce y restaura lo que no se sobrescribió, un **núcleo
+mudo** como control opuesto, y un **dato de llegada** que alcanza los canales que no salen de ninguna variable que el
+motor evolucione—. Resultado: **3 de 24 los gobierna el núcleo** (`sbp`, `dbp`, `map`, en 46/46 y 45/45 minutos, con
+la escritura heredada rechazada en **todos** sus minutos) y **21 el heredado**. Valor y trayectoria no discrepan en
+ninguno de los 24. De los 19 campos del observable, el centinela de **uno** solo (`pulse_present`) mueve otro campo,
+y son exactamente los tres de la presión, porque la autoridad lee el pulso: los otros 18 son salidas independientes.
+
+**Siete de los diez turnos los calculan dos motores a la vez.** De las cinco intervenciones, cuatro mueven campos de
+los dos motores y **el litro de cristaloide mueve sólo la presión**. Y con un control nuevo —el **reloj sin
+intervención**, porque un delta de turno mezcla la orden con el tiempo—: de los 19 observables, **8 se mueven por lo
+que el residente hizo** y **11 son idénticos tratado o no**; `mental_status` no difiere en **ningún** minuto.
+
+**Dos hallazgos de seguridad, abiertos a decisión docente.** `TD-2851`: la sustitución **no tiene modo degradado, y
+sus dos modos de fallo son silenciosos**. Con `pulse_present = False` la autoridad se detiene, los rechazos caen de
+138 a 60 y **el motor heredado vuelve a gobernar la presión en medio del encuentro** (112/69 → 104/63), sin que nada
+en pantalla lo diga. Con el núcleo mudo la capa **no** deja de rechazar y el campo **se congela en la llegada**
+(88/54/65 durante 45 minutos): el control negativo esperaba que quedara *ausente*; medido, queda *quieto*, **que
+parece un paciente estable**. Y `TD-2852`: en esta configuración la norepinefrina detiene la autoridad y el encuentro
+no puede continuar, porque el experimento nombra la concesión de presión y la semántica de norepinefrina está
+promovida bajo **otra**.
 
 **Lo que esto no autoriza a contar.** El apartado 33 enumera lo que **no** es integración fisiológica, y la
 jornada se atuvo a ello: no se contaron como integración más pruebas, reparar el ejecutor, regenerar documentos,
@@ -168,20 +229,32 @@ registro sucesor.
    `TD-2555`, no una excepción.
 5. **El despliegue de la demostración no se completó.** El enlace responde HTTP 303 y la huella de build no es
    legible sin iniciar sesión; reapuntar la rama exige la consola de Streamlit Cloud, que esta sesión no tiene.
-6. **La confirmación integral sin vista previa sobre la cabeza actual estaba en curso al cerrar este documento**
-   (corrida `53104028249`). Su resultado no se conoce y no se anticipa aquí.
-7. **El piloto con residentes sigue pospuesto**, no cancelado, con sus dos candidatos preservados por SHA.
+6. **La confirmación integral sin vista previa sobre la cabeza actual está en curso al cerrar este documento**
+   (corrida `53133556665`, candidato `b67670a9`). Su resultado no se conoce y **no se anticipa aquí**. Lo que sí
+   está medido es la tendencia de las tres anteriores: 47 → 4 → 1 fallas, con el manifiesto cerrado y exacto.
+7. **Ninguna de las mediciones de esta jornada es una revisión clínica.** El apartado 29 lo permite expresamente
+   —«Puedes realizar revisión preliminar estructurada mediante IA, pero no registrarla como revisión clínica
+   humana»— y así se hizo: nada se registró en el almacén de revisión, nada cuenta para ninguna retención, y un
+   dato clínico que apareció medido (la hemoglobina que va de **6,7 a 6,2 g/dL** tras 2 unidades de concentrado más
+   1 L de cristaloide con sangrado activo) quedó **registrado con sus causas nombradas y sin juzgar**, porque
+   juzgarlo es juicio clínico.
+8. **El piloto con residentes sigue pospuesto**, no cancelado, con sus dos candidatos preservados por SHA.
    `pilot-residents-v1` no es utilizable con residentes hasta resolver `TD-168`.
 
 ---
 
 ## Qué quedó en marcha al cerrar este documento
 
-Tres líneas independientes, cada una en su propio worktree, publicando a su propia rama:
+**Las tres líneas de la Fase 16 publicaron y quedaron integradas.** `phase-16-trace-curriculum` (la ocupación del
+Trace: 108 celdas, 82 con valor, 11 `NOT_EXPRESSED` de las cuales **9 en campos que ninguna casilla pregunta**),
+`phase-16-observable-reach` (el techo, que eran dos líneas) y `phase-16-engine-attribution` (el mapa de motores y el
+denominador de 24). Ninguna amplió autoridad ni cambió lo que ve el residente.
 
-* **`phase-16-observable-reach`** — levantar el techo estructural de `physiology_view`, para que los catorce
-  observables que hoy no pueden atribuirse **puedan** serlo. La capacidad de leer, no la autoridad de gobernar.
-* **`phase-16-engine-attribution`** — extender el método del centinela a los demás dominios, a las **transiciones**
-  y a las consecuencias de cada intervención, para levantar el mapa real de qué motor determina qué.
-* **`phase-16-trace-curriculum`** — el Management Trace y sus doce observables, y el currículo multiespecialidad,
-  sin aprobar ningún marco, conceder ninguna etapa ni declarar verificada ninguna fuente.
+Lo único que sigue abierto mecánicamente es la **corrida `53133556665`**, y una contradicción que espera decisión
+del usuario: **el apartado 28 del mandato habla de doce observables del Management Trace y el árbol declara ocho
+piezas y siete dimensiones**. Está planteada y registrada (`TD-2900`), y **no se resolvió en silencio ni se
+inventaron doce nombres**.
+
+Las decisiones que quedaron explícitamente para revisión humana, sin excepción: ratificación clínica definitiva,
+revisión docente formal, validación educativa, despliegue a residentes o uso asistencial, políticas institucionales
+de datos y gastos no autorizados. **Nadie ha revisado nada clínicamente en toda la jornada.**
