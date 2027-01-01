@@ -201,6 +201,48 @@ def test_d3_los_dos_objetivos_no_se_cortan():
         4.0 * objetivos["opioid_35m"]["untreated_ceiling"]
 
 
+def test_d3b_la_brecha_residual_no_es_ventilatoria_y_la_hipoxemia_de_llegada_no_tiene_mecanismo():
+    """*[`TD-2450`, 2027-01-01]* El mecanismo, que es mas fuerte que el borde de la region.
+
+    `test_d3` dice que los dos objetivos no se cortan: un hecho sobre una region, y la region es CONDICIONAL
+    (`TD-2453`). Esto dice por que ningun valor del coeficiente cierra la brecha, sin depender de ningun borde: en el
+    techo de cada caso, con naloxona, el PaCO2 del minuto 40 esta por debajo del de llegada **y** por debajo de lo
+    normal --la hipoventilacion esta revertida y de mas-- y la saturacion sigue por debajo del 90 %%. Una brecha que
+    persiste cuando su supuesto motor ya desaparecio no es ventilatoria.
+
+    Y la otra mitad: con el enlace apagado la saturacion no se aparta **ni una milesima** de la de llegada, en los dos
+    regimenes y en cada minuto. La hipoxemia de llegada no tiene mecanismo en el modelo, y un enlace anclado al PaCO2
+    de llegada puede apartarse de ella y volver, nunca explicarla.
+    """
+    medido = an.the_residual_gap_is_not_ventilatory()
+    assert medido["cases"], "sin casos no mide nada"
+    for caso, fila in medido["cases"].items():
+        assert fila["ventilation_is_more_than_restored"] is True, (caso, fila)
+        assert fila["and_the_saturation_is_still_hypoxaemic"] is True, (caso, fila)
+        assert fila["with_the_link_off_the_saturation_never_leaves_the_arrival_value"] is True, (caso, fila)
+        assert fila["paco2_after_naloxone_at_40"] < fila["arrival_paco2"], (caso, fila)
+        assert "SYMMETRIC_RELATIVE_ALVEOLAR_LINK" in fila["the_link_is_relative_and_symmetric_by_declaration"]
+        assert "arrival PaCO2" in fila["the_arrival_paco2_is_the_reference"]
+
+
+def test_d3c_control_a_transmision_completa_la_misma_ventilacion_si_cierra_la_brecha():
+    """El control NEGATIVO del anterior: la ventilacion del minuto 40 es **la misma** en las dos fracciones.
+
+    Si la brecha del techo fuese ventilatoria, no podria cerrarse sin cambiar la ventilacion. A transmision completa el
+    PaCO2 y la FR del minuto 40 son identicos a los del techo --la naloxona es la misma orden-- y la saturacion pasa de
+    82,9 %% a 97,4 %%. Lo que separa los dos desenlaces es el COEFICIENTE, no la ventilacion; y por eso el mismo
+    coeficiente arrastra el regimen sin tratar al 25 %%, fuera de la banda docente.
+    """
+    techo = an.targets()["opioid_35m"]["untreated_ceiling"]
+    en_el_techo = an.course("opioid_35m", techo, "naloxone", 60)
+    completa = an.course("opioid_35m", 1.0, "naloxone", 60)
+    assert en_el_techo[40]["paco2"] == pytest.approx(completa[40]["paco2"], abs=1e-9)
+    assert en_el_techo[40]["rr"] == pytest.approx(completa[40]["rr"], abs=1e-9)
+    assert en_el_techo[40]["spo2"] < 90.0 < completa[40]["spo2"]
+    # y el precio de esa misma fraccion en el regimen sin tratar, que es lo que los hace incompatibles
+    assert an.course("opioid_35m", 1.0, "none", 60)[60]["spo2"] < an.UNTREATED_TARGET["band"][0]
+
+
 def test_d4_uno_es_fuera_de_la_region_aprobada_y_viola_el_objetivo_docente():
     """La transmision completa mueve la saturacion; tambien saca al paciente sin tratar de [78, 88] %%."""
     fam = an._mods()[0]

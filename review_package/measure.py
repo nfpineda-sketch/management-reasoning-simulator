@@ -228,6 +228,37 @@ def decisions_informed_by(trajectories: Sequence[Mapping], *, file_name: str) ->
     return out
 
 
+#: Las formas en que el árbol abre un archivo. Un literal que llegue a una de ellas es un archivo que se **carga**.
+_READERS = ("Path", "open", "read_text", "read_bytes", "load", "loads")
+
+
+def _builds_a_path_to(source: str, record_name: str, *, where: str = "<source>") -> bool:
+    """Si este código construye una ruta al archivo `record_name`, en vez de limitarse a nombrarlo.
+
+    `TD-2409`. Se mide por AST, así que un comentario y un docstring quedan fuera por construcción, y una constante
+    suelta --`ANTECESOR = "…json"`-- también: nombrar el antecesor declarado es justo lo contrario de cargarlo.
+    """
+    import ast
+
+    def names_it(node) -> bool:
+        #: El literal tiene que ser **el archivo**, no un nombre que lo contenga: medir por subcadena del tronco es lo
+        #: que hacía que `X` contara por `X_SUCCESSOR`, que es la otra mitad de `TD-2409`.
+        return (isinstance(node, ast.Constant) and isinstance(node.value, str)
+                and (node.value == record_name or node.value.endswith("/" + record_name)))
+
+    try:
+        tree = ast.parse(source, filename=where)
+    except SyntaxError:                                                # pragma: no cover - no ocurre hoy
+        return False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div) and names_it(node.right):
+            return True                                                # `… / "NOMBRE.json"`: una ruta al archivo
+        if isinstance(node, ast.Call) and any(names_it(argument) for argument in node.args):
+            if str(ast.unparse(node.func)).split(".")[-1] in _READERS:
+                return True                                            # `Path("…")`, `open("…")`, `read_text("…")`
+    return False
+
+
 def route_through_a_package(file_name: str) -> dict:
     """Si alguna PÁGINA alcanzable desde ``app.py`` dibuja las trayectorias de este conjunto, aunque el conjunto no las
     tenga por su cuenta.
@@ -239,7 +270,15 @@ def route_through_a_package(file_name: str) -> dict:
     ``MRS_TRAJECTORY_PACKAGE``. Decir que hoy nadie puede abrirlas sería falso, y mandaría a cablear algo ya cableado.
 
     Se mide en tres pasos, ninguno declarado: (1) qué registro sellado lista trayectorias cuyo identificador empieza por
-    ``<archivo>::``; (2) qué paquete de directorio fija ese registro en su código; (3) si ``app.py`` nombra ese paquete.
+    ``<archivo>::``; (2) qué paquete de directorio **carga** ese registro en su código; (3) si ``app.py`` nombra ese
+    paquete.
+
+    *[`TD-2409`, 2027-01-01]* El paso (2) medía «el nombre del registro aparece en el texto del paquete», que **no**
+    distingue nombrar un registro de cargarlo. `trajectory_package/index.py` nombra el registro V1 porque es su
+    `ANTECESOR` declarado --y lo nombra justo para decir que ya **no** lo dibuja--, así que la representación superada
+    del opioide seguía midiendo «tiene ruta». Ahora se mide por AST y se exige que el paquete **construya una ruta** al
+    archivo: el literal tiene que ser el operando derecho de un ``/`` de ruta, o el argumento de ``Path``, ``open``,
+    ``read_text`` o ``json.load``. Una constante suelta, un comentario o un docstring nombran; no cargan.
     """
     out = {"packages": [], "records": [], "has_a_route": False, "flag": None}
     app = (ROOT_DIR / "app.py").read_text(encoding="utf-8")
@@ -256,7 +295,7 @@ def route_through_a_package(file_name: str) -> dict:
                    for part in listed):
             continue
         for package in sorted(child for child in ROOT_DIR.iterdir() if child.is_dir() and (child / "__init__.py").exists()):
-            pins = any(path.name.replace(".json", "") in module.read_text(encoding="utf-8")
+            pins = any(_builds_a_path_to(module.read_text(encoding="utf-8"), path.name, where=module.name)
                        for module in sorted(package.glob("*.py")))
             if pins and package.name in app:
                 out["packages"].append(package.name)

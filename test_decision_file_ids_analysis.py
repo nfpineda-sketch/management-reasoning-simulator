@@ -466,6 +466,16 @@ RANGOS_RESERVADOS = {
     # siguiente, que es exactamente lo que `si_no_queda_ninguno` prescribe. No afloja ninguna guarda:
     # `problemas_de_asignacion()` sigue exigiendo que un tramo libre no contenga ninguna declaración.
     (2550, 2599): "phase-14-eighth-certified",   # reclamado al abrir: TD-2550..TD-2552 son suyas
+    # `TD-2650`: el tramo que el encargo de la línea de las deudas de la jornada del 2027-01-01 reserva
+    # expresamente, `(2650, 2699)`. No se reclama `(2550, 2599)` ni `(2600, 2649)` aunque estén libres y por debajo:
+    # son de otras líneas de la misma tanda, y escribir un número ahí es exactamente la colisión que esta tabla
+    # previene. El hueco `(2600, 2649)` queda sin declarar a propósito, como el del 2000 al 2149, y
+    # `problemas_de_asignacion()` marca `DECLARACION_FUERA_DE_TODO_TRAMO` cualquier número que se escriba en él.
+    # Reclamar el tramo más alto deja a `siguiente_tramo_libre()` sin nada que ofrecer --mide el primer tramo LIBRE
+    # por encima del mayor declarado, y con `TD-2650` declarado el `(2550, 2599)` queda por debajo--, así que se añade
+    # el tramo libre siguiente, que es lo que `si_no_queda_ninguno` prescribe. No afloja ninguna guarda:
+    # `problemas_de_asignacion()` sigue exigiendo que un tramo libre no contenga ninguna declaración.
+    (2650, 2699): "phase-15-debts",   # reclamado al abrir: TD-2650 es suya
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de

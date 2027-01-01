@@ -242,6 +242,136 @@ def cache_census() -> dict:
     return out
 
 
+#: `TD-2410`. Los diccionarios de módulo que se usan como memoización y que el censo de decoradores NO ve. Se reconocen
+#: por su forma --un diccionario de módulo vacío en la definición, leído con `clave in NOMBRE` y escrito con
+#: `NOMBRE[clave] = ...`-- y no por una lista a mano, para que uno nuevo entre en el censo sin tocar este módulo.
+_MEMO_READ = "in {name}"
+
+
+def _module_dicts(tree: ast.Module) -> set:
+    """Los nombres de módulo a los que se asigna un diccionario vacío: los candidatos a caché escrita a mano."""
+    found = set()
+    for node in tree.body:
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            target, value = node.target.id, node.value
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            target, value = node.targets[0].id, node.value
+        else:
+            continue
+        if isinstance(value, ast.Dict) and not value.keys:
+            found.add(target)
+    return found
+
+
+def _key_expressions(tree: ast.Module, name: str) -> list:
+    """Cada expresión de clave con que el módulo consulta o escribe esa caché, en texto."""
+    out = []
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.ops[0], ast.In)
+                and isinstance(node.comparators[0], ast.Name) and node.comparators[0].id == name):
+            out.append(ast.unparse(node.left))
+        elif (isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) and node.value.id == name):
+            out.append(ast.unparse(node.slice))
+    return out
+
+
+#: Lo que hace que una clave NO sea ciega: que nombre la lectura del linaje instalada. Las dos formas que el árbol usa.
+READING_IN_THE_KEY = ("lineage_reading_token", "_reading()")
+
+
+def dict_cache_census() -> dict:
+    """Las memoizaciones escritas con un diccionario de módulo, con su clave leída por AST y su costo de reparación.
+
+    POR QUÉ SE AÑADE (`TD-2410`). `cache_census` sólo mira **decoradores**, así que una memoización escrita a mano le es
+    invisible, y es justo la forma que contaminó una corrida: `test_next_family_analysis` guarda el cuadro de un camino
+    bajo `(caso, camino, semilla)`, sin la lectura del linaje, y ese cuadro trae los `shadow_failures` que la compuerta
+    del linaje decide. El mismo argumento de `lineage_sensitive_cache` vale aquí y el censo no lo veía.
+
+    El **costo** de reparar cada una se mide, no se supone: un módulo que algún registro sellado declara como código
+    generador no se puede tocar sin que ese registro envejezca, y entonces el contrato pide un **sucesor** y no una
+    edición. Se lee de la herramienta que ya mide ese acoplamiento, sin duplicar su medición.
+    """
+    import test_generating_code_coupling_analysis as coupling
+    drags = coupling.coupling()["records_by_key"]
+    out = {}
+    for path in sorted(ROOT.glob("test_*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=path.name)
+        caches = {}
+        for name in sorted(_module_dicts(tree)):
+            keys = _key_expressions(tree, name)
+            reads = any(_MEMO_READ.format(name=name) in ast.unparse(node)
+                        for node in ast.walk(tree) if isinstance(node, ast.Compare))
+            writes = any(isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Store)
+                         and isinstance(node.value, ast.Name) and node.value.id == name
+                         for node in ast.walk(tree))
+            if not (keys and reads and writes):
+                # un diccionario que no se consulta por clave, o que nunca se escribe por clave, no es una caché: es
+                # una declaración. `NOMBRAN_LA_VIVA_CON_MOTIVO` de `test_phase3_amendment_5_rebind` es justo eso.
+                continue
+            aware = any(mark in key for key in keys for mark in READING_IN_THE_KEY)
+            caches[name] = {"keys": tuple(sorted(set(keys))), "the_key_names_the_reading": aware}
+        if caches:
+            out[path.name] = {"caches": caches,
+                              "sealed_records_it_drags": tuple(sorted(drags.get(path.name, ()))),
+                              "a_repair_needs_a_successor": bool(drags.get(path.name))}
+    return out
+
+
+def lineage_blind_dict_caches() -> dict:
+    """El recuento del censo: cuántas cachés de diccionario tienen la clave ciega, y cuáles cuestan un sucesor."""
+    census = dict_cache_census()
+    blind, aware = [], []
+    for name, found in census.items():
+        for cache, detail in found["caches"].items():
+            (aware if detail["the_key_names_the_reading"] else blind).append(f"{name}::{cache}")
+    costly = sorted({name for name, found in census.items()
+                     if found["a_repair_needs_a_successor"]
+                     and any(not d["the_key_names_the_reading"] for d in found["caches"].values())})
+    return {"modules": len(census), "blind": tuple(sorted(blind)), "the_key_names_the_reading": tuple(sorted(aware)),
+            "modules_whose_repair_needs_a_successor": tuple(costly),
+            "modules_that_can_be_repaired_freely": tuple(sorted(
+                {name.split("::")[0] for name in blind} - set(costly)))}
+
+
+def dict_cache_contamination() -> dict:
+    """El control POSITIVO de `TD-2410`: la caché ciega devuelve el valor de OTRA lectura del linaje.
+
+    Reproduce el mecanismo entero sobre el módulo en que se midió: se llena la caché con la lectura instalada --que es lo
+    que hace el `measured()` que `test_next_family_opportunity` corre **al importarse**, antes de que el fixture de
+    sesión de la vista previa exista--, se instala una lectura distinta y se vuelve a pedir el mismo cuadro. Deja la
+    lectura como estaba y las tres cachés vacías.
+    """
+    import test_next_family_analysis as nf
+
+    class _ForcedCandidate:
+        """Sin el atributo `real`, como `_ForcedCertified`: ni la marca ni el bloque pueden deshacerla."""
+
+        def __call__(self, entry):
+            return rs.CANDIDATE
+
+    before = ev.successor_status
+    for cache in (nf._RUNS, nf._PICTURES, nf._MEASURED):
+        cache.clear()
+    try:
+        first = nf.whole_picture("opioid_35m", "A")["shadow_failures"]
+        ev.successor_status = _ForcedCandidate()
+        from_the_cache = nf.whole_picture("opioid_35m", "A")["shadow_failures"]
+        for cache in (nf._RUNS, nf._PICTURES, nf._MEASURED):
+            cache.clear()
+        recomputed = nf.whole_picture("opioid_35m", "A")["shadow_failures"]
+    finally:
+        ev.successor_status = before
+        for cache in (nf._RUNS, nf._PICTURES, nf._MEASURED):
+            cache.clear()
+    return {"first_reading": list(first), "same_key_other_reading_from_the_cache": list(from_the_cache),
+            "same_key_other_reading_recomputed": list(recomputed),
+            "the_cache_answered_for_the_other_reading": list(from_the_cache) != list(recomputed),
+            "the_other_reading_really_differs": list(first) != list(recomputed),
+            "what_it_is_not": ("no es un defecto del producto: las tres cachés son de un arnés `test_*` que ningun "
+                               "modulo del runtime importa. Lo que decide es si una corrida de certificacion da lo "
+                               "mismo corra en el orden que corra")}
+
+
 def cache_keys_on_the_reading() -> dict:
     """El control positivo de la caché: dos lecturas distintas, dos entradas distintas, y el valor NO se reusa.
 

@@ -671,7 +671,7 @@ piezas.
 * **Registro sellado:** `docs/revision/PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json`
 * **Tipo de registro:** `PHASE4_OPIOID_REVIEW_SET`
 * **Estado que el registro declara de sí mismo:** `PROPOSED_DEVELOPMENT_TRAJECTORIES_NOT_REVIEWED_BY_FACULTY`
-* **Cómo se abre:** la página de `trajectory_package`, detrás de `MRS_TRAJECTORY_PACKAGE` —apagada por omisión y con su propia puerta de once condiciones—, que dibuja estas trayectorias porque las **deriva por medición**: ningún módulo nombra el archivo, y por eso el censo de módulos raíz no ve esta ruta (`PHASE10_TRAJECTORY_REVIEW_PACKAGE_V2.json`, `PHASE10_TRAJECTORY_REVIEW_PACKAGE_V3.json`)
+* **Cómo se abre:** la página de `trajectory_package`, detrás de `MRS_TRAJECTORY_PACKAGE` —apagada por omisión y con su propia puerta de once condiciones—, que dibuja estas trayectorias porque las **deriva por medición**: ningún módulo nombra el archivo, y por eso el censo de módulos raíz no ve esta ruta (`PHASE10_TRAJECTORY_REVIEW_PACKAGE_V3.json`)
 
 ### 4.1 Contexto
 
@@ -1571,15 +1571,15 @@ aprobada. Cablear el lector sigue siendo una decisión clínica, y es la que el 
 |---|---|
 | versión de esta capa | `P13-RP` |
 | generado el | 2027-01-01 |
-| registro sellado de este paquete | `docs/revision/PHASE13_HUMAN_REVIEW_PACKAGE_V4.json` (`HUMAN_REVIEW_PACKAGE_V4`) |
-| registro **antecesor**, que no se reescribe | `docs/revision/PHASE13_HUMAN_REVIEW_PACKAGE_V3.json` (`HUMAN_REVIEW_PACKAGE_V3`) |
+| registro sellado de este paquete | `docs/revision/PHASE13_HUMAN_REVIEW_PACKAGE_V5.json` (`HUMAN_REVIEW_PACKAGE_V5`) |
+| registro **antecesor**, que no se reescribe | `docs/revision/PHASE13_HUMAN_REVIEW_PACKAGE_V4.json` (`HUMAN_REVIEW_PACKAGE_V4`) |
 | escritor | `review_package.render.write()`; `render_all()` sólo devuelve el texto |
 | grupos que recorre | 4 |
 | trayectorias que recorre | 55 |
 | decisiones declaradas en el puente | 13 (7 reutilizadas de P10-TP, 6 nuevas) |
 | rasgos medibles | 14 (8 reutilizados, 6 nuevos) |
 
-**Por qué hay un sucesor.** la V3 fija el documento por su digesto, y el documento se regeneró después sin volver a sellar el registro: el `document_sha256` de la V3 describe un texto que ya no existe. Lo que lo movió fue la certificación técnica de `PHASE2_AMENDMENT_8` (apartado 4 del mandato del 2026-12-31, corrida 53053992665), que cambia lo que el paquete MUESTRA: la limitación `THE_CANDIDATE_IS_NOT_A_CERTIFIED_MEMBER_TODAY`, que acompañaba a las 18 trayectorias del opioide, desaparece porque el candidato del que salieron ya es un miembro certificado, y el estado del candidato en el linaje pasa de CANDIDATE a CERTIFIED. Lo que NO cambia, y sigue en las 18, es `THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`: la sesión de sombra de esas trayectorias se abrió de verdad con la compuerta rechazando, y eso es un hecho de cómo corrieron que certificar después no borra. La V4 vuelve a fijar el documento de hoy y las cifras de hoy; el ORDEN de desbloqueo no cambia, ninguna cifra se escribe a mano y ninguna persona docente ha revisado nada. El antecesor sigue donde está, byte por byte, y este registro lo
+**Por qué hay un sucesor.** la V4 fija el documento por su digesto, y el documento se regeneró después sin volver a sellar el registro: el `document_sha256` de la V4 describe un texto que ya no existe. Es la MISMA causa que abrió la tercera (`TD-2406`) y la cuarta (`TD-2555`), y van tres. Lo que lo movió esta vez fue la INTEGRACIÓN de las cuatro líneas de la jornada del 2027-01-01 en `phase-13-integration`: la línea de las deudas abrió deudas nuevas, y el documento del paquete las refleja. El cambio es de CONTEO, no de contenido clínico: ninguna trayectoria, ninguna limitación, ningún grupo y ningún orden de desbloqueo se mueven, y puede comprobarse comparando la V4 con ésta campo por campo. La V5 vuelve a fijar el documento de hoy; ninguna cifra se escribe a mano y ninguna persona docente ha revisado nada. El antecesor sigue donde está, byte por byte, y este registro lo
 nombra con su digesto: un registro generado es inmutable y una representación nueva es un **sucesor**, nunca una
 corrección en el sitio.
 

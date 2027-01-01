@@ -177,6 +177,42 @@ def test_c2_dos_lecturas_dan_dos_entradas_y_el_valor_no_se_reusa():
     assert got["the_first_reading_came_back"] is True, got
 
 
+def test_c1b_el_censo_ve_tambien_las_caches_escritas_con_un_diccionario(tmp_path):
+    """`TD-2410`. El censo de decoradores no veía la forma que contaminó una corrida. Ahora la ve y la cuenta.
+
+    Las cifras están **fijadas**: si alguien añade otra caché ciega, o repara una, esta prueba lo dice en vez de que
+    pase inadvertido. El costo de cada reparación se lee del acoplamiento con los registros sellados y no se supone.
+    """
+    got = s.lineage_blind_dict_caches()
+    assert got["modules"] == 15 and len(got["blind"]) == 20, got
+    assert got["the_key_names_the_reading"] == (), got
+    assert got["modules_whose_repair_needs_a_successor"] == (
+        "test_gi_consciousness_unification.py", "test_gi_full_regeneration.py",
+        "test_gi_source_control_closure.py", "test_next_family_analysis.py"), got
+    assert len(got["modules_that_can_be_repaired_freely"]) == 11, got
+    # y las tres de `test_next_family_analysis` son las medidas: la clave no nombra la lectura
+    caches = s.dict_cache_census()["test_next_family_analysis.py"]
+    assert sorted(caches["caches"]) == ["_MEASURED", "_PICTURES", "_RUNS"], caches
+    assert all(not detail["the_key_names_the_reading"] for detail in caches["caches"].values()), caches
+    assert caches["a_repair_needs_a_successor"] is True, caches
+
+
+def test_c1c_control_una_clave_ciega_contesta_por_otra_lectura(tmp_path):
+    """El control POSITIVO de `TD-2410`: el mecanismo entero, reproducido sobre el módulo en que se midió.
+
+    Esta prueba **afirma el defecto**, que es lo que se puede afirmar con la evidencia de hoy: la caché devuelve, para la
+    misma clave, el valor que calculó OTRA lectura del linaje. El día que esas tres claves incluyan la lectura --lo que
+    exige sellar un sucesor de los dos registros que este módulo arrastra-- esta prueba se pondrá roja y dirá que la
+    deuda se cerró, en vez de quedarse verde pase lo que pase.
+    """
+    got = s.dict_cache_contamination()
+    assert got["the_other_reading_really_differs"] is True, got
+    assert got["the_cache_answered_for_the_other_reading"] is True, got
+    assert got["first_reading"] == [] and got["same_key_other_reading_from_the_cache"] == [], got
+    assert any("CoreLineageNotCertified" in part for part in got["same_key_other_reading_recomputed"]), got
+    assert ev.successor_status is not None
+
+
 def test_c3_el_arnes_de_ambito_de_modulo_pide_la_lectura_real_el_mismo():
     got = s.module_scoped_harness_adaptation()
     assert got["fixture"] == "played" and got["scope_is_module"] is True, got

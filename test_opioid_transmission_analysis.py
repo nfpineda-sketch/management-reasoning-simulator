@@ -517,6 +517,63 @@ DECISION = {
 }
 
 
+def _link_decisions() -> dict:
+    """Las decisiones declaradas de P2T-5, leídas del propio núcleo. Sólo lectura: no se retipea ninguna."""
+    from clinical_core import oxygenation_link as link
+    return dict(link.DECISIONS)
+
+
+def the_residual_gap_is_not_ventilatory() -> dict:
+    """Por qué NINGÚN valor de este coeficiente cierra la brecha: al techo, la ventilación ya está de más.
+
+    *[`TD-2450`, 2027-01-01]* `targets()` dice que los dos objetivos no se cortan, que es un hecho sobre una región.
+    Esto dice el mecanismo, que es más fuerte y no depende del borde: en el techo aprobado, con naloxona, el PaCO2 del
+    minuto 40 está **por debajo** del de llegada y por debajo de lo normal --la hipoventilación está revertida y de
+    más-- y la saturación sigue hipoxémica. Una brecha que persiste cuando su supuesto motor ya desapareció no es una
+    brecha ventilatoria, así que escalar el enlace hipoventilación -> oxigenación no puede cerrarla: sólo puede mover
+    la saturación **relativa** al PaCO2 de llegada, en los dos sentidos a la vez, porque el enlace es relativo y
+    simétrico por declaración.
+
+    Y la otra mitad, medida igual: con la fracción 0 --que es el perfil comprometido bit a bit-- la saturación vale
+    **exactamente** la de llegada en cada minuto y en los dos regímenes. La hipoxemia de llegada no tiene mecanismo en
+    el modelo: es un valor declarado del caso. Un enlace anclado a ese PaCO2 puede apartarse de ella y volver; no puede
+    explicarla. Eso es lo que haría falta para separar la caída de la recuperación, y es la ecuación **absoluta** del
+    gas alveolar con su fracción de cortocircuito, que P2T-5 excluye por su nombre.
+
+    **Ninguna magnitud nueva, ningún parámetro declarado.** Sólo se leen cursos que esta capa ya corría.
+    """
+    #: Lo normal alto del PaCO2 arterial, que aquí sólo sirve para decir «la ventilación ya no es el motor». No es un
+    #: parámetro del modelo, no entra en ningún perfil ni en ningún caso, y ninguna decisión depende de su valor
+    #: exacto: el resultado se sostiene con el PaCO2 DE LLEGADA del propio caso, que se reporta al lado.
+    upper_normal_paco2 = 45.0
+    out = {"upper_normal_paco2_only_as_a_reading_reference": upper_normal_paco2, "cases": {}}
+    for case in _cases():
+        ceiling = targets()[case]["untreated_ceiling"]
+        at_ceiling = course(case, ceiling, "naloxone", 60)
+        off = {kind: course(case, COMMITTED_PROFILE, kind, 60) for kind in ("none", "naloxone")}
+        arrival_paco2 = float(at_ceiling[ORDER_MINUTE]["paco2"])
+        arrival_spo2 = float(off["none"][ORDER_MINUTE]["spo2"])
+        out["cases"][case] = {
+            "ceiling": ceiling,
+            "arrival_paco2": arrival_paco2,
+            "paco2_after_naloxone_at_40": float(at_ceiling[40]["paco2"]),
+            "spo2_after_naloxone_at_40": float(at_ceiling[40]["spo2"]),
+            "ventilation_is_more_than_restored": bool(float(at_ceiling[40]["paco2"]) < min(arrival_paco2,
+                                                                                          upper_normal_paco2)),
+            "and_the_saturation_is_still_hypoxaemic": bool(float(at_ceiling[40]["spo2"]) < 90.0),
+            # la hipoxemia de llegada, sin atribuir: con el enlace apagado la saturación no se mueve ni una milésima
+            "arrival_spo2": arrival_spo2,
+            "with_the_link_off_the_saturation_never_leaves_the_arrival_value": all(
+                abs(float(off[kind][minute]["spo2"]) - arrival_spo2) <= EPS
+                for kind in off for minute in (ORDER_MINUTE, 40, 60)),
+            # y la forma del enlace, leída de donde se declara y no afirmada aquí
+            # leída de donde el núcleo la declara (`P2T-5`), no afirmada aquí
+            "the_link_is_relative_and_symmetric_by_declaration": _link_decisions()["link"],
+            "the_arrival_paco2_is_the_reference": _link_decisions()["reference"],
+        }
+    return out
+
+
 def what_this_does_not_do() -> tuple:
     return (
         "no declara ninguna fracción ni ningún cociente respiratorio en ningún perfil comprometido",

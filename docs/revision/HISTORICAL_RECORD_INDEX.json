@@ -910,8 +910,14 @@
    "file_sha256": "805604dd246bcec708b7be8932a9038a16c1e82eba87cadb68c53d237db47234",
    "record_id": "TRAJECTORY_REVIEW_PACKAGE_V3",
    "record_digest": "59373520b6e6e339696f05924c60349ee93d0f12031e36ea3aeef92ec3d89900"
+  },
+  "PHASE13_HUMAN_REVIEW_PACKAGE_V5.json": {
+   "class": "VERSIONED",
+   "file_sha256": "335145f5a9523c7566d09f68ac5e0e07848f001d459f9651404e37dd0f4bec76",
+   "record_id": "HUMAN_REVIEW_PACKAGE_V5",
+   "record_digest": "fa2ef9b64b2875aa154a016b455ec8038aecc7c332a91cc16eaea5326beb39bb"
   }
  },
  "rule": "A record listed here is immutable: its bytes are the pinned ones. It is never regenerated under new code; a newer representation is a successor record that names the one it supersedes.",
- "entries_digest": "c8c94f9fb34f59e3bf525d2869bdc1290290f63bc6c3d7b90f82bf1734bb2018"
+ "entries_digest": "eb558c2c69155cd0d984598a1c732e11a1d8a8cb488393d3b48e46a10a1b42a8"
 }

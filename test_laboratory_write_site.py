@@ -231,12 +231,14 @@ def test_e1_no_sealed_module_was_edited_and_no_record_was_emitted():
     # afirma; y (b) la regla de `test_stage_scope`, sobre el árbol de HOY, que sigue exigiendo que nada congelado se
     # mueva, que toda ruta del núcleo esté declarada por el linaje y que ningún registro sellado y cerrado se
     # reescriba o se borre. (b) es MÁS de lo que había, porque no caduca con la próxima etapa.]*
+    # *[`TD-2502`, 2027-01-01: la pieza del rango propio vive ahora en `test_stage_scope`, donde ya vivía la del árbol
+    # de hoy. Era la cuarta vez que esta forma se copiaba. Lo que afirma no cambia.]*
     import test_stage_scope as scope
-    changed = subprocess.run(["git", "diff", "--name-only", BASE, STAGE_HEAD, "--", "clinical_core",
-                              "family_engine.py", "family_parser.py", "active_order_context.py", "clinical_cases.py",
-                              "validation", "docs/revision", "development_trajectory.py"],
-                             cwd=ROOT, capture_output=True, text=True, check=False).stdout.split()
-    assert changed == [], changed
+    propio = scope.stage_range(BASE, STAGE_HEAD, "clinical_core", "family_engine.py", "family_parser.py",
+                               "active_order_context.py", "clinical_cases.py", "validation", "docs/revision",
+                               "development_trajectory.py", root=ROOT)
+    assert propio["available"], propio["why"]
+    assert propio["touched"] == [], propio
     assert scope.problems(BASE) == [], scope.drift(BASE)
     # *[2027-01-01, `TD-2554`: **quinta** vez que una guarda de «esta etapa no emitió ningún registro» envejece, y la
     # primera de esta forma. `git status --porcelain docs/revision` no mide la etapa: mide el **árbol de trabajo de

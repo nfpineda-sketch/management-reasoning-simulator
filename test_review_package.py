@@ -485,6 +485,14 @@ def test_j2_la_ruta_existe_por_un_paquete_de_directorio():
     ve, porque deriva las trayectorias por medición sin nombrar el archivo-- se mide donde esa ruta existe de verdad:
     sobre la representación VIVA. El nombre del registro se **deriva** del paquete en vez de escribirse, que es la
     forma que no envejece con el próximo sucesor, y se conserva la otra mitad: la superada no tiene ruta.
+
+    *[2027-01-01, integración: la causa raíz, que halló la línea de las deudas (`TD-2409`)]* Lo que hacía falsa la
+    medición anterior era del modo más difícil de ver: el V1 **nombra** el archivo del opioide en su constante
+    `ANTECESOR` y nunca lo abre, y la medición comparaba subcadenas del texto del módulo, así que un nombre citado
+    en una constante contaba igual que una ruta construida. Ahora se exige que el nombre sea el operando de un `/`
+    o el argumento de un lector (`_builds_a_path_to`, por AST), que es lo que distingue **nombrar** de **cargar**.
+    Esta prueba conserva la forma **derivada** del nombre, en vez de escribir la V2 literal, porque al sellarse la
+    V3 del paquete la V2 dejó de ser la representación viva: derivarlo es lo que no envejece con el sucesor.
     """
     import trajectory_package.index as tindex
 
@@ -496,6 +504,54 @@ def test_j2_la_ruta_existe_por_un_paquete_de_directorio():
     # Y la representación superada ya no se alcanza, porque el paquete dejó de nombrar el registro que la listaba.
     superada = measure.route_through_a_package("PHASE4_OPIOID_REVIEW_SET.json")
     assert superada["has_a_route"] is False and superada["records"] == [], superada
+
+
+def test_j2b_control_nombrar_un_registro_no_es_cargarlo():
+    """*[`TD-2409`, 2027-01-01]* El control que hace morder al anterior, en las dos direcciones.
+
+    La representación superada **sigue nombrada**, palabra por palabra, en `trajectory_package/index.py`: es el valor
+    de `ANTECESOR`. Si la medición volviera a contar el texto, esta prueba se pondría roja, porque diría que tiene
+    ruta. Y el registro del propio paquete --que el paquete tampoco carga-- tampoco la tiene.
+    """
+    import pathlib
+
+    import trajectory_package.index as tindex
+    fuente = pathlib.Path("trajectory_package/index.py").read_text(encoding="utf-8")
+    #: El registro que el paquete **nombra** como su antecesor declarado, justamente para decir que ya no lo dibuja,
+    #: y el que **carga** de verdad. *[2027-01-01, integración]* Los dos se **derivan** del módulo en vez de
+    #: escribirse: cuando esta prueba se escribió el citado era el V1 y el cargado el V2, y al sellarse el V3 del
+    #: paquete ambos avanzaron un puesto, dejando el control sin material y rojo. Derivarlos es la misma lección que
+    #: `test_j2` ya aplica: lo que no envejece con el próximo sucesor. Lo exigido no cambia --un nombre citado no es
+    #: una ruta, y uno cargado sí-- y si la medición volviera a contar el texto, esto se pondría rojo igual.
+    antecesor = tindex.ANTECESOR
+    cargado = tindex.RECORD_PATH.name
+    assert antecesor != cargado, (antecesor, cargado)
+    assert f'ANTECESOR = "{antecesor}"' in fuente, "si el nombre ya no estuviera citado, esto no mediría nada"
+    assert not measure._builds_a_path_to(fuente, antecesor, where="index.py")
+    # y el que sí se carga, en la misma fuente, por la misma medición: las dos direcciones
+    assert measure._builds_a_path_to(fuente, cargado, where="index.py")
+    # de modo que la representación superada del opioide deja de tener ruta, y la viva la conserva
+    assert measure.route_through_a_package("PHASE4_OPIOID_REVIEW_SET.json") == {
+        "packages": [], "records": [], "has_a_route": False, "flag": None}
+    assert measure.route_through_a_package("PHASE4_OPIOID_REVIEW_SET_SUCCESSOR.json")["has_a_route"] is True
+
+
+def test_j2c_la_medicion_distingue_construir_una_ruta_de_citar_un_nombre():
+    """Las dos direcciones de `_builds_a_path_to`, sobre fuente sintética: positivo y negativo, sin tocar el árbol."""
+    nombre = "UN_REGISTRO.json"
+    for fuente in (f'RUTA = CARPETA / "{nombre}"',
+                   f'datos = json.loads(Path("{nombre}").read_text())',
+                   f'texto = open("{nombre}").read()',
+                   f'CUERPO = json.load(AQUI / "{nombre}")'):
+        assert measure._builds_a_path_to(fuente, nombre), fuente
+    for fuente in (f'ANTECESOR = "{nombre}"',
+                   f'#: el antecesor es {nombre}',
+                   f'MENSAJE = f"superado por {nombre}"',
+                   f'TABLA = {{"was": "{nombre}"}}',
+                   # y la otra mitad de `TD-2409`: un nombre que CONTIENE al del archivo no es el archivo
+                   f'RUTA = CARPETA / "UN_REGISTRO_SUCCESSOR.json"',
+                   f'datos = json.loads(Path("OTRO_UN_REGISTRO.json").read_text())'):
+        assert not measure._builds_a_path_to(fuente, nombre), fuente
 
 
 def test_j3_control_negativo_un_conjunto_sin_ninguna_ruta():

@@ -29,12 +29,19 @@ VERSION = "P13-RP"
 ROOT = Path(__file__).resolve().parent.parent
 REVISION = ROOT / "docs" / "revision"
 DOCUMENTO = ROOT / "docs" / "PAQUETE_REVISION_CLINICA_HUMANA.md"
-RECORD_PATH = REVISION / "PHASE13_HUMAN_REVIEW_PACKAGE_V4.json"
-PACKAGE_ID = "HUMAN_REVIEW_PACKAGE_V4"
+RECORD_PATH = REVISION / "PHASE13_HUMAN_REVIEW_PACKAGE_V5.json"
+PACKAGE_ID = "HUMAN_REVIEW_PACKAGE_V5"
 
 #: El registro ANTECESOR, que no se reescribe. Un registro generado es inmutable y una representación nueva es un
 #: **sucesor** que nombra al anterior (FD-RECORD-01 a FD-RECORD-04); la V1, la V2 y la V3 siguen donde están, byte por
 #: byte.
+#:
+#: *[2027-01-01, integración]* **Quinta** representación, y por la MISMA causa que abrió la tercera y la cuarta: van
+#: tres. Lo que regeneró el documento esta vez fue la INTEGRACIÓN de las cuatro líneas de la jornada: la de las deudas
+#: abrió deudas nuevas y el documento las refleja. El cambio es de **conteo**, no de contenido clínico: comparando la
+#: V4 con la V5 campo por campo, ninguna trayectoria, ninguna limitación, ningún grupo y ningún orden se mueven. Que
+#: esto haya pasado tres veces es el argumento de `TD-2555`, no una excepción: unir el escritor del documento y el del
+#: registro en un solo acto sigue siendo una decisión de arquitectura pendiente.
 #:
 #: *[2027-01-01, `TD-2555`]* **Cuarta** representación, y por la MISMA causa que abrió la tercera (`TD-2406`): el
 #: documento se regeneró sin volver a sellar el registro, así que el `document_sha256` de la V3 describe un texto que ya
@@ -42,20 +49,18 @@ PACKAGE_ID = "HUMAN_REVIEW_PACKAGE_V4"
 #: y el cambio **no es cosmético**: una clase entera de limitación desaparece del paquete que una persona docente
 #: leería. La V4 vuelve a fijar el documento de hoy y las cifras de hoy; el ORDEN de desbloqueo no cambia y ninguna
 #: cifra se escribe a mano.
-ANTECESOR = "PHASE13_HUMAN_REVIEW_PACKAGE_V3.json"
-ANTECESOR_ID = "HUMAN_REVIEW_PACKAGE_V3"
-ANTECESOR_SHA256 = "ff3af44b5768378e699cf3ff496ab968cda23c20518bb64abf558229016a6ee2"
-ANTECESOR_WHY = ("la V3 fija el documento por su digesto, y el documento se regeneró después sin volver a sellar el "
-                 "registro: el `document_sha256` de la V3 describe un texto que ya no existe. Lo que lo movió fue la "
-                 "certificación técnica de `PHASE2_AMENDMENT_8` (apartado 4 del mandato del 2026-12-31, corrida "
-                 "53053992665), que cambia lo que el paquete MUESTRA: la limitación "
-                 "`THE_CANDIDATE_IS_NOT_A_CERTIFIED_MEMBER_TODAY`, que acompañaba a las 18 trayectorias del opioide, "
-                 "desaparece porque el candidato del que salieron ya es un miembro certificado, y el estado del "
-                 "candidato en el linaje pasa de CANDIDATE a CERTIFIED. Lo que NO cambia, y sigue en las 18, es "
-                 "`THE_LINEAGE_DOES_NOT_CERTIFY_THE_CORE_IT_RAN_AGAINST`: la sesión de sombra de esas trayectorias se "
-                 "abrió de verdad con la compuerta rechazando, y eso es un hecho de cómo corrieron que certificar "
-                 "después no borra. La V4 vuelve a fijar el documento de hoy y las cifras de hoy; el ORDEN de "
-                 "desbloqueo no cambia, ninguna cifra se escribe a mano y ninguna persona docente ha revisado nada.")
+ANTECESOR = "PHASE13_HUMAN_REVIEW_PACKAGE_V4.json"
+ANTECESOR_ID = "HUMAN_REVIEW_PACKAGE_V4"
+ANTECESOR_SHA256 = "77f7563bca3e1566ee65dd1b0d09ba50142e1502f1d24886718bf30b3885490c"
+ANTECESOR_WHY = ("la V4 fija el documento por su digesto, y el documento se regeneró después sin volver a sellar el "
+                 "registro: el `document_sha256` de la V4 describe un texto que ya no existe. Es la MISMA causa que "
+                 "abrió la tercera (`TD-2406`) y la cuarta (`TD-2555`), y van tres. Lo que lo movió esta vez fue la "
+                 "INTEGRACIÓN de las cuatro líneas de la jornada del 2027-01-01 en `phase-13-integration`: la línea "
+                 "de las deudas abrió deudas nuevas, y el documento del paquete las refleja. El cambio es de CONTEO, "
+                 "no de contenido clínico: ninguna trayectoria, ninguna limitación, ningún grupo y ningún orden de "
+                 "desbloqueo se mueven, y puede comprobarse comparando la V4 con ésta campo por campo. La V5 vuelve "
+                 "a fijar el documento de hoy; ninguna cifra se escribe a mano y ninguna persona docente ha revisado "
+                 "nada.")
 GENERATED_ON = "2027-01-01"
 
 #: Lo que este paquete afirma de sí mismo, y que ninguna de sus partes puede contradecir.
