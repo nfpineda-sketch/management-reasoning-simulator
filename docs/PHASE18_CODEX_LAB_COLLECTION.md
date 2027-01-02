@@ -755,3 +755,35 @@ el turno. Ningún despliegue ni cambio de autoridad global.
 R4/R5 reejecutados: **6/6** pruebas (104,89 s), los mismos 20
 cursos independientes y tres de cuatro recorridos completos; la
 complicación sin representación sigue siendo un rehúso real.
+
+### Vigésimo avance: glucosa del encuentro y lectura capilar
+
+Sobre `ccbe44e9`, la prueba de la aplicación completó **4/4** (225,07 s)
+incluyendo ambos encuentros largos. Esa verificación corresponde al
+candidato de volumen.
+
+La glucemia de llegada y a 61 minutos ya coincide con el estado común:
+118 mg/dL y 130 mg/dL, respectivamente. El sucesor ahora toma los
+límites de `CoreState.glucose` y retira la aritmética/clamp de glucosa
+heredada; mantiene el redondeo del lector. El recibo de minuto identifica
+ambos límites con el mismo digest de estado, e impide una alteración
+de la carga antes o después de comprometer la transacción. El resultado
+capilar no existe antes de pedirlo: solicitado al minuto 10, se recoge
+al 10 y está disponible al 11, y su valor coincide con la lectura
+del núcleo en ambas llegadas. El aporte de glucosa no mapeado se
+rehúsa con `CORE_SESSION_HAS_UNRESOLVED_GAPS` y no cambia el estado
+ni decisiones previas. No se presupone que el tratamiento se hubiera
+aplicado por el solo hecho de que el lector lo entendió.
+
+**44 + 3 pruebas focalizadas** (incluidas las dos lecturas capilares
+y la negativa de tratamiento no soportado). Sigue pendiente representar
+el tratamiento de glucosa en GI, no se usa el heredado de contrabando.
+El panel de gas sigue íntegramente diferenciado: existe
+`with_acid_base` como adaptador candidato y una sonda del gas, pero el
+perfil efectivamente usado por esta ruta aún no declara esa vía, y
+la PaO2 y la diferencia arterial/venosa deben reconciliarse como panel,
+no sólo reemplazar una cifra. Estos campos no cuentan como transferidos.
+
+La nueva sustitución conserva las **6/6** pruebas R4/R5 (85,44 s).
+No se transfiere la autoridad por una suma de tests: el denominador
+conserva la trayectoria de sobrecarga rehusada.

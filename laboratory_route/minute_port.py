@@ -20,6 +20,19 @@ def circulation_reading(state):
     return {"volume_ml_eq": v, "circulation": value}
 
 
+def glucose_reading(state):
+    value = state.glucose
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
+        raise collection.CollectionRefused("GI_CORE_GLUCOSE_READING_UNAVAILABLE")
+    return value
+
+
+def display_reading(derived, state):
+    reading = surface.core_readings(derived)
+    reading["glucose_mg_dl"] = int(round(glucose_reading(state)))
+    return reading
+
+
 def retired_clock(state):
     family = state["family_state"]
     return tuple((key, key in family, family.get(key)) for key in
@@ -89,8 +102,13 @@ class CoreHbMinutePort:
         start_volume, end_volume = circulation_reading(before), circulation_reading(after)
         if candidate["family_state"]["circulation"] != start_volume["circulation"]:
             raise collection.CollectionRefused("GI_CORE_CIRCULATION_STATE_CHANGED")
+        start_glucose, end_glucose = glucose_reading(before), glucose_reading(after)
+        if candidate["family_state"]["glucose"] != start_glucose:
+            raise collection.CollectionRefused("GI_CORE_GLUCOSE_STATE_CHANGED")
         minute_hb.advance(candidate, start_hb=before.hb, end_hb=after.hb,
-                          end_circulation=end_volume["circulation"])
+                          end_circulation=end_volume["circulation"], end_glucose=end_glucose)
+        if candidate["family_state"]["glucose"] != end_glucose:
+            raise collection.CollectionRefused("GI_CORE_GLUCOSE_STATE_CHANGED")
         if candidate["family_state"]["circulation"] != end_volume["circulation"]:
             raise collection.CollectionRefused("GI_CORE_CIRCULATION_STATE_CHANGED")
         if retired_clock(candidate) != clock:
@@ -103,7 +121,9 @@ class CoreHbMinutePort:
                               "source": "COMMON_CORE_DEVELOPMENT",
                               "legacy_hb_calculated": False, "legacy_recovery_clock_calculated": False,
                               "legacy_circulation_calculated": False,
-                              "start_volume": start_volume, "end_volume": end_volume})
+                              "start_volume": start_volume, "end_volume": end_volume,
+                              "start_glucose": start_glucose, "end_glucose": end_glucose,
+                              "legacy_glucose_calculated": False})
 
     def publish_surface(self, candidate, parsed, summaries, requested_until):
         now = candidate["sim_time"]
@@ -111,11 +131,13 @@ class CoreHbMinutePort:
         # minute port. Zero-minute actions still require an exact snapshot.
         if not self.readings or self.readings[-1]["end_minute"] != now:
             self._course(candidate, parsed, summaries, requested_until)
-        reading = surface.core_readings(self.derived[now].to_dict())
         current = self.course.states[now]
+        reading = display_reading(self.derived[now].to_dict(), current)
         volume = circulation_reading(current)
         if candidate["family_state"]["circulation"] != volume["circulation"]:
             raise collection.CollectionRefused("GI_CORE_CIRCULATION_STATE_CHANGED")
+        if candidate["family_state"]["glucose"] != glucose_reading(current):
+            raise collection.CollectionRefused("GI_CORE_GLUCOSE_STATE_CHANGED")
         digest = current.digest()
         clock = retired_clock(candidate)
         surface.surface(candidate, reading)
@@ -132,8 +154,9 @@ class CoreHbMinutePort:
             derived_surface = final_course.derived()
             for receipt in self.surface_readings:
                 minute = receipt["minute"]
-                if (final_course.states[minute].digest() != receipt["state_digest"]
-                        or surface.core_readings(derived_surface[minute].to_dict()) != receipt["fields"]):
+                final_state = final_course.states[minute]
+                expected = display_reading(derived_surface[minute].to_dict(), final_state)
+                if (final_state.digest() != receipt["state_digest"] or expected != receipt["fields"]):
                     raise collection.CollectionRefused("GI_CORE_SURFACE_DISAGREES_WITH_REPLAY")
             final = self.surface_readings[-1]["fields"]
             if any(state["observable"].get(k) != final[v] for k, v in surface.OBSERVABLE_FIELDS.items()):
@@ -148,8 +171,11 @@ class CoreHbMinutePort:
                 actual = final_course.states[reading[side + "_minute"]]
                 if (actual.digest() != reading[side + "_digest"]
                         or actual.hb != reading[side + "_hb"]
-                        or circulation_reading(actual) != reading[side + "_volume"]):
+                        or circulation_reading(actual) != reading[side + "_volume"]
+                        or glucose_reading(actual) != reading[side + "_glucose"]):
                     raise collection.CollectionRefused("GI_HB_MINUTE_DISAGREES_WITH_SETTLED_REPLAY")
+        if state["family_state"]["glucose"] != self.readings[-1]["end_glucose"]:
+            raise collection.CollectionRefused("GI_CORE_GLUCOSE_STATE_CHANGED")
         if state["family_state"]["circulation"] != self.readings[-1]["end_volume"]["circulation"]:
             raise collection.CollectionRefused("GI_CORE_CIRCULATION_STATE_CHANGED")
         if state["family_state"]["hemoglobin"] != self.readings[-1]["end_hb"]:

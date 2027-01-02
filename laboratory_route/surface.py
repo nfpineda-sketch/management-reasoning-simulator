@@ -14,7 +14,7 @@ from family_engine import (
 
 
 OBSERVABLE_FIELDS = {"sbp": "sbp", "dbp": "dbp", "map": "map", "crt": "crt_s",
-                     "hr": "monitor_rate_bpm", "respiratory_rate": "respiratory_rate", "spo2": "spo2", "mental_status": "mental_status"}
+                     "hr": "monitor_rate_bpm", "respiratory_rate": "respiratory_rate", "spo2": "spo2", "mental_status": "mental_status", "glucose_mg_dl": "glucose_mg_dl"}
 
 
 def core_readings(derived):
@@ -88,7 +88,7 @@ def surface(state, readings):
     pain_score = max(0.0, analgesia.pain(state) - antipyretics.relief(f))
     o['pain_score'] = round(pain_score, 1)
     o['discomfort'] = analgesia.descriptor(pain_score)
-    o.update(sbp=sbp, dbp=dbp, map=readings['map'], hr=hr, spo2=spo2, respiratory_rate=rr, work_of_breathing=wob, mental_status=mental, crt=crt, peripheral_perfusion=perfusion, glucose_mg_dl=int(round(f['glucose'])), rhythm=str(base.get('rhythm', 'Sinus rhythm')), pulse_present=True, extremities=extremities)
+    o.update(sbp=sbp, dbp=dbp, map=readings['map'], hr=hr, spo2=spo2, respiratory_rate=rr, work_of_breathing=wob, mental_status=mental, crt=crt, peripheral_perfusion=perfusion, glucose_mg_dl=readings['glucose_mg_dl'], rhythm=str(base.get('rhythm', 'Sinus rhythm')), pulse_present=True, extremities=extremities)
     if f.get('surface_rhythm'):
         o['rhythm'] = f['surface_rhythm']
     if str(base.get('rhythm', '')).lower().startswith('sinus') and (not f.get('surface_rhythm')) and (f.get('vf_at') is None) and (not f.get('surface_arrest')):

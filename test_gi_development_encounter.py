@@ -323,9 +323,11 @@ def test_core_hb_owns_each_actual_minute_with_delayed_order_and_activity(case, m
         assert (receipt["end_digest"], receipt["end_hb"]) == (state.digest(), state.hb)
         assert receipt["legacy_recovery_clock_calculated"] is False
         assert receipt["legacy_circulation_calculated"] is False
-        from laboratory_route.minute_port import circulation_reading
+        from laboratory_route.minute_port import circulation_reading, glucose_reading, display_reading
         assert receipt["end_volume"] == circulation_reading(state)
         assert receipt["start_volume"] == circulation_reading(course.states[state.minute - 1])
+        assert receipt["legacy_glucose_calculated"] is False
+        assert receipt["end_glucose"] == glucose_reading(state)
     assert enc.state["family_state"]["hemoglobin"] == course.states[-1].hb
     assert enc.state["family_state"]["circulation"] == circulation_reading(course.states[-1])["circulation"]
     from laboratory_route.surface import core_readings, OBSERVABLE_FIELDS
@@ -333,11 +335,11 @@ def test_core_hb_owns_each_actual_minute_with_delayed_order_and_activity(case, m
     assert [r["minute"] for r in surfaces] == list(range(1, 31))
     for receipt in surfaces:
         i = receipt["minute"]
-        assert receipt["fields"] == core_readings(derived[i].to_dict())
+        assert receipt["fields"] == display_reading(derived[i].to_dict(), course.states[i])
         assert receipt["state_digest"] == course.states[i].digest()
-    assert set(OBSERVABLE_FIELDS) == {"sbp","dbp","map","crt","hr","respiratory_rate","spo2","mental_status"}
+    assert set(OBSERVABLE_FIELDS) == {"sbp","dbp","map","crt","hr","respiratory_rate","spo2","mental_status","glucose_mg_dl"}
     assert {k: enc.state["observable"][k] for k in OBSERVABLE_FIELDS} == {
-        k: core_readings(derived[-1].to_dict())[v] for k,v in OBSERVABLE_FIELDS.items()}
+        k: display_reading(derived[-1].to_dict(), course.states[-1])[v] for k,v in OBSERVABLE_FIELDS.items()}
     assert len(set(r["end_hb"] for r in readings)) > 1
     assert len(enc.entries) == 1 and len(enc.activities) == 1
 
@@ -345,6 +347,7 @@ def test_core_hb_owns_each_actual_minute_with_delayed_order_and_activity(case, m
 @pytest.mark.parametrize("field,reason", [
     ("hemoglobin", "GI_HB_STATE_CHANGED_AFTER_CORE_READ"),
     ("circulation", "GI_CORE_CIRCULATION_STATE_CHANGED"),
+    ("glucose", "GI_CORE_GLUCOSE_STATE_CHANGED"),
 ])
 def test_core_hb_minute_refuses_and_rolls_back_after_corrupted_state(monkeypatch, field, reason):
     from laboratory_route import minute_hb
@@ -369,7 +372,7 @@ def test_hb_successor_does_not_consume_prior_legacy_hb_or_circulation():
     b["family_state"]["hemoglobin"] = 16.0
     b["family_state"]["circulation"] = 0.4
     for state in (a, b):
-        minute_hb.advance(state, start_hb=6.7, end_hb=6.65, end_circulation=2.3)
+        minute_hb.advance(state, start_hb=6.7, end_hb=6.65, end_circulation=2.3, end_glucose=118)
     assert a == b and a["family_state"]["hemoglobin"] == 6.65
     assert a["family_state"]["circulation"] == 2.3
 
@@ -386,7 +389,7 @@ def test_gi_consciousness_obeys_core_category_not_legacy_observation():
     for level in (0, 2, 3, 0, 1):
         values = surface.core_readings({**readings, "consciousness_level": level})
         before = deepcopy(enc.state["family_state"])
-        surface.surface(enc.state, values)
+        surface.surface(enc.state, {**values, "glucose_mg_dl": 118})
         assert enc.state["observable"]["mental_status"] == fe._NAME_OF[level]
         assert values["open_decision"] == "C-D4"
         for key in ("mental_recovered", "perfusion_recovered_min", "anchored_level"):
@@ -526,3 +529,27 @@ def test_pocus_and_respiratory_load_consume_settled_core_volume(case, monkeypatc
     assert len(calls) == 2 and calls[0] > calls[1]
     assert observed[0][0] < observed[1][0]
     assert observed[0][1] != observed[1][1]
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_requested_bedside_glucose_reads_core_without_pre_releasing_result(case):
+    enc = DevelopmentEncounter(case, require_certified=True, core_source_control=True,
+                               core_hb_minute=True, bound_tone=True)
+    enc.order("Reassess in 10 minutes.")
+    assert "poc_glucose" not in enc.state.get("diagnostics", {})
+    last = enc.entries[-1]["development_hb_minutes"][-1]
+    enc.order("Order a bedside glucose.")
+    found = enc.state["diagnostics"]["poc_glucose"]
+    assert found["glucose_mg_dl"] == int(round(last["end_glucose"]))
+    assert found["collected_at_min"] == 10 and found["time_min"] == 11
+    assert enc.state["family_state"]["glucose"] == enc.entries[-1]["development_hb_minutes"][-1]["end_glucose"]
+
+
+def test_unmapped_glucose_treatment_is_not_silently_applied_to_old_glucose():
+    enc = DevelopmentEncounter(CASES[0], require_certified=True,
+                               core_source_control=True, core_hb_minute=True, bound_tone=True)
+    enc.order("Reassess in 1 minute.")
+    before, entries = deepcopy(enc.state), deepcopy(enc.entries)
+    with pytest.raises(CollectionRefused, match="CORE_SESSION_HAS_UNRESOLVED_GAPS"):
+        enc.order("Give 25 g dextrose IV. Reassess in 5 minutes.")
+    assert enc.state == before and enc.entries == entries

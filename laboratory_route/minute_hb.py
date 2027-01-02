@@ -18,7 +18,7 @@ from laboratory_route import source_control
 from laboratory_route.collection import CollectionRefused
 
 
-def advance(state, *, start_hb, end_hb, end_circulation):
+def advance(state, *, start_hb, end_hb, end_circulation, end_glucose):
     """Advance GI logistics and still-legacy domains, without legacy Hb arithmetic.
 
     The two Hb readings are supplied by the common core at actual minute
@@ -32,6 +32,8 @@ def advance(state, *, start_hb, end_hb, end_circulation):
         raise CollectionRefused("GI_HB_MINUTE_VALUE_UNAVAILABLE")
     if isinstance(end_circulation, bool) or not isinstance(end_circulation, (int, float)) or not math.isfinite(end_circulation):
         raise CollectionRefused("GI_CORE_VOLUME_READING_UNAVAILABLE")
+    if isinstance(end_glucose, bool) or not isinstance(end_glucose, (int, float)) or not math.isfinite(end_glucose) or end_glucose <= 0:
+        raise CollectionRefused("GI_CORE_GLUCOSE_READING_UNAVAILABLE")
     if source_control.due(state):
         raise CollectionRefused("GI_HB_MINUTE_SOURCE_NOT_SETTLED")
     f, family = state["family_state"], state["engine_family"]
@@ -77,7 +79,7 @@ def advance(state, *, start_hb, end_hb, end_circulation):
             f["transfusion_overload_units"] = min(TRANSFUSION["max_units"],
                                                   f.get("transfusion_overload_units", 0.0) + blood)
             f.setdefault("transfusion_overload_at", f["elapsed"])
-    f["glucose"] = min(350, f["glucose"] + glucose * 4)
+    f["glucose"] = end_glucose
     # Recovery is conditional: it reverses if the bleeding is not controlled
     # or the anemia returns.
     recovering = f.get("endoscopy_at") is not None and end_hb >= GI_BLEED["recovery_min_hemoglobin"]
@@ -152,6 +154,5 @@ def advance(state, *, start_hb, end_hb, end_circulation):
     f["bronchodilation"] *= BRONCHODILATOR_DECAY_PER_MIN
     for key in {"lung", "obstruction"}:
         f[key] = _clamp(f[key], .25, 1.9)
-    f["glucose"] = _clamp(f["glucose"], 15, 350)
     # Compatibility field: an exact core reading, never a second Hb integrator.
     f["hemoglobin"] = end_hb

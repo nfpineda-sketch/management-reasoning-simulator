@@ -141,6 +141,8 @@ def test_hb_successor_keeps_gi_projection_except_explicit_core_readings():
     projected = [n for n in projected if n not in retired_recovery]
     old_text = ast.unparse(ast.Module(body=projected, type_ignores=[]))
     changes = {
+        "f['glucose'] = min(350, f['glucose'] + glucose * 4)": "f['glucose'] = end_glucose",
+        "f['glucose'] = _clamp(f['glucose'], 15, 350)": None,
         "g = GI_BLEED": None,
         "gain = fluid * g['crystalloid_per_ml']": None,
         "f['circulation'] -= gain + blood * 0.36": None,
@@ -162,9 +164,9 @@ def test_hb_successor_keeps_gi_projection_except_explicit_core_readings():
     for before, after in changes.items():
         assert old_text.count(before) == 1, before
         old_text = old_text.replace(before + "\n", "") if after is None else old_text.replace(before, after)
-    assert all(isinstance(n, ast.If) for n in new.body[1:5])
+    assert all(isinstance(n, ast.If) for n in new.body[1:6])
     assert ast.dump(ast.parse(old_text), include_attributes=False) == ast.dump(
-        ast.Module(body=new.body[5:], type_ignores=[]), include_attributes=False)
+        ast.Module(body=new.body[6:], type_ignores=[]), include_attributes=False)
 
 
 def test_surface_successor_reads_pressure_and_refill_once_without_legacy_calculation():
@@ -180,9 +182,9 @@ def test_surface_successor_reads_pressure_and_refill_once_without_legacy_calcula
     writes, = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
                and ast.unparse(n.func) == "o.update"]
     items = {k.arg: ast.unparse(k.value) for k in writes.keywords}
-    assert {k: items[k] for k in ("sbp", "dbp", "map", "crt", "hr", "respiratory_rate", "spo2", "mental_status")} == {
+    assert {k: items[k] for k in ("sbp", "dbp", "map", "crt", "hr", "respiratory_rate", "spo2", "mental_status", "glucose_mg_dl")} == {
         "sbp": "sbp", "dbp": "dbp", "map": "readings['map']", "crt": "crt",
-        "hr": "hr", "respiratory_rate": "rr", "spo2": "spo2", "mental_status": "mental"}
+        "hr": "hr", "respiratory_rate": "rr", "spo2": "spo2", "mental_status": "mental", "glucose_mg_dl": "readings['glucose_mg_dl']"}
     forbidden = {"_surface", "_nitro_equivalent", "infusion_pressure_cost", "_mental_after_recovery", "_level_with_margin", "_MENTAL_LADDER"}
     assert not forbidden.intersection(n.id for n in ast.walk(tree) if isinstance(n, ast.Name))
 
@@ -213,6 +215,7 @@ def test_surface_successor_is_sealed_gi_projection_with_only_declared_domain_cha
     assert len(retired_mental) == 4
     text = ast.unparse(ast.Module(body=[n for n in projected if n not in found + retired_mental], type_ignores=[]))
     changes = {
+        "glucose_mg_dl=int(round(f['glucose']))": "glucose_mg_dl=readings['glucose_mg_dl']",
         "mental = str(base.get('mental_status', 'Alert'))": "mental = readings['mental_status']",
         "mental, wob = airway_pharmacology.mental_and_effort(f)": "_, wob = airway_pharmacology.mental_and_effort(f)",
         "sbp = float(base.get('sbp', 110)) - (circulation - 1) * 45": "sbp = readings['sbp']",
