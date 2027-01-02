@@ -20624,3 +20624,157 @@ en direcciones opuestas, de modo que ningún estudio puede traducir sus cifras a
 
 **Criterio de retiro:** una decisión docente sobre `C-D15`, o una guarda que exija a todo estudio de GI declarar cuál
 de las dos bases ejecuta.
+### `TD-3100` · El **ardor ácido** cae de forma sostenida durante hipoperfusión progresiva, y la restricción docente que lo prohíbe está escrita contra el lactato
+
+**Estado: abierta · medida, con su mecanismo nombrado y su cifra, y NO reparada.**
+
+Medido con la vía ácido-base activada sobre los dos casos de la familia, sin tratar
+(`test_gi_acid_lactate.py::test_d4`, `::test_d5`; `docs/PHASE17_GI_ACID_LACTATE.md` §3.2): el ardor ácido de
+`gi_bleed_57m` va de 6,70 a **4,79** al minuto 60, toca su mínimo en el minuto **82** y sólo entonces sube; el HCO₃
+sube de 17,30 a 19,21 y el pH **sube** de 7,3696 a 7,3733, con el máximo en el minuto 35. En `gi_bleed_72f` la caída
+dura **57 minutos**. Mientras tanto la entrega cae de 1,0000 a 0,8219, el déficit sube de 0 a 0,1781 y la deuda de 0
+a 5,279: el paciente empeora por **todas** las cantidades de la cascada y su gasometría mejora.
+
+**El mecanismo, nombrado y con su cifra.** `acid_burden_after_minute` es `A' = A + k·déficit − A/τ`. El **déficit de
+equilibrio** es `A₀ / τ / k`: **0,3454** en `57m` y **0,2165** en `72f`, y el curso sin tratar lo cruza en el minuto
+**118** y el **74**. Por debajo de él, el aclaramiento de primer orden del ardor **de llegada** supera a la
+producción del minuto.
+
+Es el **mismo defecto estructural** que la Enmienda 8 nombró para el lactato —«el aclaramiento no sabe si el paciente
+puede aclarar»— ocurriendo en el ardor ácido, que la Enmienda 8 **no** nombra; por eso `FD-LAC-06`, escrita contra el
+lactato, no lo detiene. Con el perfil comprometido el **lactato no baja en ningún minuto**, así que la prohibición
+del punto 12 la incumple el ácido y no él.
+
+**Lo que la repararía, medido y no adoptado** (§4): la compuerta `ADEQUACY_GATES_CLEARANCE` aplicada también al ardor
+deja la bajada más larga en **1 minuto** en los dos casos, y cuesta llevar el HCO₃ sin tratar a **3,86 mEq/L** a los
+240 minutos (a 60 minutos, 16,50, todavía razonable). La regla es binaria y un aclaramiento **parcial** —probablemente
+la fisiología más cierta— exige una magnitud que nadie ha identificado.
+
+**Criterio de retiro:** o una enmienda del núcleo que dé lector a la regla y la extienda al ardor ácido, con la
+re-ligación de las tres concesiones presupuestada, o una decisión docente que acepte la conducta con su razón. No se
+retira por declararla.
+
+### `TD-3101` · `gi_acid_lactate` es un paquete de **sólo desarrollo** exento de la guarda de aislamiento
+
+**Estado: abierta · la exención está declarada y su barrera medida; lo que queda es que siga siendo cierta.**
+
+La activación experimental de la vía ácido-base lee `clinical_core.derived`, `clinical_core.oxygen_cascade` y
+`clinical_core.acid_base` a propósito, así que se declara en `test_shadow_core_isolation.DEVELOPMENT_ONLY_PACKAGES`
+junto a `phase5_families`, `phase6_mechanisms` y `perfusion_authority`. **La exención no se regala:** la guarda mide
+que nada fuera del conjunto lo importa y que no es alcanzable desde ninguna raíz del tiempo de ejecución, y
+`test_gi_acid_lactate.py::test_g7` lo vuelve a medir desde el otro lado. Es la clase de defecto que `TD-446` midió:
+la aplicación llegaba al núcleo por un paquete.
+
+**Son dos guardas, no una.** El paquete escribe en la región del laboratorio **a propósito** —es la unión medida
+entre el mecanismo del núcleo y su destino—, así que
+`test_laboratory_write_site.py::test_d4_no_reader_of_the_application_reads_the_region` también lo encontró y también
+lo exime. La exención la **lee** de `DEVELOPMENT_ONLY_PACKAGES`, que es la única declaración de esa clase, en vez de
+abrir una segunda lista; y **cuesta** una comprobación nueva en esa misma guarda: nada que no sea código de prueba
+importa un paquete exento. **La mordida está medida**: un solo archivo de la raíz con `import gi_acid_lactate` la hace
+fallar, y retirarlo la devuelve a verde.
+
+**Criterio de retiro:** que el paquete desaparezca —porque la vía se declare en el adaptador registrado, que es
+`GI-D3`— o que deje de leer el núcleo. Mientras exista y lea el núcleo, la deuda es la vigilancia de las dos guardas.
+
+### `TD-3102` · El arribo de los dos casos de GI está **sobredeterminado**: cuatro cifras, tres reconciliaciones, ninguna elegida
+
+**Estado: abierta · decisión docente, cuantificada en las tres direcciones.**
+
+La frecuencia respiratoria que el caso declara, su gas, la frecuencia intrínseca que el candidato declara y una
+PaCO₂ de reposo de 40 mmHg **no pueden ser ciertas a la vez**: tres determinan la cuarta
+(`docs/PHASE17_GI_ACID_LACTATE.md` §3.4, `test_gi_acid_lactate.py::test_d7`).
+
+| ceder… | `gi_bleed_57m` | `gi_bleed_72f` |
+|---|---|---|
+| …la PaCO₂ de reposo (lo que el modelo hace hoy) | 51,10 mmHg (**+11,10**) | 47,71 (**+7,71**) |
+| …la frecuencia intrínseca del caso | **35,73** /min (+19,73) | **33,63** (+17,63) |
+| …la ganancia de ardor a pulsión | **0,767** (la común es 2,0), FR del modelo 20,65 contra 26 (−5,35) | **0,8685**, FR 19,39 contra 24 (−4,61) |
+
+**Por qué importa, y no es una curiosidad.** Es la causa de la segunda conducta que esta etapa encontró: con el
+déficit abolido desde el minuto 13, la PaCO₂ del paciente transfundido **sube** de 31,0 a 46,08 mmHg y su frecuencia
+**baja** de 26,37 a 17,74 /min en 240 minutos, porque al ceder el ardor la ventilación vuelve hacia una de reposo que
+es hipercápnica por el ancla. En `72f` la PaCO₂ llega a 44,62, por debajo de 45 por **0,38 mmHg**, de modo que su
+«pase» es de umbral y no de conducta. Una compuerta sin magnitud **no** arregla esto: el déficit está abolido y
+cualquier compuerta sobre la adecuación queda en factor 1.
+
+**Criterio de retiro:** una decisión docente que fije cuál de las cuatro cifras cede, registrada en el Decision File,
+sobre una revisión de trayectorias con el gas moviéndose, que hoy es **cero**.
+
+### `TD-3103` · La regla de aclaramiento de la Enmienda 8 existe, está `UNSET` y **ningún lector del núcleo la lee**
+
+**Estado: abierta · medida por AST, no supuesta.**
+
+`CoreProfile.lactate_clearance_adequacy_rule` se añadió con la Enmienda 8 y vale `None`. Medido sobre las fuentes del
+núcleo (`test_gi_acid_lactate.py::test_e2`): sólo `derived.py` nombra el campo —y lo **declara**, no lo consulta:
+**ninguna** expresión lo lee, comprobado recorriendo el árbol sintáctico— y `integration.py` **no importa**
+`oxygen_cascade`. Consecuencia: **declarar la regla en un perfil hoy no cambiaría ni una cifra de ningún paciente.**
+La física de la regla vive entera en `oxygen_cascade.clearance_factor`, que sólo llaman tres arneses de prueba.
+
+Que una enmienda certificada aporte un campo de perfil sin lector no es un defecto de la enmienda —su propio registro
+lo dice: «`integration` does not import this file and no registered adapter declares the rule»—, pero sí es la
+diferencia entre «la regla existe» y «la regla gobierna», y el mandato pide no contar lo primero como lo segundo.
+
+**Criterio de retiro:** una enmienda que dé lector a la regla, o la decisión de retirarla del perfil. Mientras tanto,
+cualquier informe que cuente esta regla como parte de la fisiología viva está contando de más.
+
+### `TD-3104` · Los dos pacientes de GI tienen la **misma** cascada de oxígeno sin tratar, dígito a dígito
+
+**Estado: abierta · medida; es la otra cara de que los dos casos no declaren severidad de llegada.**
+
+Medido a 241 minutos (`docs/PHASE17_GI_ACID_LACTATE.md` §1.2): entrega 0,8219 / 0,6485 / 0,3097, déficit 0,1781 /
+0,3515 / 0,6903, deuda 5,279 / 21,103 / 83,478, contenido arterial y flujo — **idénticos** entre `gi_bleed_57m` y
+`gi_bleed_72f`. Lo único que los distingue es el **desplazamiento** del lactato (4,4 contra 3,4), que es su basal. Se
+separan sólo al transfundir, por la hemoglobina (contenido 1,2246 contra 1,2405 al minuto 60).
+
+Y la razón por la que el primer minuto de entrega reducida ya es un déficit está en el perfil: la **reserva de
+extracción comprometida es 1,0**, el valor neutro, así que la extracción usada vale 1,0000 desde el minuto 0 y estos
+pacientes llegan con la extracción agotada por construcción. La medición publicada de la Enmienda 8 corre con reserva
+**2,5**, que es la severidad **candidata** y no el punto comprometido: de ahí que la caída artificial del lactato que
+esa enmienda midió **no ocurra** en el punto comprometido, donde el lactato no baja ni un minuto.
+
+**Criterio de retiro:** que la severidad de llegada de los dos casos se decida —sigue siendo una región con testigos,
+ninguno elegido—, con lo que la cascada dejaría de ser la misma para los dos.
+
+### `TD-3105` · La activación de la vía ácido-base **no es una sustitución**, y la dependencia que lo impide tiene un solo nombre
+
+**Estado: abierta · tres de las seis pruebas del punto 31 no se satisfacen, cada una con su razón medida.**
+
+`gi_acid_lactate.substitution_proofs()` las enumera y `is_a_substitution()` devuelve `False`. Las tres que faltan
+—ningún lector de la aplicación lee la región, el motor heredado no dejó de gobernar el laboratorio, y el
+**encuentro** no falla cuando el núcleo no produce— dependen de **una** cosa: `family_engine::_diagnostic` recalcula
+el lactato y copia el gas **a pedido** desde el estado oculto. El centinela ya publicado lo sostiene sin volver a
+correrlo: lleva el lactato que el residente lee de 4,4 a **99,9** mmol/L y el pH de 7,33 a 6,5
+(`docs/PHASE16_ENGINE_ATTRIBUTION.md` §4.1, filas 21 a 24).
+
+Resolverlo es la alternativa **(b)** de `GI-D5` —llevar el laboratorio a `observable`—, que toca el motor sellado y
+exige una sucesión declarada. La **(a)**, el destino paralelo, está hecha desde la Fase 10 y es la que esta capa usa;
+medido, **(a) no basta para sustituir**, y eso es lo que esta deuda registra.
+
+**Criterio de retiro:** que `family_engine::_diagnostic` deje de recalcular estos campos —comprobable por AST— y que
+un lector de la aplicación lea el valor del núcleo. Las dos cosas, no una.
+
+### `TD-3106` · La señal terapéutica de la frecuencia respiratoria del núcleo es **80 a 110 veces** más pequeña que la del motor heredado
+
+**Estado: abierta · es la razón medida por la que `respiratory_rate` no se transfiere, y no se arregla con una
+bandera.**
+
+`respiratory_rate` vive en `observable`, la pantalla lo muestra y el núcleo lo produce: es el único dominio de esta
+línea que **no** está bloqueado por `GI-D5`. Medido al minuto 45 —el mismo al que el recorrido del centinela ya
+publicado compara tratado contra el reloj solo— sobre `gi_bleed_57m`
+(`docs/PHASE17_GI_ACID_LACTATE.md` §5.3, `test_gi_acid_lactate.py::test_h1`):
+
+| al minuto 45 | reloj solo | tratado | separación |
+|---|---|---|---|
+| motor heredado (citado de `docs/PHASE16_ENGINE_ATTRIBUTION.md` §5.3) | **28** /min | **21** /min | **7,00** |
+| núcleo sin la vía ácido-base | 26,07 | 26,01 | **0,065** |
+| núcleo sin la vía, `gi_bleed_72f` | 24,10 | 24,01 | **0,087** |
+| núcleo **con** la vía | 24,27 | 23,72 | 0,550 |
+
+**Las dos direcciones empeoran lo que el residente ve.** Sin la vía, la señal es 110 veces más pequeña (80 en
+`72f`) y además **depende exclusivamente del lactato**, que es lo que el punto 13 del mandato prohíbe: transferir el
+dominio instalaría la conducta prohibida en la pantalla. Con la vía, la señal crece a 0,55 /min pero la frecuencia
+del paciente **que sigue sangrando baja** de 26,37 a 24,27, por debajo de la de llegada.
+
+**Criterio de retiro:** que la frecuencia del núcleo separe a un paciente tratado de uno que sigue sangrando en el
+mismo orden de magnitud que la heredada, **y** que suba en el paciente que empeora. Las dos cosas dependen de
+`TD-3100` y `TD-3102`, no de una bandera ni de un dominio registrado.
