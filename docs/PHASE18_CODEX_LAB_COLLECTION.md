@@ -248,3 +248,39 @@ AppTest de la página interactiva, y dos guardas del laboratorio existentes
 verdes. La primera ejecución de la página detectó una clave de muestra
 incorrecta; se corrigió para usar la constante del propio esquema y la
 segunda ejecución pasó.
+
+## Octavo avance: el paquete retiene resultados desfavorables
+
+La primera generación del expediente falló porque **supuso** que la
+endoscopia de los dos pacientes había ocurrido también con las instantáneas
+ratificadas de presión y tono. La configuración del sexto avance no era la
+misma. Con la configuración de la página docente, al minuto 74:
+
+* el varón tiene PAS del núcleo 88,9863 frente a 114 del heredado;
+  la endoscopia se difiere; se reevalúa con los intervalos ya declarados;
+* la mujer tiene PAS del núcleo 99,0984 y Hb 8,1243 frente a Hb 6,834
+  del heredado; completa al 75;
+* dos unidades adicionales explícitamente ordenadas al varón luego de la
+  negativa aumentan contenido pero no cruzan el umbral de presión antes de
+  240; **no** se encubre la ausencia con una intervención ficticia;
+* una trayectoria contrafactual separada usa el soporte de norepinefrina de
+  5 mcg/min ya escrito en el camino B, después de la negativa. La PAS del
+  núcleo al minuto 89 es 96,4520 y la regla actual acepta al 90. Esto
+  demuestra una dependencia causal de la regla, no que esa intervención ni
+  una presión aislada garanticen perfusión o seguridad para sedar.
+
+Se conserva la misma regla logística sin ajustar su umbral. La revisión
+contiene **24 recorridos**: veinte comparaciones independientes más cuatro
+encuentros hasta 240 (dos hemostasias reales y dos aplazamientos al
+horizonte). Cada desenlace declara su estado; en los aplazamientos queda
+`completed_at: null` y no aparece el contribuidor de hemostasia. Ninguno
+se etiqueta como manejo clínicamente correcto ni como validación.
+
+Siguiente trabajo: llevar esta frontera sucesora al recorrido de desarrollo
+de la aplicación bajo el registro real de concesiones, sin duplicarlo.
+La autorización de desarrollo no equivale a revisión clínica. Debe
+resolverse además el gas completo con el mecanismo común; encender P2K-2
+tal cual no cierra la coherencia de aclaramiento. Los lectores restantes y
+las dependencias ocultas del motor heredado siguen abiertos, en lugar de
+aumentar el numerador oficial por este experimento. La demostración estable
+se preserva.

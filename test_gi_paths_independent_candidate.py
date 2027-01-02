@@ -112,6 +112,74 @@ def test_candidate_neither_reauthors_original_nor_invents_an_order():
     assert historical.PATHS == original
 
 
+def run_bound_source(case, extra=None):
+    """R4 with the same bound pressure/tone as the faculty page.
+
+    Preserve failure and success as separate observations. An explicit
+    counterfactual support order is only issued after a real deferral.
+    """
+    from test_gi_development_source_control import VOLUME, CONSULT, LABS, HORIZON, RESCUE
+    encounter = DevelopmentEncounter(case, generation=f"review-source-{case}-{extra}",
+                                     bound_tone=True, core_source_control=True)
+    for text in (VOLUME, CONSULT, "Reassess in 30 minutes.", LABS):
+        assert encounter.order(text)["executed"]
+    if extra is not None:
+        assert encounter.state["family_state"].get("endoscopy_at") is None
+        assert any(check["completed_at"] is None
+                   for e in encounter.entries for check in e.get("development_source_control", ()))
+        assert encounter.order({"blood": RESCUE, "pressure_support": historical.NE.format(rate=5)}[extra])["executed"]
+    assert encounter.order(LABS)["executed"]
+    while encounter.encounter.minute < HORIZON:
+        remaining = HORIZON - encounter.encounter.minute
+        assert encounter.order(f"Reassess in {min(30, remaining)} minutes.")["executed"]
+    core = encounter.shadow
+    assert not core.gaps and not core.failures
+    replay = core.runner.replay_input().to_dict()["scenario"]
+    course, _, _ = core.replay_primitive()(replay)
+    assert len(course.states) == HORIZON + 1
+    completed = encounter.state["family_state"].get("endoscopy_at")
+    contributors = [c["completes_at_minute"] for c in replay["contributors"]
+                    if c["type"] == "endoscopic_hemostasis"]
+    assert contributors == ([] if completed is None else [completed])
+    return encounter, {
+        "case_id": case,
+        "extra_counterfactual_order": extra,
+        "horizon": HORIZON,
+        "completed_at": completed,
+        "outcome": "DEFERRED_AT_HORIZON" if completed is None else "SIMULATED_PROCEDURE_COMPLETED",
+        "state_series_digest": sha256("".join(s.digest() for s in course.states).encode()).hexdigest(),
+        "replay": replay,
+        "turns": [{"minute": e["decision_time_min"], "response": e["response_time_min"],
+                   "text": e["text"], "orders": e["orders"], "receipts": e["action_summaries"],
+                   "source_checks": e.get("development_source_control", ()),
+                   "laboratory": e.get("development_laboratory")} for e in encounter.entries],
+        "specimens": encounter.specimens,
+    }
+
+
+BOUND_SOURCE_CASES = (
+    (CASES[0], None, None),
+    (CASES[0], "blood", None),
+    (CASES[0], "pressure_support", 90),
+    (CASES[1], None, 75),
+)
+
+
+@pytest.mark.parametrize("case,extra,completed", BOUND_SOURCE_CASES)
+def test_bound_source_outcomes_without_changing_thresholds(case, extra, completed):
+    encounter, data = run_bound_source(case, extra)
+    assert data["completed_at"] == completed
+    checks = [check for turn in data["turns"] for check in turn["source_checks"]]
+    first = checks[0]
+    assert first["decision_minute"] == 74
+    if case == CASES[0]:
+        import family_engine
+        threshold = family_engine.GI_BLEED["endoscopy_min_sbp"]
+        assert first["core_sbp"] < threshold <= first["legacy_sbp"]
+        assert first["completed_at"] is None
+    assert encounter.encounter.minute == data["horizon"] == 240
+
+
 def review_packet():
     """Reproducible faculty review material, never an approved historical record."""
     import platform
@@ -121,37 +189,16 @@ def review_packet():
     from pathlib import Path
     import candidate_lab.identity as identity
 
-    from test_gi_development_source_control import (VOLUME, CONSULT, LABS, HORIZON)
     root = Path(__file__).resolve().parent
     paths = {}
     for case in CASES:
         paths[case] = {path_id: run_candidate(case, path_id) for path_id in historical.PATH_IDS}
         assert len({c["digest"] for c in paths[case].values()}) == len(historical.PATH_IDS)
     source_encounters = {}
-    for case in CASES:
-        encounter = DevelopmentEncounter(case, generation=f"review-source-{case}",
-                                         bound_tone=True, core_source_control=True)
-        for text in (VOLUME, CONSULT, "Reassess in 30 minutes.", LABS, LABS):
-            assert encounter.order(text)["executed"]
-        while encounter.encounter.minute < HORIZON:
-            remaining = HORIZON - encounter.encounter.minute
-            assert encounter.order(f"Reassess in {min(30, remaining)} minutes.")["executed"]
-        core = encounter.shadow
-        assert not core.gaps and not core.failures
-        replay = core.runner.replay_input().to_dict()["scenario"]
-        course, _, _ = core.replay_primitive()(replay)
-        assert len(course.states) == HORIZON + 1
-        source_encounters[case] = {
-            "horizon": HORIZON,
-            "completed_at": encounter.state["family_state"]["endoscopy_at"],
-            "state_series_digest": sha256("".join(s.digest() for s in course.states).encode()).hexdigest(),
-            "replay": replay,
-            "turns": [{"minute": e["decision_time_min"], "response": e["response_time_min"],
-                       "text": e["text"], "orders": e["orders"], "receipts": e["action_summaries"],
-                       "source_checks": e.get("development_source_control", ()),
-                       "laboratory": e.get("development_laboratory")} for e in encounter.entries],
-            "specimens": encounter.specimens,
-        }
+    for case, extra, _ in BOUND_SOURCE_CASES:
+        encounter, result = run_bound_source(case, extra)
+        source_encounters[f"{case}:{extra or 'no_extra'}"] = result
+    core = encounter.shadow
     # Only an immutable, clean source candidate can identify its evidence by SHA.
     dirty = subprocess.check_output(["git", "status", "--porcelain"], cwd=root).decode().strip()
     if dirty:
