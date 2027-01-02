@@ -20416,3 +20416,35 @@ diferencia entre las dos respuestas es exactamente el empate. Un lector de la cl
 **Criterio de retiro:** que la clave del núcleo compare estrictamente, lo que exige una enmienda y una sucesión del
 registro sellado.
 
+
+### `TD-3300` · **cerrada el mismo día**: el denominador resuelto — ocho métricas separadas, medidas y no copiadas
+
+**Qué la cierra.** El **punto 6** del mandato de continuidad nocturna del 2027-01-01 resuelve el denominador, que
+había sido fuente de confusión tres veces en una sola jornada: una cifra de progreso que según quién la leyera era
+3/17, 7/17, 0/17 o 3/24. El mandato quita la cifra única y fija **ocho** métricas que se mantienen **separadas**.
+
+**Qué se implementó.** `test_integration_metrics_analysis.py` (sólo lectura; un `test_*`, así que **no mueve el
+censo de 370**) mide las ocho reutilizando las mediciones que ya corren los encuentros, y `test_integration_metrics.py`
+las fija con 11 pruebas. Ninguna cifra está copiada: una prueba exige que las ocho traigan su **procedencia**, y otra
+que no exista ningún campo `total`, `percentage` ni `progress` que las vuelva a sumar.
+
+**Las ocho, medidas:** sala **0 / 17** (techo hipotético 7 / 17) · encuentro **3 / 24** con la capa puesta, 19 en
+`observable` más 5 en `diagnostics` · sustituidos **1** · heredados retirados **1** · registrados **11** ·
+certificados **6** · ejecutables sobre el núcleo **6** · **íntegramente gobernadas 0**.
+
+**Lo que las pruebas impiden, y que eran errores reales de la jornada.** Que el techo se presente como la cifra
+efectiva; que el 0 del brazo heredado —que es 0 **por construcción**, porque la capa no está instalada ahí— se
+presente como la cifra con capa; que registrar un adaptador cuente como integración (punto 33, literal); que una
+etiqueta de procedencia, una coincidencia numérica o una sobrescritura cuenten como sustitución sin las seis pruebas
+causales del punto 31; y que la sala y el encuentro se sumen, cuando ninguno contiene al otro (7 campos que el motor
+escribe y la sala no nombra, 5 que la sala nombra y nunca viajan al observable).
+
+**La octava es la condición de cierre del punto 35 y hoy vale 0.** La más cercana es la hemorragia digestiva, con 3
+de 24. Mientras esa cifra sea 0, una certificación verde no cierra nada.
+
+**Qué NO resuelve.** Ninguna de las ocho es validación clínica ni educativa; ninguna persona docente revisó nada. La
+cifra 2 con la capa puesta se **reutiliza** de `test_engine_attribution` en vez de recalcularse (ese archivo tarda
+unos 19 minutos), y su procedencia viaja en la salida. Las cifras 3 y 4 valen 1 y corresponden al **mismo** dominio,
+la presión de GI: son dos vistas de un logro, no dos logros.
+
+**Criterio de retiro:** no aplica; es el censo vigente del denominador. Documento: `docs/PHASE17_INTEGRATION_DENOMINATOR.md`.

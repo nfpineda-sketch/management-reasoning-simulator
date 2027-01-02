@@ -541,7 +541,10 @@ RANGOS_RESERVADOS = {
     (3150, 3199): "phase-17-gi-consciousness",    # consciencia, perfusión, relleno capilar y vasopresores
     (3200, 3249): "phase-17-gi-source-control",   # laboratorio, control de la fuente y colapso
     (3250, 3299): "phase-17-degraded-semantics",  # la semántica del modo degradado que el mandato resuelve
-    (3300, 3349): None,
+    # *[2027-01-01, `TD-3300`: el tramo del punto 6. Se reclama **en su sitio**, sustituyendo el hueco en vez de
+    # insertarse encima: eso es lo que `TD-3250` costó esta misma noche --un bloque puesto encima de un hueco con la
+    # misma clave dejó el tramo duplicado y la segunda entrada ganó en silencio--.]*
+    (3300, 3349): "phase-17-integration-metrics",  # las ocho metricas separadas del denominador
     # *[2027-01-01, `TD-3250` y `TD-3200`, el mismo hecho desde los dos lados y consolidado al integrar: aquí había
     # una segunda entrada `(3050, 3099): None`, y la puso el commit `bcf5922c`, que existía **para evitar tramos
     # duplicados**. Insertó el bloque de los cinco tramos **encima** de un hueco viejo que ya tenía esa clave, de modo
@@ -553,6 +556,17 @@ RANGOS_RESERVADOS = {
     # repetidas, y sólo en ésta el reclamo iba **antes** del hueco, que es el único orden que pierde información.
     # Retirar la línea **no reclama** el tramo: el valor que rige es el declarado arriba. Quinta vez en la jornada que
     # un tramo se duplica, y la primera por la mano del commit que lo prevenía.]*
+
+    # *[2027-01-01, al reclamar `(3300, 3349)`: el diccionario se quedo **sin un solo hueco**, y eso puso rojas dos
+    # pruebas que son correctas -- `test_f3` busca `next(... if linea is None)` y se fue en `StopIteration`, y
+    # `test_f5` exige que `siguiente_tramo_libre()` devuelva un tramo--. La reparacion **no** es adaptar esas dos
+    # pruebas: es que vuelva a haber huecos, que es para lo que el diccionario los declara por adelantado cuando
+    # varias lineas trabajan la misma noche. Se abren cuatro, **al final y debajo de todo**, que es el orden que la
+    # nota de arriba midio como unico seguro.]*
+    (3350, 3399): None,
+    (3400, 3449): None,
+    (3450, 3499): None,
+    (3500, 3549): None,
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de
