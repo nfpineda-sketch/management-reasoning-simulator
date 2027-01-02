@@ -20,7 +20,7 @@ from family_engine import (
 )
 
 
-def execute(state, parsed, *, collector, release_due_orders, before_minute=None, specimen_waits=None):
+def execute(state, parsed, *, collector, release_due_orders, before_minute=None, specimen_waits=None, core_minute=None):
     """Execute a fully validated bundle atomically; all clocks are simulated minutes."""
     if state.get("engine_family") != "gi_bleed":
         return _failure("The development specimen route is restricted to GI hemorrhage.")
@@ -110,7 +110,10 @@ def execute(state, parsed, *, collector, release_due_orders, before_minute=None,
     for minute in range(1, elapsed + 1):
         if before_minute is not None:
             before_minute(candidate, parsed, summaries)
-        _minute(candidate)
+        if core_minute is None:
+            _minute(candidate)
+        else:
+            core_minute.advance(candidate, parsed, summaries, requested_until)
         candidate["sim_time"] = int(candidate.get("sim_time", 0)) + 1
         _surface(candidate)
         _discharge_return(candidate)
@@ -156,7 +159,7 @@ def execute(state, parsed, *, collector, release_due_orders, before_minute=None,
             "elapsed_min": elapsed, "interrupted": interrupted, "events": event_provenance.snapshot(watch.events)}
 
 
-def advance_activity(state, minutes, *, label="", release_due_orders, before_minute=None):
+def advance_activity(state, minutes, *, label="", release_due_orders, before_minute=None, core_minute=None):
     """Successor of the non-order clinical clock, with the same specimen port.
 
     An activity contains no authored order. Its label is a description, never
@@ -175,10 +178,14 @@ def advance_activity(state, minutes, *, label="", release_due_orders, before_min
     summaries = _release_due_diagnostics(candidate, int(candidate.get("sim_time", 0)))
     if summaries:
         summaries.extend(release_due_orders(candidate))
+    requested_until = int(candidate.get("sim_time", 0)) + minutes
     for _ in range(minutes):
         if before_minute is not None:
             before_minute(candidate, None, summaries)
-        _minute(candidate)
+        if core_minute is None:
+            _minute(candidate)
+        else:
+            core_minute.advance(candidate, None, summaries, requested_until)
         candidate["sim_time"] = int(candidate.get("sim_time", 0)) + 1
         _surface(candidate)
         _discharge_return(candidate)

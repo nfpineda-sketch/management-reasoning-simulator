@@ -80,7 +80,12 @@ def _send(app, text):
 ])
 def test_real_application_gi_core_mode_reaches_240_and_stores_evidence(monkeypatch, tmp_path, case_id, completed_at):
     from candidate_lab import evidence
-    from laboratory_route import SPECIMEN
+    from laboratory_route import SPECIMEN, successor
+    import family_engine
+    def old_minute(*args, **kwargs):
+        raise AssertionError("strict application route ran legacy minute")
+    monkeypatch.setattr(successor, "_minute", old_minute)
+    monkeypatch.setattr(family_engine, "_minute", old_minute)
     app = _application(monkeypatch, tmp_path)
     app.run()
     assert not app.exception
@@ -117,6 +122,12 @@ def test_real_application_gi_core_mode_reaches_240_and_stores_evidence(monkeypat
     assert saved["development_gi_route"]["knowledge_not_inferred"] is True
     assert len(saved["development_gi_route"]["decision_information"]) == len(session.enc.entries)
     assert saved["minutes"][-1]["minute"] == 240
+    receipts = saved["development_gi_route"]["hemoglobin_minutes"]
+    assert [r["end_minute"] for r in receipts] == list(range(1, 241))
+    assert all(not r["legacy_hb_calculated"] for r in receipts)
+    assert receipts[-1]["end_hb"] == session.enc.state["family_state"]["hemoglobin"]
+    by_minute = {m["minute"]: m["state_digest"] for m in saved["minutes"]}
+    assert all(by_minute[r["end_minute"]] == r["end_digest"] for r in receipts)
 
 
 def test_real_application_denies_resident_and_substitution_flag(monkeypatch, tmp_path):

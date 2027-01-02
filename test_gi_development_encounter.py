@@ -294,3 +294,56 @@ def test_same_elapsed_time_and_receipts_give_same_core_course(case):
     assert tuple((m.minute, m.state_digest, m.derived) for m in a.shadow.minutes) == tuple(
         (m.minute, m.state_digest, m.derived) for m in b.shadow.minutes)
     assert len(a.entries) == 1 and len(b.entries) == 2
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_core_hb_owns_each_actual_minute_with_delayed_order_and_activity(case, monkeypatch):
+    from laboratory_route import successor
+    def old_minute(*args, **kwargs):
+        raise AssertionError("independent legacy minute must not run")
+    monkeypatch.setattr(successor, "_minute", old_minute)
+    monkeypatch.setattr(fe, "_minute", old_minute)
+    enc = DevelopmentEncounter(case, require_certified=True, core_source_control=True,
+                               core_hb_minute=True, bound_tone=True)
+    first = enc.order("Reassess in 20 minutes. Order a hemoglobin and wait for the result, "
+                      "then transfuse 2 units of packed red cells.")
+    assert first["response_time_min"] == 20
+    release, = [s["specimen_release"] for s in first["action_summaries"] if s.get("specimen_release")]
+    assert release["executed_at_min"] == 5
+    second = enc.activity("Review laboratory history", 10)
+    readings = first["development_hb_minutes"] + second["development_hb_minutes"]
+    assert [r["end_minute"] for r in readings] == list(range(1, 31))
+    assert all(r["source"] == "COMMON_CORE_DEVELOPMENT" and not r["legacy_hb_calculated"] for r in readings)
+    final_input = enc.shadow.runner.replay_input().to_dict()["scenario"]
+    course, _, _ = enc.shadow.replay_primitive()(final_input)
+    for receipt, state in zip(readings, course.states[1:]):
+        assert (receipt["end_digest"], receipt["end_hb"]) == (state.digest(), state.hb)
+    assert enc.state["family_state"]["hemoglobin"] == course.states[-1].hb
+    assert len(set(r["end_hb"] for r in readings)) > 1
+    assert len(enc.entries) == 1 and len(enc.activities) == 1
+
+
+def test_core_hb_minute_refuses_and_rolls_back_after_corrupted_state(monkeypatch):
+    from laboratory_route import minute_hb
+    enc = DevelopmentEncounter(CASES[0], require_certified=True, core_source_control=True,
+                               core_hb_minute=True, bound_tone=True)
+    before = deepcopy(enc.state)
+    original = minute_hb.advance
+    def corrupt(*args, **kwargs):
+        original(*args, **kwargs)
+        args[0]["family_state"]["hemoglobin"] += 0.5
+    monkeypatch.setattr(minute_hb, "advance", corrupt)
+    with pytest.raises(CollectionRefused, match="GI_HB_STATE_CHANGED_AFTER_CORE_READ"):
+        enc.order("Send a hemoglobin. Reassess in 10 minutes.")
+    assert enc.state == before and not enc.specimens and not enc.entries
+
+
+def test_hb_successor_does_not_consume_prior_legacy_hb():
+    from laboratory_route import minute_hb
+    enc = DevelopmentEncounter(CASES[0])
+    enc.order("Reassess in 1 minute.")
+    a, b = deepcopy(enc.state), deepcopy(enc.state)
+    b["family_state"]["hemoglobin"] = 16.0
+    for state in (a, b):
+        minute_hb.advance(state, start_hb=6.7, end_hb=6.65)
+    assert a == b and a["family_state"]["hemoglobin"] == 6.65

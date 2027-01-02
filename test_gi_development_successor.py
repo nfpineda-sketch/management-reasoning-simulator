@@ -13,10 +13,11 @@ def test_only_explicit_ports_change_the_sealed_turn_coordinator():
     old = ast.parse(inspect.getsource(predecessor.execute_family_bundle)).body[0]
     new = ast.parse(inspect.getsource(successor.execute)).body[0]
     # The successor is GI-only and adds two explicit required dependencies.
-    assert [arg.arg for arg in new.args.kwonlyargs] == ["collector", "release_due_orders", "before_minute", "specimen_waits"]
-    assert len(new.args.kw_defaults) == 4 and new.args.kw_defaults[:2] == [None, None]
+    assert [arg.arg for arg in new.args.kwonlyargs] == ["collector", "release_due_orders", "before_minute", "specimen_waits", "core_minute"]
+    assert len(new.args.kw_defaults) == 5 and new.args.kw_defaults[:2] == [None, None]
     assert isinstance(new.args.kw_defaults[2], ast.Constant) and new.args.kw_defaults[2].value is None
     assert isinstance(new.args.kw_defaults[3], ast.Constant) and new.args.kw_defaults[3].value is None
+    assert isinstance(new.args.kw_defaults[4], ast.Constant) and new.args.kw_defaults[4].value is None
     new.args = old.args
     new.name = old.name
     # Drop only dispatch guards: both implementations then run the same GI body.
@@ -29,6 +30,11 @@ def test_only_explicit_ports_change_the_sealed_turn_coordinator():
                 and isinstance(n.target, ast.Name) and n.target.id == "minute")
     assert ast.unparse(loop.body[0]) == "if before_minute is not None:\n    before_minute(candidate, parsed, summaries)"
     loop.body.pop(0)
+    minute_port, = [n for n in loop.body if isinstance(n, ast.If)
+                    and ast.unparse(n.test) == "core_minute is None"]
+    assert ast.unparse(minute_port) == ("if core_minute is None:\n    _minute(candidate)\n"
+                                        "else:\n    core_minute.advance(candidate, parsed, summaries, requested_until)")
+    loop.body[loop.body.index(minute_port)] = minute_port.body[0]
     # The only new scheduling steps are the declared optional port: register
     # before the initial result releases, and read after a result could arrive.
     port_nodes = [n for n in new.body if isinstance(n, ast.If)
@@ -97,3 +103,39 @@ def test_activity_without_overdue_specimens_preserves_original_clock(case):
                                       release_due_orders=predecessor._release_due_orders) == (
         predecessor.advance_clinical_time(original.state, 20, label="information activity"))
     assert candidate.state == original.state
+
+
+def test_hb_successor_keeps_gi_projection_except_explicit_core_readings():
+    from laboratory_route import minute_hb
+    old = ast.parse(inspect.getsource(predecessor._minute)).body[0]
+    new = ast.parse(inspect.getsource(minute_hb.advance)).body[0]
+    # Flatten only the two exclusive family dispatches to GI; no altered
+    # non-GI logic or new clinical constants can enter this comparison.
+    projected = []
+    family_branches = 0
+    for node in old.body:
+        if isinstance(node, ast.If) and isinstance(node.test, ast.Compare) and ast.unparse(node.test.left) == "family":
+            family_branches += 1
+            while ast.unparse(node.test) != "family == 'gi_bleed'":
+                node, = node.orelse
+                assert isinstance(node, ast.If)
+            projected.extend(node.body)
+        else:
+            projected.append(node)
+    assert family_branches == 2
+    old_text = ast.unparse(ast.Module(body=projected, type_ignores=[]))
+    changes = {
+        "f['hemoglobin'] -= fluid * g['hemodilution_g_dl_per_ml']": None,
+        "f['hemoglobin'] += blood * 0.85": None,
+        "f['hemoglobin'] - blood * 0.85": "start_hb",
+        "_endoscopy_minute(state)": None,
+        "and f['hemoglobin'] >= GI_BLEED['recovery_min_hemoglobin']": "and end_hb >= GI_BLEED['recovery_min_hemoglobin']",
+        "f['hemoglobin'] -= (0.009 + 0.006 * f['anticoagulant_exposure']) * bleeding": None,
+        "f['hemoglobin'] = _clamp(f['hemoglobin'], 3, 18)": "f['hemoglobin'] = end_hb",
+    }
+    for before, after in changes.items():
+        assert old_text.count(before) == 1, before
+        old_text = old_text.replace(before + "\n", "") if after is None else old_text.replace(before, after)
+    assert len(new.body[:4]) == 4 and all(isinstance(n, ast.If) for n in new.body[1:4])
+    assert ast.dump(ast.parse(old_text), include_attributes=False) == ast.dump(
+        ast.Module(body=new.body[4:], type_ignores=[]), include_attributes=False)

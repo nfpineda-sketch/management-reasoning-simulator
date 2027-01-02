@@ -16,14 +16,14 @@ from uuid import uuid4
 import family_engine
 import pilot_acceptance
 
-from laboratory_route import collection, successor, source_control
+from laboratory_route import collection, successor, source_control, minute_port
 from laboratory_route import AVAILABILITY, SPECIMEN
 
 SEALED_SOURCE = "60b24ec7191845daa26b20c4a163af0bec39a42f9d6ce98eacb57f2170404ed1"
 STATUS = "DEVELOPMENT_SPECIMEN_NOT_A_RUNTIME_GRANT"
 
 
-def _bind_collection(collector, release_due_orders=None, before_minute=None, specimen_waits=None):
+def _bind_collection(collector, release_due_orders=None, before_minute=None, specimen_waits=None, core_minute=None):
     """Bind the explicitly scoped specimen ports; fail closed on source drift."""
     source = Path(family_engine.__file__).read_bytes()
     original = family_engine.execute_family_bundle
@@ -36,7 +36,7 @@ def _bind_collection(collector, release_due_orders=None, before_minute=None, spe
                    release_due_orders=(release_due_orders
                                        if release_due_orders is not None
                                        else family_engine._release_due_orders),
-                   before_minute=before_minute, specimen_waits=specimen_waits)
+                   before_minute=before_minute, specimen_waits=specimen_waits, core_minute=core_minute)
 
 
 def _identifier(summary):
@@ -171,7 +171,7 @@ class DevelopmentEncounter:
     not retry using legacy measurements. A failure stops this attempt.
     """
     def __init__(self, variant, *, generation=None, bound_tone=False, core_source_control=False,
-                 require_certified=False):
+                 require_certified=False, core_hb_minute=False):
         _require(pilot_acceptance.family_of(variant) == "gi_bleed", "NOT_A_GI_ENCOUNTER")
         self.generation = generation if generation is not None else uuid4().hex
         self._encounter = pilot_acceptance.Encounter(variant)
@@ -188,6 +188,9 @@ class DevelopmentEncounter:
         session = self._encounter.shadow
         _require(session is not None and not session.failures and not session.gaps,
                  f"NO_VALID_GI_CORE_SESSION: {getattr(session, 'failures', None)!r}")
+        _require(not core_hb_minute or (require_certified and core_source_control),
+                 "GI_HB_MINUTE_REQUIRES_CERTIFIED_SOURCE_ROUTE")
+        self.core_hb_minute = core_hb_minute
         self.core_source_control = core_source_control
         self.specimens = {}
         self.activities = []
@@ -253,6 +256,9 @@ class DevelopmentEncounter:
         session = working.shadow
         source_checks = []
         source_before = session.capture(working.state)
+        core_minute = (minute_port.CoreHbMinutePort(session, source_before, self.generation,
+                                                  f"t{working._turns}")
+                       if self.core_hb_minute else None)
 
         def collect(state, diagnostic, duration):
             summary = collection.collect(state, diagnostic, duration,
@@ -290,13 +296,17 @@ class DevelopmentEncounter:
                 preview.observe(source_before, candidate, parsed,
                                 {"executed": True, "action_summaries": summaries},
                                 parsed["actions"], f"t{working._turns - 1}")
-            source_checks.append(source_control.decide(candidate, preview, self.generation))
+            check = source_control.decide(candidate, preview, self.generation)
+            if self.core_hb_minute:
+                check["prior_state_hb"] = check.pop("legacy_hb")
+                check["prior_state_hb_source"] = "COMMON_CORE_DEVELOPMENT"
+            source_checks.append(check)
 
         try:
             executor = _bind_collection(
                 collect, release_due_orders,
                 before_minute if self.core_source_control else None,
-                _SpecimenWaitPort(journal, created))
+                _SpecimenWaitPort(journal, created), core_minute)
             if activity is None:
                 working._development_bundle_executor = executor
                 entry = working.order(text)
@@ -306,7 +316,8 @@ class DevelopmentEncounter:
                 result = successor.advance_activity(
                     working.state, duration, label=label,
                     release_due_orders=release_due_orders,
-                    before_minute=before_minute if self.core_source_control else None)
+                    before_minute=before_minute if self.core_source_control else None,
+                    core_minute=core_minute)
                 session.observe_time(source_before, working.state, result)
                 _require(not created, "ACTIVITY_CANNOT_CREATE_SPECIMENS")
                 entry = {
@@ -368,7 +379,7 @@ class DevelopmentEncounter:
                          and record["released_result"] == proof["sample_result"]
                          and record["released_at_min"] <= proof["executed_at_min"] <= working.minute,
                          "HELD_RELEASE_NOT_RECONCILED_WITH_SPECIMEN_JOURNAL")
-            if source_checks:
+            if source_checks or (core_minute is not None and core_minute.readings):
                 # A provisional in-turn replay may NEVER get a different
                 # physiological state from the final receipt-driven replay.
                 # If the partial action history was insufficient, roll back
@@ -379,7 +390,11 @@ class DevelopmentEncounter:
                     _require(final_course.states[check["decision_minute"]].digest()
                              == check["core_state_digest"],
                              "SOURCE_CONTROL_PREVIEW_DISAGREES_WITH_SETTLED_REPLAY")
-                entry["development_source_control"] = source_checks
+                if source_checks:
+                    entry["development_source_control"] = source_checks
+                if core_minute is not None:
+                    core_minute.reconcile(final_course, working.minute, working.state)
+                    entry["development_hb_minutes"] = deepcopy(core_minute.readings)
             # Availability is not proof of cognition: do not write a known-at
             # minute. Record only what could actually be read at this decision.
             entry["development_laboratory"] = {

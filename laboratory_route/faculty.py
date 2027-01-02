@@ -15,7 +15,7 @@ from laboratory_route.encounter import DevelopmentEncounter
 def _encounter(case):
     try:
         return DevelopmentEncounter(case, bound_tone=True, core_source_control=True,
-                                    require_certified=True)
+                                    require_certified=True, core_hb_minute=True)
     except CollectionRefused as exc:
         raise LabRefused(str(exc)) from exc
 
@@ -106,6 +106,9 @@ class FacultySession(LabSession):
                                      for turn in self.enc.entries
                                      if "development_laboratory" in turn],
             "information_activities": deepcopy(self.enc.activities),
+            "hemoglobin_minutes": [deepcopy(reading) for turn in timeline
+                                    for reading in turn.get("development_hb_minutes", ())],
+            "hemoglobin_minute_source": "COMMON_CORE_DEVELOPMENT",
             "specimen_linked_pending": waiting,
             "specimen_linked_execution": [
                 {**deepcopy(summary["specimen_release"]), "order_type": summary.get("type"),
@@ -135,7 +138,7 @@ def render(st, session):
     """Only read the transactional evidence, no calculations or substitutions."""
     evidence = session.route_evidence()
     st.subheader("GI development route: actual specimens and source decisions")
-    st.caption("Common-core collection and source eligibility, in this development encounter only. "
+    st.caption("Common-core haemoglobin at each minute, collection and source eligibility, in this development encounter only. "
                "Not a live authority grant or clinical validation. Blood gases remain outside the route. "
                "The legacy comparison snapshot is not calculated in this route; no match is inferred.")
     rows = []

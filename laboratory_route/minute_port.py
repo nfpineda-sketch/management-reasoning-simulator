@@ -1,0 +1,88 @@
+"""Read exact minute boundaries through the existing common-core replay.
+
+A cached prefix holds only the receipts actually accepted so far. It is
+invalidated on any receipt or mapped source/oxygen change. Numerical states
+beyond the next minute are private optimization, never published. Each
+consumed state must match the final settled episode before commit.
+"""
+from copy import deepcopy
+
+from laboratory_route import collection, minute_hb
+
+
+class CoreHbMinutePort:
+    def __init__(self, session, before, generation, submission):
+        self.session = session
+        self.before = before
+        self.generation = generation
+        self.submission = submission
+        self.key = None
+        self.course = None
+        self.readings = []
+
+    def _course(self, candidate, parsed, summaries, requested_until):
+        minute = candidate["sim_time"]
+        family = candidate["family_state"]
+        # Do not infer treatment from the physiological state. Only executed
+        # receipts (including releases), the measured oxygen setting and the
+        # actual procedure time enter the existing mapping.
+        key = (parsed, summaries, family.get("oxygen_fio2"), family.get("endoscopy_at"))
+        if self.course is None or self.key != key or len(self.course.states) <= minute + 1:
+            preview = deepcopy(self.session)
+            if parsed is None:
+                preview.observe_time(self.before, candidate, {"action_summaries": summaries})
+            else:
+                preview.observe(self.before, candidate, parsed,
+                                {"executed": True, "action_summaries": summaries},
+                                parsed["actions"], self.submission)
+            _, _, _, known_digest = collection._exact_minute(candidate, preview, self.generation)
+            scenario = preview.runner.replay_input().to_dict()["scenario"]
+            replay = preview.replay_primitive()
+            # Reuse the same physiological solve while its *actual* input
+            # prefix remains unchanged. No future orders are added. If a
+            # longer horizon is unsupported, solve just the consumed minute.
+            target = max(minute + 1, requested_until)
+            try:
+                course, _, _ = replay(scenario, target)
+            except Exception:
+                target = minute + 1
+                course, _, _ = replay(scenario, target)
+            if len(course.states) != target + 1 or course.states[minute].digest() != known_digest:
+                raise collection.CollectionRefused("GI_HB_PREFIX_REPLAY_MISMATCH")
+            self.key = deepcopy(key)
+            self.course = course
+        return self.course
+
+    def advance(self, candidate, parsed, summaries, requested_until):
+        now = candidate["sim_time"]
+        course = self._course(candidate, parsed, summaries, requested_until)
+        before, after = course.states[now:now + 2]
+        # Consecutive consumed minutes must themselves agree, even before
+        # the full end-of-turn reconciliation.
+        if self.readings and self.readings[-1]["end_digest"] != before.digest():
+            raise collection.CollectionRefused("GI_HB_PREFIX_REWROTE_CONSUMED_MINUTE")
+        if candidate["family_state"]["hemoglobin"] != before.hb:
+            raise collection.CollectionRefused("GI_HB_STATE_CHANGED_AFTER_CORE_READ")
+        minute_hb.advance(candidate, start_hb=before.hb, end_hb=after.hb)
+        if candidate["family_state"]["hemoglobin"] != after.hb:
+            raise collection.CollectionRefused("GI_HB_STATE_CHANGED_AFTER_CORE_READ")
+        self.readings.append({"start_minute": now, "end_minute": now + 1,
+                              "start_digest": before.digest(), "end_digest": after.digest(),
+                              "start_hb": before.hb, "end_hb": after.hb,
+                              "source": "COMMON_CORE_DEVELOPMENT",
+                              "legacy_hb_calculated": False})
+
+    def reconcile(self, final_course, end_minute, state):
+        if not self.readings:
+            return
+        if (self.readings[0]["start_minute"] != self.before["sim_time"]
+                or self.readings[-1]["end_minute"] != end_minute):
+            raise collection.CollectionRefused("GI_HB_MINUTE_COVERAGE_MISMATCH")
+        for reading in self.readings:
+            for side in ("start", "end"):
+                actual = final_course.states[reading[side + "_minute"]]
+                if (actual.digest() != reading[side + "_digest"]
+                        or actual.hb != reading[side + "_hb"]):
+                    raise collection.CollectionRefused("GI_HB_MINUTE_DISAGREES_WITH_SETTLED_REPLAY")
+        if state["family_state"]["hemoglobin"] != self.readings[-1]["end_hb"]:
+            raise collection.CollectionRefused("GI_HB_STATE_CHANGED_AFTER_CORE_READ")

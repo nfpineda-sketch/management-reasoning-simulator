@@ -484,3 +484,34 @@ control de pantalla de la actividad también guarda y vuelve a leer el
 archivo de evidencia: sobreviven los recibos exactos y la actividad sin
 sumarse a las decisiones. El resultado del generador global de derivados
 sigue pendiente; no se declara una comprobación integral nueva.
+
+### Duodécimo avance: sucesión del minuto de hemoglobina
+
+En la ruta estricta docente `gi-core`, cada minuto obtiene la Hb de sus
+dos fronteras temporales del núcleo común certificado, por el mismo replay
+de recibos que genera las muestras. No se llama a `family_engine._minute`
+ni se aplica hemodilución por litro, incremento fijo por unidad, pérdida por
+minuto ni el recorte de Hb del heredado. El campo compatible de Hb queda
+escrito **antes** de que los lectores de la superficie lo consuman.
+Se mantienen las reglas existentes de sobrecarga y recuperación: la primera
+lee la Hb del principio del minuto, la segunda del final. Es una elección de
+orden temporal explícita del candidato, no una nueva magnitud ni garantía
+de equivalencia clínica con el valor intermedio artificial retirado.
+
+El coordinador del turno y el de actividad comparten el mismo puerto. Un
+prefijo se reutiliza sólo cuando sus recibos y ajustes no cambian; la
+disponibilidad real de una muestra invalida el prefijo si libera tratamiento.
+La hemostasia sigue naciendo exclusivamente de la ejecución de la logística.
+El puerto reconcilia cada frontera consumida con el curso final, incluida
+la identidad del estado y la Hb exacta. Ante una diferencia, no se publica
+ningún cambio del encuentro. El archivo docente guarda los recibos de los
+minutos; no son muestras nuevas ni información disponible al residente.
+
+La sucesión estática conserva la proyección GI de las demás operaciones
+del minuto sellado. Una prueba compara los árboles sintácticos retirando
+sólo los siete cambios enumerados de la Hb y el puerto de control de fuente.
+No constituye un nuevo motor fisiológico común: es una transición de la ruta
+de desarrollo; circulación, recuperación mental, superficie, arresto y
+otros lectores todavía conservan dependencias del heredado. Ningún
+parámetro nuevo, registro certificado, bandera de autoridad global,
+encuentro ordinario ni demostración estable se modifica.
