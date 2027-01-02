@@ -180,7 +180,8 @@ def test_d1_la_compuerta_de_autoridad_no_se_abre_hoy():
     aquí, junto con el cambio real, declarado y no escondido."""
     gate = mx.the_authority_gate_today()
     ordinary = mx.the_authority_gate_in_an_ordinary_process()
-    assert gate["granted"] is True, gate["failing_conditions"]
+    from test_core_stage import declared_active_status
+    assert gate["granted"] is (declared_active_status() == "CERTIFIED"), gate["failing_conditions"]
     assert ordinary["granted"] is False, ordinary["conditions"]
     assert gate["the_grant_names"] == ("sbp", "dbp", "map"), gate["the_grant_names"]
 
@@ -199,13 +200,17 @@ def test_d2_y_lo_unico_que_la_cierra_es_el_linaje():
     el proceso de la aplicación fallan exactamente las cuatro que la aplicación no suministra.
     """
     gate = mx.the_authority_gate_today()
-    assert gate["failing_conditions"] == (), gate["failing_conditions"]
-    assert gate["conditions"]["phase2_digest"] is True, gate["conditions"]
-    assert not any("not a certified member of the core lineage" in reason for reason in gate["reasons"]), gate["reasons"]
+    from test_core_stage import declared_active_status
+    certified = declared_active_status() == "CERTIFIED"
+    assert gate["failing_conditions"] == (() if certified else ("phase2_digest",)), gate["failing_conditions"]
+    assert gate["conditions"]["phase2_digest"] is certified, gate["conditions"]
+    assert any("not a certified member of the core lineage" in reason for reason in gate["reasons"]) is not certified
     ordinary = mx.the_authority_gate_in_an_ordinary_process()
-    assert ordinary["failing_conditions"] == ("approved_snapshot", "authority_flag", "environment",
-                                              "explicit_development_grant"), ordinary["failing_conditions"]
-    assert ordinary["the_lineage_condition_holds_here_too"] is True, ordinary["conditions"]
+    expected = {"approved_snapshot", "authority_flag", "environment", "explicit_development_grant"}
+    if not certified:
+        expected.add("phase2_digest")
+    assert set(ordinary["failing_conditions"]) == expected, ordinary["failing_conditions"]
+    assert ordinary["the_lineage_condition_holds_here_too"] is certified, ordinary["conditions"]
 
 
 def test_d3_consultar_la_compuerta_no_enciende_ninguna_bandera():
@@ -241,7 +246,8 @@ def test_d4_la_cifra_de_la_sala_sigue_a_la_compuerta_y_no_a_la_concesion():
     assert "CERTIFIED_DEVELOPMENT_PRESSURE_AUTHORITY" not in room["the_engines_the_resident_saw"], room
     # Y el cómputo hipotético, que SÍ se movió, va declarado como tal y no como la cifra.
     hypothetical = room["if_the_ten_development_flags_were_set"]
-    assert hypothetical["the_gate_grants"] is True, hypothetical
+    from test_core_stage import declared_active_status
+    assert hypothetical["the_gate_grants"] is (declared_active_status() == "CERTIFIED"), hypothetical
     assert hypothetical["hypothetical_fraction"] == "3 / 17", hypothetical
     assert "hipotético" in hypothetical["this_is_not_effective_integration"], hypothetical
 

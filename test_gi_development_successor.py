@@ -1,6 +1,7 @@
 """Explicit successor must keep the sealed turn semantics outside its two ports."""
 import ast
 import inspect
+import difflib
 
 import pytest
 
@@ -70,7 +71,28 @@ def test_only_explicit_ports_change_the_sealed_turn_coordinator():
             counts[n.id] += 1
             n.id = names[n.id]
     assert counts == {"collector": 1, "release_due_orders": 2}
-    assert ast.dump(new, include_attributes=False) == ast.dump(old, include_attributes=False)
+    # Explicit GI frozen-scope successor delta: every added and removed
+    # statement is declared, including the legacy-only compatibility branch.
+    _assert_exact_delta(ast.unparse(old), ast.unparse(new), """@@ -7 +7,10 @@
+-    actions, error = _validate(state, parsed)
++    from laboratory_route import support
++    if core_minute is not None and core_minute.assisted_delivery:
++        from laboratory_route import organ
++        organ.validate_orders(state, parsed.get('actions', []), core_minute.session.runner.adapter)
++        support.require_unaffected_airway(state)
++        support.validate_candidate_drug_bundle(state, parsed, core_minute.session.runner.adapter)
++    if core_minute is not None and core_minute.assisted_delivery and support.has_invasive_adjustment(state, parsed):
++        actions, error = support.validate_assisted_adjustment(state, parsed)
++    else:
++        actions, error = _validate(state, parsed)
+@@ -35 +44,6 @@
+-            summaries.append(_order(candidate, a))
++            if a['type'] == 'extubation' and core_minute is not None and core_minute.assisted_delivery:
++                summaries.append(support.withdraw_invasive(candidate, a))
++            elif a['type'] in support.AIRWAY_PHARMACOLOGY_KINDS and core_minute is not None and core_minute.assisted_delivery:
++                summaries.append(support.execute_candidate_drug(candidate, a, core_minute.session.runner.adapter))
++            else:
++                summaries.append(_order(candidate, a))""")
 
 
 @pytest.mark.parametrize("case", ("gi_bleed_57m", "gi_bleed_72f"))
@@ -170,8 +192,26 @@ def test_hb_successor_keeps_gi_projection_except_explicit_core_readings():
         assert old_text.count(before) == 1, before
         old_text = old_text.replace(before + "\n", "") if after is None else old_text.replace(before, after)
     assert all(isinstance(n, ast.If) for n in new.body[1:6])
-    assert ast.dump(ast.parse(old_text), include_attributes=False) == ast.dump(
-        ast.Module(body=new.body[6:], type_ignores=[]), include_attributes=False)
+    # Explicit GI frozen-scope successor delta: every added and removed
+    # statement is declared, including the legacy-only compatibility branch.
+    _assert_exact_delta(old_text, ast.unparse(ast.Module(body=new.body[6:], type_ignores=[])), """@@ -32 +32 @@
+-urine_event = urine_output.step(state)
++urine_event = None if core_renal or explicit_airway_boundary else urine_output.step(state)
+@@ -35 +35,6 @@
+-airway_event = airway_pharmacology.step(state)
++if explicit_airway_boundary:
++    from laboratory_route import support
++    support.require_unaffected_airway(state)
++    airway_event = None
++else:
++    airway_event = airway_pharmacology.step(state)
+@@ -38 +43,2 @@
+-work_of_breathing.count_minute(f, bool(f.get('invasive') or f.get('niv') or f.get('bag_mask')))
++if not core_assisted and (not explicit_airway_boundary):
++    work_of_breathing.count_minute(f, bool(f.get('invasive') or f.get('niv') or f.get('bag_mask')))
+@@ -40 +46 @@
+-pain_event = analgesia.step(state, float(state.get('observable', {}).get('sbp') or 110))
++pain_event = None if explicit_airway_boundary else analgesia.step(state, float(state.get('observable', {}).get('sbp') or 110))""")
 
 
 def test_surface_successor_reads_pressure_and_refill_once_without_legacy_calculation():
@@ -260,5 +300,118 @@ def test_surface_successor_is_sealed_gi_projection_with_only_declared_domain_cha
     for before, after in changes.items():
         assert text.count(before) == 1, before
         text = text.replace(before, after)
-    assert ast.dump(ast.parse(text), include_attributes=False) == ast.dump(
-        ast.Module(body=new.body[5:], type_ignores=[]), include_attributes=False)
+    # Explicit GI frozen-scope successor delta: every added and removed
+    # statement is declared, including the legacy-only compatibility branch.
+    _assert_exact_delta(text, ast.unparse(ast.Module(body=new.body[5:], type_ignores=[])), """@@ -0,0 +1,2 @@
++if readings.get('overload_coordinates', {}).get('legacy_overload_authority') is not False and transfusion_overload(state) > 0:
++    raise CollectionRefused('GI_CORE_SURFACE_TRANSFUSION_OVERLOAD_UNRESOLVED')
+@@ -3 +5 @@
+-if f.get('pain_baseline') is None:
++if readings.get('respiratory_coordinates') is None and f.get('pain_baseline') is None:
+@@ -7,3 +8,0 @@
+-circulation = max(1.0, f['circulation'] - inotrope_support.burden_relief(f)) if f['circulation'] > 1 else f['circulation']
+-lung = f['lung']
+-effort = 1.0
+@@ -17 +15,0 @@
+-effort = 1 + (circulation - 1)
+@@ -20 +18 @@
+-if rr_cost > 0 or sedation_steps:
++if rr_cost > 0 or sedation_steps or airway_pharmacology.sedated_now(f) or airway_pharmacology.paralysed(f):
+@@ -23,5 +21,11 @@
+-perfusion = 'preserved' if crt < 2.6 else 'mildly impaired' if crt < 3.5 else 'impaired' if crt < 5.5 else 'severely impaired' if crt < 7 else 'critical'
+-baseline_crt = float(base.get('crt') or 2)
+-extremities = str(base.get('extremities', 'Warm'))
+-if abs(crt - baseline_crt) < 0.75:
+-    perfusion = str(base.get('peripheral_perfusion', perfusion))
++perfusion, extremities = perfusion_labels(state, crt)
++coordinates = readings.get('respiratory_coordinates')
++if coordinates is not None:
++    f.pop('respiratory_load', None)
++    f.pop('high_load_min', None)
++    state['hidden']['core_respiratory_coordinates'] = coordinates.copy()
++    wob = visible_effort(state, readings)
++elif delivered is not None:
++    wob = 'Not modeled during assisted ventilation'
++elif 'common_core_airway_withdrawal_at' in f:
++    wob = 'Visible effort after withdrawal not modeled'
+@@ -29,7 +33,2 @@
+-    extremities = 'Warm' if crt < 3 else 'Cool' if crt < 5.5 else 'Cold'
+-if f['invasive']:
+-    _, wob = airway_pharmacology.mental_and_effort(f)
+-elif family == 'opioid':
+-    spontaneous_rr = 14 - (14 - float(base.get('respiratory_rate', 6))) * max(0, f['opioid'] - f['naloxone'])
+-    wob = 'Reduced' if spontaneous_rr < 10 else 'Normal'
+-else:
++    circulation = max(1.0, f['circulation'] - inotrope_support.burden_relief(f)) if f['circulation'] > 1 else f['circulation']
++    effort = 1 + (circulation - 1)
+@@ -39,7 +38,41 @@
+-    if family == 'pulmonary_edema' and effort < 1 and (not work_of_breathing.exhausted(f, support)):
+-        index = work_of_breathing.load_index(baseline_wob)
+-        wob = work_of_breathing.LEVELS[int(_clamp(round(index * effort), 0, 4))]
+-o['temperature_c'] = antipyretics.temperature(f, float(base.get('temperature_c') or 37))
+-pain_score = max(0.0, analgesia.pain(state) - antipyretics.relief(f))
+-o['pain_score'] = round(pain_score, 1)
+-o['discomfort'] = analgesia.descriptor(pain_score)
++organ_models = readings.get('organ_models')
++if organ_models is not None:
++    from laboratory_route import organ
++    organ.surface(state, organ_models)
++if coordinates is not None:
++    from laboratory_route import organ
++    organ.unmodeled_surface(state, readings)
++elif organ_models is None or 'thermal' not in organ_models:
++    o['temperature_c'] = antipyretics.temperature(f, float(base.get('temperature_c') or 37))
++drugs = readings.get('airway_drug_effects')
++if drugs is not None:
++    from copy import deepcopy
++    f['common_core_airway_drug_reading'] = deepcopy(drugs)
++    state['hidden']['core_systemic_mental_status'] = readings['systemic_mental_status']
++active = drugs['active'] if drugs is not None else {}
++if coordinates is not None:
++    reported, description = explicit_pain(readings)
++    if reported is None:
++        o.pop('pain_score', None)
++    else:
++        o['pain_score'] = reported
++    o['discomfort'] = description
++elif drugs is not None and drugs.get('pharmacological_assessment_unknown'):
++    o.pop('pain_score', None)
++    o['discomfort'] = 'Pain not assessed under modeled pharmacology'
++elif active.get('hypnosis') or active.get('motor_block'):
++    o.pop('pain_score', None)
++    o['discomfort'] = 'Behavioral pain response unassessable'
++elif drugs is not None and drugs.get('pain_report') is not None:
++    o['pain_score'] = drugs['pain_report']
++    o['discomfort'] = analgesia.descriptor(o['pain_score'])
++elif active.get('analgesia'):
++    o.pop('pain_score', None)
++    o['discomfort'] = 'Analgesic effect observed; intensity unmodeled'
++elif drugs is not None and drugs.get('analgesia_history'):
++    o.pop('pain_score', None)
++    o['discomfort'] = 'Pain not observed after treatment'
++else:
++    pain_score = max(0.0, analgesia.pain(state) - antipyretics.relief(f))
++    o['pain_score'] = round(pain_score, 1)
++    o['discomfort'] = analgesia.descriptor(pain_score)
+@@ -49,5 +82,11 @@
+-o['respiratory_support'] = 'Invasive ventilation' if f['invasive'] else 'NIV' if f['niv'] else 'Bag-mask ventilation' if f['bag_mask'] else f['oxygen_device']
+-baseline_skin = _case(state).get('visual_profile', {}).get('baseline', {}).get('skin_color')
+-if baseline_skin in {'mild pallor', 'pallor'} and f['hemoglobin'] < 9:
+-    o['visual'] = {'skin_color': baseline_skin}
+-state['hidden'].update(tissue_perfusion=_clamp(1 - (crt - 2) / 8, 0.05, 1), effective_map=o['map'], pulmonary_congestion=_clamp(lung * 0.65, 0, 1) if family == 'pulmonary_edema' else 0, terminal_collapse=False)
++o['respiratory_support'] = support_label(state)
++visual = visual_projection(state)
++if visual is not None:
++    o['visual'] = visual
++elif readings.get('respiratory_coordinates') is not None:
++    o.pop('visual', None)
++state['hidden'].pop('tissue_perfusion', None)
++state['hidden'].update(effective_map=o['map'], terminal_collapse=False)
++state['hidden'].pop('pulmonary_congestion', None)
++coordinates = readings['overload_coordinates']
++state['hidden'].update(core_lung_water_coordinate=coordinates['lung_water'], core_gas_exchange_impairment=coordinates['gas_exchange_impairment'])""")
+
+
+def _assert_exact_delta(before, after, expected):
+    actual = "\n".join(list(difflib.unified_diff(before.splitlines(), after.splitlines(), n=0, lineterm=""))[2:])
+    assert actual == expected, actual

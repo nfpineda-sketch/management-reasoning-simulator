@@ -192,7 +192,8 @@ def _clock_mentions(root):
 #: they advance nothing). A new one, in any of the forms above, fails the pin below instead of passing unseen.
 KNOWN_CLOCK_MENTIONS = {("family_engine.py", "advance_clinical_time"), ("family_engine.py", "execute_family_bundle"), ("app.py", "_advance_with_timed_fluids"),
                         ("coupled_encounter.py", "tick"), ("generated_engine.py", "_minute"),
-                        ("cognitive_generator.py", "generate_cognitive_encounter"), ("generated_case.py", "generate_ai_encounter")}
+                        ("cognitive_generator.py", "generate_cognitive_encounter"), ("generated_case.py", "generate_ai_encounter"),
+                        ("successor.py", "advance_activity"), ("successor.py", "execute")}
 
 
 def test_f4_the_wider_inventory_detects_every_form_of_a_new_clock_writer(tmp_path):

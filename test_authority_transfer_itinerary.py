@@ -69,16 +69,21 @@ def test_b2_ninguna_celda_esta_lista_porque_el_linaje_es_CANDIDATE():
     rows = it.itinerary()
     blocked_by_lineage = [k for k, r in rows.items()
                           if any("active_core_certified" in reason for reason in r["blocked_by"])]
-    assert blocked_by_lineage == [], "la condición del linaje ya no bloquea ninguna celda"
+    from test_core_stage import declared_active_status
+    certified = declared_active_status() == "CERTIFIED"
+    assert len(blocked_by_lineage) == (0 if certified else 19)
     # Y la brecha sigue entera: las mismas 19 celdas, bloqueadas por el alcance de la concesión y no por el linaje.
     gap = [k for k, r in rows.items() if r["state"] == it.NEEDS_READING]
     assert len(gap) == it.counts()[it.NEEDS_READING] == 19
     causes = {reason.split(":")[0] for k in gap for reason in rows[k]["blocked_by"]}
-    assert causes <= {"family_and_case", "authority_domain"}, causes
-    assert "family_and_case" in causes and "authority_domain" in causes, causes
+    assert set(blocked_by_lineage) == (set() if certified else set(gap))
+    if certified:
+        assert causes == {"family_and_case", "authority_domain"}, causes
+    else:
+        assert causes == {"family_and_case", "authority_domain", "phase2_digest (motivo active_core_certified)"}, causes
     assert all(rows[k]["blocked_by"] for k in gap), "ninguna celda de la brecha queda sin causa nombrada"
     import test_candidate_failure_classification as classification
-    assert classification.the_gate_refusal()["active_core_status"] == "CERTIFIED"
+    assert classification.the_gate_refusal()["active_core_status"] == declared_active_status()
 
 
 def test_b3_el_siguiente_dominio_se_elige_midiendo_no_opinando():

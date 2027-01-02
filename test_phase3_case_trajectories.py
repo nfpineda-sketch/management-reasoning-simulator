@@ -58,7 +58,10 @@ SOURCE = (ROOT / "test_case_trajectories.py").read_text(encoding="utf-8")
 # una procedencia. `test_d2_control_el_unico_cambio_es_el_estado_del_linaje` lo comprueba de forma ejecutable, de
 # modo que volver a fijar la huella no es aceptar el número nuevo a ciegas. El documento se regeneró con su propio
 # escritor (`python3.11 test_case_trajectories.py`) y nunca a mano.
-PINNED_FINGERPRINT = "ab978cc4065d0dd863241237de2999e4d960067d69fcfebb56a4d86bfa6637e3"
+CERTIFIED_FINGERPRINT = "ab978cc4065d0dd863241237de2999e4d960067d69fcfebb56a4d86bfa6637e3"
+CANDIDATE_FINGERPRINT = "ac5390d58a3338aa64ce9fce5c8e66466b644dc15eb297d979ecb1cd95538d62"
+from test_core_stage import declared_active_status
+PINNED_FINGERPRINT = CERTIFIED_FINGERPRINT if declared_active_status() == "CERTIFIED" else CANDIDATE_FINGERPRINT
 
 
 def _body() -> str:
@@ -121,22 +124,24 @@ def test_d2_control_el_unico_cambio_es_el_estado_del_linaje():
     activo = rs.CORE_LINEAGE[-1].version_id
     anterior = ev.successor_status
 
-    def candidato(entry):
-        return rs.CANDIDATE if entry.version_id == activo else anterior(entry)
-
-    ev.successor_status = candidato
-    ev.core_lineage_cache_clear()
-    try:
-        con_candidato = tr.measured()
-    finally:
-        ev.successor_status = anterior
+    def measured_as(status):
+        def reading(entry):
+            return status if entry.version_id == activo else anterior(entry)
+        ev.successor_status = reading
         ev.core_lineage_cache_clear()
+        try:
+            return tr.measured()
+        finally:
+            ev.successor_status = anterior
+            ev.core_lineage_cache_clear()
 
-    # (1) la huella vuelve al valor que `TD-895` dejó escrito como anterior
-    assert tr.measurement_fingerprint(con_candidato) == \
-        "ac5390d58a3338aa64ce9fce5c8e66466b644dc15eb297d979ecb1cd95538d62"
-    # (2) y las únicas claves que difieren son las de la compuerta de autoridad
-    ahora = dict(_aplanar(MEASURED))
+    # The original two exact pins are still required; both are measured even
+    # after opening a successor, so no clinical value can slip into this delta.
+    con_candidato = measured_as(rs.CANDIDATE)
+    con_certificado = measured_as(rs.CERTIFIED)
+    assert tr.measurement_fingerprint(con_candidato) == CANDIDATE_FINGERPRINT
+    assert tr.measurement_fingerprint(con_certificado) == CERTIFIED_FINGERPRINT
+    ahora = dict(_aplanar(con_certificado))
     antes = dict(_aplanar(con_candidato))
     assert set(ahora) - set(antes) == set() and set(antes) - set(ahora) == {
         ".certified_gates.gi_bleed_57m.the_ones_that_fail[0]",

@@ -467,7 +467,24 @@ def test_nothing_anywhere_in_the_repository_writes_the_burden():
                # exige por separado (TD-447). Lo que esta prueba protege -que ningún escritor VIVO exista fuera del
                # dueño de la carga- queda protegido: la lista sigue cerrada y un escritor nuevo en cualquier otro
                # sitio, o en `clinical_core/interventions`, la pone en rojo igual.
-               "phase5_families/distributive.py"}
+               "phase5_families/distributive.py",
+               "runtime_shadow_families.py"}
+    # The GI declared drug witnesses contribute to the central integrator; no
+    # independent writer or direct mutation of tone is introduced.
+    import ast
+    tree = ast.parse((dt.ROOT / "runtime_shadow_families.py").read_text(encoding="utf-8"))
+    calls = {id(node) for node in ast.walk(tree) if isinstance(node, ast.Call)
+             and isinstance(node.func, ast.Name) and node.func.id == "VasodilationChange"}
+    owners = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ClassDef):
+            for method in node.body:
+                if isinstance(method, ast.FunctionDef) and method.name == "contribute":
+                    for call in ast.walk(method):
+                        if id(call) in calls:
+                            owners[id(call)] = node.name
+    assert set(owners) == calls and sorted(owners.values()) == [
+        "DeclaredKineticInfusion", "ExplicitAirwayDrug", "ExplicitAirwayInfusion"]
     found = set()
     for path in python_files(dt.ROOT):
         relative = path.relative_to(dt.ROOT).as_posix()

@@ -425,3 +425,65 @@ def test_el_vinculo_real_cuadra_en_los_tres_puntos_a_la_vez():
     assert NEWEST_NAME.replace(".", "/") + ".py" in NEWEST.OWN
     assert NEWEST.PREDECESSOR == shadow.CORE_LINEAGE[-2].version_id == activo.parent
     assert pathlib.Path(NEWEST.RECORD).name == pathlib.Path(activo.record).name
+
+
+def declared_active_status() -> str:
+    """Read the active record on disk, never a preview or the measured verdict."""
+    import json
+    record = json.loads((_repository_root() / ACTIVE.record).read_text(encoding="utf-8"))
+    assert record["amendment"] == ACTIVE.version_id
+    assert record["amended"]["core_digest"] == ACTIVE.digest
+    status = record["certification"]["status"]
+    assert status in (_shadow.CANDIDATE, _shadow.CERTIFIED), status
+    return status
+
+
+def replay_record_tests(record: str, commit: str, nodes: tuple[str, ...], *, preview: str | None = None) -> None:
+    """Reproduce historical assertions on the exact source that sealed their record.
+
+    Never change the live checkout or accept an old
+    pass without actually running the named tests. The record's bytes and the
+    source commit are independently pinned; a missing commit or any missing,
+    skipped, failed or errored assertion is a hard failure.
+    """
+    import json
+    import os
+    import subprocess
+    import sys
+    import tempfile
+    import xml.etree.ElementTree as ET
+    root = _repository_root()
+    historical_record = subprocess.check_output(
+        ["git", "show", f"{commit}:{record}"], cwd=root)
+    assert historical_record == (root / record).read_bytes(), record
+    with tempfile.TemporaryDirectory(prefix="mrs-history-") as temporary:
+        checkout = pathlib.Path(temporary) / "tree"
+        xml = pathlib.Path(temporary) / "results.xml"
+        subprocess.run(["git", "worktree", "add", "--quiet", "--detach", str(checkout), commit],
+                       cwd=root, check=True, capture_output=True)
+        try:
+            assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=checkout,
+                                           text=True).strip() == commit
+            env = {k: v for k, v in os.environ.items()
+                   if not k.startswith(("MRS_", "PYTEST_")) and k != "PYTHONPATH"}
+            if preview is not None:
+                # Only the exact historical candidate may be viewed, in that
+                # subprocess alone. No effect on the live status or gate.
+                entry = json.loads((checkout / "docs/revision" / f"{preview}.json").read_text())
+                assert entry["amendment"] == preview and entry["certification"]["status"] == "CANDIDATE"
+                env["MRS_CORE_CERTIFICATION_PREVIEW"] = preview
+            plugin = ["-p", "test_core_certification_preview"] if preview is not None else []
+            result = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                                     *plugin, "--junitxml", str(xml), *nodes], cwd=checkout, env=env,
+                                    capture_output=True, text=True, timeout=1200)
+            assert result.returncode == 0, result.stdout + result.stderr
+            cases = list(ET.parse(xml).iter("testcase"))
+            observed = {case.attrib["classname"].replace(".", "/") + ".py::" + case.attrib["name"]
+                        for case in cases}
+            assert observed == set(nodes), (observed, nodes)
+            assert len(cases) == len(nodes)
+            assert all(not any(case.find(tag) is not None for tag in ("skipped", "failure", "error"))
+                       for case in cases)
+        finally:
+            subprocess.run(["git", "worktree", "remove", "--force", str(checkout)],
+                           cwd=root, check=True, capture_output=True)

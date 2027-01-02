@@ -74,14 +74,18 @@ def test_c2_la_certificacion_pendiente_es_la_que_bloquea_la_brecha():
     import runtime_shadow as rs_
     assert data["active_lineage"] == rs_.CORE_LINEAGE[-1].version_id
     assert data["active_lineage"] in {version.version_id for version in rs_.CORE_LINEAGE}
-    assert data["active_status"] == "CERTIFIED"
-    # La condición del linaje no bloquea ya ninguna celda: medido, no narrado.
-    assert data["gap_cells_blocked_by_the_lineage"] == 0, data["pending"]
+    from test_core_stage import declared_active_status
+    status = declared_active_status()
+    assert data["active_status"] == status
+    certified = status == "CERTIFIED"
+    assert data["gap_cells_blocked_by_the_lineage"] == (0 if certified else 19), data["pending"]
     assert "phase2_digest" in data["pending"]
-    assert "ninguna" in data["pending"], data["pending"]
-    # Y lo que la promoción NO hizo: la sexta y la séptima siguen candidatas, y la brecha sigue bloqueada.
-    assert data["still_candidate"] == ("PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"), data["still_candidate"]
-    assert "ALCANCE de la concesión viva" in data["pending"], data["pending"]
+    predecessors = ("PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7")
+    assert data["still_candidate"] == (predecessors if certified else predecessors + (data["active_lineage"],))
+    if certified:
+        assert "ninguna" in data["pending"] and "ALCANCE de la concesión viva" in data["pending"]
+    else:
+        assert "bloquea las 19 celdas" in data["pending"]
 
 
 @pytest.mark.real_core_lineage
@@ -99,7 +103,12 @@ def test_c2b_el_control_de_la_inversion_la_frase_vuelve_a_nombrar_la_certificaci
     # Y sobre la brecha REAL dice lo contrario, que es lo que `test_c2` fija.
     import test_authority_transfer_itinerary_analysis as itinerary
     real = s._what_is_pending(itinerary.itinerary(), ev_, rs_)
-    assert real != falsified and "ninguna" in real, real
+    from test_core_stage import declared_active_status
+    assert real != falsified, real
+    assert ("ninguna" in real) == (declared_active_status() == "CERTIFIED"), real
+    # Positive control independent of current status: scope, not lineage.
+    scope_only = {"x:sbp": {"blocked_by": ["authority_domain: fuera de la concesión"]}}
+    assert "ninguna" in s._what_is_pending(scope_only, ev_, rs_)
 
 
 def test_d1_la_siguiente_transferencia_esta_medida_y_no_prometida():

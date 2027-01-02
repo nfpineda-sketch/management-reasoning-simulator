@@ -119,6 +119,9 @@ def test_b1_the_probeable_quantities_are_read_from_the_package():
     assert len(quantities["auxiliary"]) == M["probeable_auxiliary_coordinates"]
     assert len(quantities["all"]) == M["probeable_quantities"]
     assert "R" not in quantities["channels"] and "minute" not in quantities["channels"]
+    from clinical_core.state import CoreState
+    assert "assisted_support" in CoreState.__dataclass_fields__
+    assert "assisted_support" not in quantities["all"]
 
 
 def test_b2_v_and_hb_are_joined_to_the_blood_ledger_and_the_core_publishes_the_probe_channel():

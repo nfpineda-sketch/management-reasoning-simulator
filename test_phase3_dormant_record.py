@@ -169,8 +169,13 @@ def test_the_dormant_record_is_what_the_source_says_today():
     # which is the number the mandate protects and ``test_phase3_dormant_guards`` pins. What grew is only the
     # syntactic census. So the three counters go from +4/+7 to +8/+17 with one more text-only module, and every other
     # field is still compared byte for byte: a real new reader, or a lost one, still fails here.
-    for counter, more in (("modules_with_a_syntactic_use", 8), ("sites", 17), ("modules_text_only", 1)):
+    # Frozen GI authority successor adds three syntactic modules and four sites,
+    # plus two separately declared clock ports. Executable reader count and
+    # classifications remain independently pinned by the equality below.
+    for counter, more in (("modules_with_a_syntactic_use", 11), ("sites", 21), ("modules_text_only", 1)):
         adjusted["readers"]["inventory"][counter] += more
+    adjusted["clock"]["writers_of_sim_time"] = sorted(
+        [*adjusted["clock"]["writers_of_sim_time"], "successor.py::advance_activity", "successor.py::execute"])
     adjusted["record_digest"] = ra.digest_of({key: value for key, value in adjusted.items() if key != "record_digest"})
     assert promotion.same_but_for_the_promotion(adjusted, live_plain, path=("authority", "approved_authority_snapshots")), promotion.delta_problems(adjusted, live_plain, path=("authority", "approved_authority_snapshots"))
     assert stored["authority"] == {"granted": False, "common_core_runtime_authority": False, "approved_authority_snapshots": ["gi_pressure_committed"],

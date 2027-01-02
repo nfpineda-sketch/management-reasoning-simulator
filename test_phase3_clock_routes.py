@@ -123,7 +123,8 @@ def test_t1_the_writers_of_the_clock_are_exactly_the_known_ones_and_only_two_can
     The two family-engine writers are the only ones a GI encounter reaches. The legacy engine's page function, the coupled and the generated engine run
     for cases whose ``engine_family`` is not ``gi_bleed``, for which the authority site and the dry evaluation refuse the case (``case_eligible``)."""
     assert _writers_of_the_clock() == {("family_engine.py", "advance_clinical_time"), ("family_engine.py", "execute_family_bundle"),
-                                       ("app.py", "_advance_with_timed_fluids"), ("coupled_encounter.py", "tick"), ("generated_engine.py", "_minute")}
+                                       ("app.py", "_advance_with_timed_fluids"), ("coupled_encounter.py", "tick"), ("generated_engine.py", "_minute"),
+                                       ("successor.py", "advance_activity"), ("successor.py", "execute")}
     assert ra.AUTHORITY_FAMILY == "gi_bleed" and set(ra.AUTHORITY_CASES) == {CASE, OTHER_GI}
 
 

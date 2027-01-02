@@ -103,8 +103,13 @@ def test_e1_nada_de_esto_toca_el_nucleo_ni_la_autoridad():
     # miembro activo ya no se lee `CANDIDATE`. Lo que esta prueba protege --que esta capa no abra ninguna enmienda ni
     # ninguna autoridad-- no depende de CUÁL sea ese estado, sino de que esta capa no lo haya movido: por eso se
     # exige el estado que el registro declara Y que la sexta y la séptima, que nadie certificó, sigan candidatas.
-    assert evidence.successor_status(rs.CORE_LINEAGE[-1]) == "CERTIFIED"
+    from test_core_stage import declared_active_status
+    status = declared_active_status()
+    assert evidence.successor_status(rs.CORE_LINEAGE[-1]) == status
+    candidates = ["PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"]
+    if status == rs.CANDIDATE:
+        candidates.append(rs.CORE_LINEAGE[-1].version_id)
     assert [v.version_id for v in rs.CORE_LINEAGE
             if not evidence._is_the_historical_root(v)
-            and evidence.successor_status(v) == "CANDIDATE"] == ["PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"]
+            and evidence.successor_status(v) == "CANDIDATE"] == candidates
     assert any("no edita `clinical_core/`" in text for text in d.what_this_does_not_do())

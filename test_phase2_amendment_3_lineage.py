@@ -226,6 +226,7 @@ def archivos_de_linaje_por_miembro() -> set:
 MOTIVO_POR_FORMA = ("es el archivo de linaje de una enmienda: afirma su digesto, su estado de certificacion y su "
                     "posicion, o la reconstruye desde la mas nueva")
 NOMBRAN_LA_ETAPA_CON_MOTIVO = {
+    "test_gi_assisted_ventilation_candidate.py": "reconstruye explícitamente A8 desde la enmienda que añadió ventilación asistida, A9, no desde una etapa arbitraria",
     "test_phase2_amendment_5_unset_invariance.py": ("reconstruye el arbol de la etapa ANTERIOR desde el vivo y compara "
                                                     "las dos implementaciones: nombrar la etapa es exactamente lo que hace"),
     "test_phase3_grant_supersession.py": "liga cada concesion a la etapa concreta a la que esta atada",

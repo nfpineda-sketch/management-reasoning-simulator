@@ -144,7 +144,10 @@ def test_w1_a_new_writer_of_the_clock_is_detected_and_would_fail_the_inventory(m
 
 def test_w2_the_inventory_still_names_exactly_the_five_known_writers_and_only_two_reach_a_gi_case():
     assert routes._writers_of_the_clock() == {("family_engine.py", "advance_clinical_time"), ("family_engine.py", "execute_family_bundle"),
-                                              ("app.py", "_advance_with_timed_fluids"), ("coupled_encounter.py", "tick"), ("generated_engine.py", "_minute")}
+                                              ("app.py", "_advance_with_timed_fluids"), ("coupled_encounter.py", "tick"), ("generated_engine.py", "_minute"),
+                                              # GI successor: explicit minute and bundle ports, not a second clock.
+                                              ("successor.py", "advance_activity"), ("successor.py", "execute")}
+    assert tuple(ROOT.glob("**/successor.py")) == (ROOT / "laboratory_route" / "successor.py",)
     source = (ROOT / "app.py").read_text(encoding="utf-8")
     block = source[source.index("def execute_bundle("):]
     # the legacy page writer is reached only from the page's own non-family branch, which a GI case (engine_family gi_bleed) never takes

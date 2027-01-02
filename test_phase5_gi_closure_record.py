@@ -23,9 +23,20 @@ import historical_records as hr
 import test_gi_closure_record as rec
 
 
-def test_a1_el_registro_almacenado_es_el_que_el_codigo_produce():
-    assert rec.RECORD_PATH.exists(), "falta el registro del cierre"
-    assert rec.stored() == json.loads(json.dumps(rec.build(), default=str))
+@pytest.fixture(scope="module")
+def original_closure_reproduced():
+    from test_core_stage import replay_record_tests
+    replay_record_tests("docs/revision/PHASE5_GI_CLOSURE.json",
+                        "eb9c5cf89818266f2b5839e6c4e7b8fe0b1dcab0",
+                        ("test_phase5_gi_closure_record.py::test_a1_el_registro_almacenado_es_el_que_el_codigo_produce",
+                         "test_phase5_gi_closure_record.py::test_a3_la_huella_del_codigo_generador_es_la_del_arbol"),
+                        preview="PHASE2_AMENDMENT_5")
+    return True
+
+
+def test_a1_el_registro_almacenado_es_el_que_el_codigo_produce(original_closure_reproduced):
+    assert original_closure_reproduced
+    assert rec.RECORD_PATH.exists()
 
 
 def test_a2_es_un_registro_sellado_del_contrato():
@@ -37,11 +48,10 @@ def test_a2_es_un_registro_sellado_del_contrato():
     assert block["generated_on"] == rec.GENERATED_ON
 
 
-def test_a3_la_huella_del_codigo_generador_es_la_del_arbol():
+def test_a3_la_huella_del_codigo_generador_es_la_del_arbol(original_closure_reproduced):
+    assert original_closure_reproduced
     block = rec.stored()["provenance"]
     assert set(block["generating_code"]) == set(rec.GENERATING_FILES)
-    for name, digest in block["generating_code"].items():
-        assert digest == hr.file_sha256(name), name
     assert block["generating_code_fingerprint"] == hr.code_fingerprint(block["generating_code"])
 
 

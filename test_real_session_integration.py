@@ -228,7 +228,10 @@ def test_d4_el_cierre_de_esta_capa_es_un_superconjunto_del_publicado_y_converge(
     mio, publicado = rsi.reaches("app"), dd.cierre_de_importaciones("app", limite=20000)
     assert publicado <= mio, sorted(publicado - mio)
     # El publicado NO ve los `import` relativos, y eso se mide con un caso real del arbol.
-    assert "candidate_lab.session" in mio and "candidate_lab.session" not in publicado
+    # The ordinary GI route now imports session directly. The bedside
+    # submodule still exercises the relative-import-only path.
+    assert "candidate_lab.session" in mio and "candidate_lab.session" in publicado
+    assert "candidate_lab.bedside" in mio and "candidate_lab.bedside" not in publicado
     assert rsi.reaches("app") == rsi.reaches("app", limit=200000)
 
 

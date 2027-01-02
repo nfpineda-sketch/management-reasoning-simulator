@@ -91,7 +91,10 @@ class NotPartOfThisGate(Exception):
 
 #: Los canales de ``CoreState`` que son un número. ``R`` (el ritmo) es un estado compuesto y ``minute`` no es
 #: fisiología: ninguno de los dos es una cantidad que se pueda mover en una unidad.
-NON_NUMERIC_STATE_FIELDS = ("minute", "R", "terminal_since", "internal", "aux", "blood")
+# Assisted support is a compound setting receipt, not a scalar channel.
+# Its independent rate/gradient and withdrawal controls are exercised by
+# test_gi_assisted_ventilation_candidate.py.
+NON_NUMERIC_STATE_FIELDS = ("minute", "R", "terminal_since", "internal", "aux", "blood", "assisted_support")
 
 #: Los dos canales que el núcleo **no** deja mover solos: su identidad de sangre (P2I-2T) los liga al libro de la
 #: sangre, y un estado que no la cumple no existe. El propio núcleo publica el canal de sonda para moverlos

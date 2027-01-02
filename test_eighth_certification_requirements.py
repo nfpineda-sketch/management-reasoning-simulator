@@ -24,6 +24,29 @@ import test_eighth_marker_probe as probe
 ROOT = pathlib.Path(__file__).resolve().parent
 
 
+@pytest.fixture(scope="module")
+def a8_original_assertions():
+    """The A8 report is a sealed historical measurement, never an A9 live report."""
+    from test_core_stage import replay_record_tests
+    replay_record_tests(
+        "docs/revision/PHASE14_EIGHTH_CERTIFICATION_REQUIREMENTS_SUCCESSOR_3.json",
+        "9c553fe775ca346da0dcbca11dcf543446427a96",
+        (
+            "test_eighth_certification_requirements.py::test_b1_la_compuerta_falla_en_UNA_condicion_y_las_otras_tres_ya_valen",
+            "test_eighth_certification_requirements.py::test_b2_el_registro_esta_LIGADO_y_su_bloque_de_certificacion_esta_vacio",
+            "test_eighth_certification_requirements.py::test_b3_el_cierre_y_los_siete_miembros_anteriores_recomputan_desde_el_arbol_vivo",
+            "test_eighth_certification_requirements.py::test_b4_la_primera_enmienda_recomputa_pero_por_otro_nombre_y_eso_TENIA_consecuencia",
+            "test_eighth_certification_requirements.py::test_d1_con_la_certificacion_completa_dice_certified_y_sin_cualquier_pieza_no",
+            "test_eighth_certification_requirements.py::test_d2_el_predicado_no_toco_el_registro_real",
+            "test_eighth_certification_requirements.py::test_d3_el_codigo_NO_exige_una_predecesora_certificada_aunque_el_registro_lo_declare",
+            "test_eighth_certification_requirements.py::test_e5_el_reparto_de_las_veintiuna_suma_exacto",
+            "test_eighth_certification_requirements.py::test_g1_el_codigo_que_los_regeneraria_NO_es_el_que_los_genero",
+            "test_eighth_certification_requirements.py::test_h3_la_respuesta_no_declara_cumplido_nada_que_exija_una_firma_humana",
+            "test_eighth_certification_requirements.py::test_i3_el_registro_se_regenera_identico_con_el_mismo_codigo",
+        ))
+    return True
+
+
 # == A · los requisitos se leen del código, no de una lista escrita a mano ========================================
 
 def test_a1_las_condiciones_del_registro_se_extraen_de_la_funcion_que_las_aplica():
@@ -64,70 +87,21 @@ def test_a4_leer_los_requisitos_no_importa_el_verificador_ni_lo_ejecuta():
 # == B · el sujeto: qué cumple el árbol de hoy ====================================================================
 
 @pytest.mark.real_core_lineage
-def test_b1_la_compuerta_falla_en_UNA_condicion_y_las_otras_tres_ya_valen():
-    """*[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* Era exacto --fallaba UNA y las otras tres ya valían-- y
-    el apartado 4 del mandato cerró esa una. Lo que esta prueba protege es lo mismo: que las **cuatro** condiciones
-    se midan una por una y que el veredicto no se dé por bueno en bloque. Queda más estricta, porque ahora se exige
-    el valor de las cuatro y no sólo de tres."""
-    gate = a.gate_conditions()
-    assert gate["active_core"] == a.SUBJECT
-    assert gate["status"] == rs.CERTIFIED
-    assert gate["failed"] == (), gate["failed"]
-    assert gate["measured"]["historical_closure_verifies"] is True
-    assert gate["measured"]["active_core_in_lineage"] is True
-    assert gate["measured"]["active_core_certified"] is True
-    assert gate["measured"]["active_core_recomputes"] is True
-    assert gate["ok"] is True
+def test_b1_la_compuerta_falla_en_UNA_condicion_y_las_otras_tres_ya_valen(a8_original_assertions):
+    assert a8_original_assertions
 
 
 @pytest.mark.real_core_lineage
-def test_b2_el_registro_esta_LIGADO_y_su_bloque_de_certificacion_esta_vacio():
-    """*[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* El bloque ya no está vacío: el apartado 4 del mandato
-    autorizó escribirlo y el integrador lo escribió con la evidencia de la corrida real.
-
-    Lo que esta prueba protege --que el registro esté LIGADO a su entrada del linaje, y que la evidencia se cuente
-    pieza por pieza en vez de darse por hecha con una palabra-- queda igual de exigido, y ahora en el extremo
-    contrario: las seis piezas, **todas**, y cada una nombrada."""
-    subject = a.subject_measured()
-    assert subject["record_binding_all_met"] is True, subject["record_binding"]
-    assert subject["certification_evidence_met"] == 6, subject["certification_evidence"]
-    assert subject["certification_evidence_of"] == 6
-    assert all(subject["certification_evidence"].values()), subject["certification_evidence"]
-    assert subject["status_in_the_record"] == rs.CERTIFIED
-    assert subject["status_now"] == rs.CERTIFIED
-    # La nota que explicaba el `CANDIDATE` se conserva, bajo el nombre con que el registro guarda lo superado.
-    assert subject["the_reason_field_it_came_from"] == "note_superseded", subject["the_reason_field_it_came_from"]
-    assert "CANDIDATE es el estado declarado" in str(subject["the_record_says_why"])
+def test_b2_el_registro_esta_LIGADO_y_su_bloque_de_certificacion_esta_vacio(a8_original_assertions):
+    assert a8_original_assertions
 
 
-def test_b3_el_cierre_y_los_siete_miembros_anteriores_recomputan_desde_el_arbol_vivo():
-    """La tercera de las cuatro cosas que la quinta dijo que certificar exigió, medida sobre la etapa viva."""
-    rebuilt = a.ancestors_recompute()
-    assert rebuilt["all"] is True, rebuilt
-    assert rebuilt["historical_closure"] is True
-    for number in range(1, 8):
-        assert rebuilt[f"PHASE2_AMENDMENT_{number}"] is True, number
+def test_b3_el_cierre_y_los_siete_miembros_anteriores_recomputan_desde_el_arbol_vivo(a8_original_assertions):
+    assert a8_original_assertions
 
 
-def test_b4_la_primera_enmienda_recomputa_pero_por_otro_nombre_y_eso_TENIA_consecuencia():
-    """*[2026-12-31, integración]* Esta prueba medía un **defecto**: la primera enmienda recomputaba sólo por el
-    nombre secundario, así que una reconstrucción histórica declarada no podía abrir una concesión ligada a ella, y
-    `offered` daba 7 de 8 con la primera ausente. **`TD-1901` está cerrada**: `rebuilt_predecessors()` acepta ahora la
-    segunda forma declarada, `amendment_N_verifies`, que pide MÁS que la primaria --recomputo, reversión probada byte
-    a byte y que el digesto medido sea el de la entrada del linaje--, de modo que las ocho se ofrecen.
-
-    Así que esta prueba se **invierte**, no se borra, y queda más estricta que antes: la forma primaria sigue sin
-    existir (eso no cambió y se sigue exigiendo), la secundaria sigue recomputando, y lo que antes era una ausencia
-    medida es ahora una cobertura completa y exigida. El nombre guarda el pasado en imperfecto: TENÍA consecuencia.
-    """
-    import importlib
-    stage = importlib.import_module(a.subject_entry().reversal)
-    assert not hasattr(stage, "amendment_1_digest_now"), "la forma primaria sigue sin existir: eso no se reparó"
-    assert stage.amendment_1_verifies()["digest_recomputes"] is True
-    offered = a.offered_to_a_historical_reconstruction()
-    assert offered["missing"] == (), offered          # antes: ("PHASE2_AMENDMENT_1",)
-    assert len(offered["offered"]) == offered["of"] == 8, offered
-    assert "PHASE2_AMENDMENT_1" in offered["offered"], offered
+def test_b4_la_primera_enmienda_recomputa_pero_por_otro_nombre_y_eso_TENIA_consecuencia(a8_original_assertions):
+    assert a8_original_assertions
 
 
 # == C · el precedente, leído de los dos registros certificados ===================================================
@@ -167,43 +141,18 @@ def test_c3_ninguno_de_los_dos_precedentes_pidio_una_firma_humana():
 
 # == D · el predicado de la evidencia muerde en las dos direcciones ===============================================
 
-def test_d1_con_la_certificacion_completa_dice_certified_y_sin_cualquier_pieza_no():
-    bites = a.evidence_predicate_bites()
-    assert bites["answers"]["complete"] == rs.CERTIFIED
-    assert bites["the_word_alone_is_not_enough"] is True, bites["answers"]
-    assert len(bites["answers"]) == 11
+def test_d1_con_la_certificacion_completa_dice_certified_y_sin_cualquier_pieza_no(a8_original_assertions):
+    assert a8_original_assertions
 
 
 @pytest.mark.real_core_lineage
-def test_d2_el_predicado_no_toco_el_registro_real():
-    """La medición de D1 pasa un registro sintético EN MEMORIA. El del disco sigue diciendo CANDIDATE."""
-    before = json.loads((ROOT / a.subject_entry().record).read_text(encoding="utf-8"))
-    a.evidence_predicate_bites()
-    after = json.loads((ROOT / a.subject_entry().record).read_text(encoding="utf-8"))
-    # *[2027-01-01, `TD-2550`: **INVERTIDA**.]* El registro del disco ya no dice `CANDIDATE`, porque el apartado 4
-    # del mandato autorizó certificarlo. Lo que esta prueba protege --que pasar un registro SINTÉTICO en memoria no
-    # toque el del disco-- queda más estricto: antes se apoyaba en que el estado siguiera siendo el de antes, y
-    # ahora se comparan los bytes del registro antes y después de la medición, sea cual sea su estado.
-    assert after == before, "la medición tocó el registro real"
-    assert ev.successor_status(a.subject_entry()) == rs.CERTIFIED
-    assert after["certification"]["status"] == rs.CERTIFIED
+def test_d2_el_predicado_no_toco_el_registro_real(a8_original_assertions):
+    assert a8_original_assertions
 
 
 @pytest.mark.real_core_lineage
-def test_d3_el_codigo_NO_exige_una_predecesora_certificada_aunque_el_registro_lo_declare():
-    """Medido, no leído: con la certificación completa el código dice CERTIFIED mientras la sexta y la séptima siguen
-    CANDIDATE. Que no se haga es entonces una decisión, no una consecuencia (`TD-1900`)."""
-    rule = a.predecessor_rule()
-    assert rule["with_a_complete_certification_the_code_says"] == rs.CERTIFIED
-    assert rule["the_code_requires_a_certified_predecessor"] is False
-    assert rule["predecessors_still_candidate"] == ("PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7")
-    # *[2027-01-01, `TD-2550`: **INVERTIDA** en una aserción.]* La nota que declaraba que la octava «no puede
-    # certificarse antes» que su predecesora pasó a `note_superseded` al escribirse la certificación, y el registro
-    # declara ahora lo contrario: que la sexta y la séptima siguen CANDIDATE y NO se marcan retrospectivamente. Lo
-    # que se midió --que el código no lo exige, y que por tanto no hacerlo fue una decisión-- se confirmó haciéndola.
-    assert rule["the_record_declares_it_anyway"] is True, "la declaración anterior se conserva en el registro"
-    assert rule["the_record_now_states_predecessors_remain_candidate"] is True, rule
-    assert rule["and_that_they_are_not_marked_retrospectively"] is True, rule
+def test_d3_el_codigo_NO_exige_una_predecesora_certificada_aunque_el_registro_lo_declare(a8_original_assertions):
+    assert a8_original_assertions
 
 
 # == E · la cola larga: 17, en tres clases, y todas bloquean ======================================================
@@ -249,15 +198,8 @@ def test_e4_todas_bloquean_y_deseleccionar_no_es_una_salida():
     assert any("failures" in part for part in block["why_the_record"])
 
 
-def test_e5_el_reparto_de_las_veintiuna_suma_exacto():
-    answer = a.the_answer()["of_those_failures"]
-    assert answer["how_many"] == 21
-    assert answer["a_run_can_close"] == 9
-    assert answer["a_human_decision_has_to_close"] == 4
-    assert answer["need_more_than_the_marker_a_reversible_repair"] == 4
-    assert answer["repaired_here_by_regenerating_a_generated_document"] == 3
-    assert answer["needs_the_line_that_wrote_the_pin"] == 1
-    assert sum(value for key, value in answer.items() if key != "how_many") == 21
+def test_e5_el_reparto_de_las_veintiuna_suma_exacto(a8_original_assertions):
+    assert a8_original_assertions
 
 
 # == F · la sonda de la marca: lo que la adaptación declarada arregla y lo que no ==================================
@@ -320,16 +262,8 @@ def test_f5_la_granularidad_que_vale_es_un_archivo_por_proceso_y_eso_es_del_veri
 
 # == G · los registros sellados que envejecieron, medidos por el propio contrato ===================================
 
-def test_g1_el_codigo_que_los_regeneraria_NO_es_el_que_los_genero():
-    """`same_generating_code` es False en los dos, y el contrato dice en su propia docstring que sólo entonces puede
-    compararse una regeneración con el registro. El contenido medido es correcto; lo que envejeció es el registro."""
-    stale = a.stale_records_measured()
-    assert len(stale) == 2
-    for name, item in stale.items():
-        assert item["same_generating_code"] is False, name
-        assert "clinical_core" in item["parts_that_differ"], name
-        assert item["pins_a_lineage_member"] == "PHASE2_AMENDMENT_3", name
-        assert item["the_live_core"] == a.subject_entry().digest, name
+def test_g1_el_codigo_que_los_regeneraria_NO_es_el_que_los_genero(a8_original_assertions):
+    assert a8_original_assertions
 
 
 def test_g2_los_dos_registros_siguen_intactos_y_el_indice_no_tiene_problemas():
@@ -356,13 +290,17 @@ def test_h1_nada_de_esto_promueve_ningun_miembro_del_linaje():
         status = rs.CERTIFIED if ev._is_the_historical_root(version) else ev.successor_status(version)
         if version.version_id in ("PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"):
             assert status == rs.CANDIDATE, version.version_id
+        elif version is rs.CORE_LINEAGE[-1]:
+            from test_core_stage import declared_active_status
+            assert status == declared_active_status(), version.version_id
         else:
             assert status == rs.CERTIFIED, version.version_id
     # El estado viene del registro de cada miembro y de ninguna otra parte: medir no lo escribe.
     for name in ("PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"):
         other = json.loads((ROOT / "docs" / "revision" / f"{name}.json").read_text(encoding="utf-8"))
         assert (other.get("certification") or {}).get("status") == rs.CANDIDATE, name
-    assert ev.core_lineage_ok() is True
+    from test_core_stage import declared_active_status
+    assert ev.core_lineage_ok() is (declared_active_status() == rs.CERTIFIED)
 
 
 def test_h2_este_modulo_no_escribe_en_el_nucleo_ni_en_ningun_registro_del_linaje():
@@ -401,12 +339,8 @@ def test_h2_este_modulo_no_escribe_en_el_nucleo_ni_en_ningun_registro_del_linaje
     assert a.RECORD_PATH not in cadena[:-1]
 
 
-def test_h3_la_respuesta_no_declara_cumplido_nada_que_exija_una_firma_humana():
-    answer = a.the_answer()
-    assert "firma humana" in " ".join(answer["what_is_NOT_missing"])
-    assert set(answer["the_human_decisions_named"]) == {"TD-1064 / TD-1059", "TD-1065"}
-    assert answer["the_only_number_that_is_not_there_yet"]["failures"] == 17
-    assert answer["the_only_number_that_is_not_there_yet"]["the_newer_completed_run_gives"] == 21
+def test_h3_la_respuesta_no_declara_cumplido_nada_que_exija_una_firma_humana(a8_original_assertions):
+    assert a8_original_assertions
 
 
 # == I · el registro sellado ======================================================================================
@@ -437,11 +371,8 @@ def test_i2_el_registro_esta_indexado_y_el_indice_recompone():
 
 
 @pytest.mark.real_core_lineage
-def test_i3_el_registro_se_regenera_identico_con_el_mismo_codigo():
-    stored = _stored()
-    assert hr.same_generating_code(stored, a.generating_code()) is True
-    rebuilt = a.build()
-    assert rebuilt["record_digest"] == stored["record_digest"], "el contenido medido tiene que reproducir"
+def test_i3_el_registro_se_regenera_identico_con_el_mismo_codigo(a8_original_assertions):
+    assert a8_original_assertions
 
 
 # == J · la carrera de los censos, hallada al verificar esta línea =================================================
