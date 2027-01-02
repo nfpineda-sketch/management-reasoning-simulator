@@ -2,6 +2,7 @@
 from dataclasses import replace
 
 import pytest
+from test_gi_ordinary_development import gi_ordinary_preview_fixture
 
 from clinical_core.derived import respiration
 from clinical_core.integration import run, scenario_from_dict, scenario_to_dict

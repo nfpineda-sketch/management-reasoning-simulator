@@ -10,6 +10,22 @@ from test_doses_by_solution_and_by_weight import start, submit, widget
 import pilot_acceptance
 
 
+
+@pytest.fixture(autouse=True)
+def gi_ordinary_preview_fixture(request, monkeypatch):
+    """Local to GI test modules; the application must still reject preview."""
+    import runtime_shadow_evidence as evidence
+    if request.node.get_closest_marker("real_core_lineage") is not None:
+        return
+    # Merely setting the environment flag is not a substitute for the
+    # explicit certification plugin. Its patched reader has a real reader.
+    if getattr(evidence.successor_status, "real", None) is None:
+        return
+    verdict = evidence.core_lineage_verdict()
+    if verdict["ok"] and verdict["active_core"] == "PHASE2_AMENDMENT_9":
+        monkeypatch.setattr(pilot_acceptance, "gi_development_lineage", evidence.core_lineage_verdict)
+
+
 def setup(monkeypatch):
     import candidate_lab
     for flag in (*candidate_lab.AUTHORITY_FLAGS, *candidate_lab.PILOT_FLAGS,

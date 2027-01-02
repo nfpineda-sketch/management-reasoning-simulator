@@ -95,3 +95,25 @@ requieren evidencia aún no obtenida. R1, R4 y R5 disponen de evidencia
 experimental, no de aprobación clínica. No se espera a CI para desarrollar
 el alcance fijado ni se añade un criterio al hito porque una prueba revele
 un refinamiento opcional.
+
+### Reproducibilidad de la medición
+
+Se utiliza el plugin explícito de certificación y una fixture circunscrita a
+los módulos GI (no se instala en el runtime). No se sustituye la lectura
+real en las pruebas marcadas `real_core_lineage`.
+
+```sh
+MRS_CORE_CERTIFICATION_PREVIEW=PHASE2_AMENDMENT_9 python -m pytest \
+  -p test_core_certification_preview \
+  test_gi_frozen_scope.py test_gi_ordinary_development.py \
+  test_gi_assisted_ventilation_candidate.py test_gi_development_arterial_panel.py
+```
+
+Medición inicial: 59 pruebas aprobadas con el plugin y una fixture local de
+pruebas; un error de configuración de esa fixture en el control negativo de
+linaje real. El control se repitió **sin** vista previa y pasó (1/1).
+Los cuatro controles independientes de corrupción y las muestras del minuto
+exacto pasaron para ambos pacientes (2/2). Las 56 regresiones activas pasan;
+el generador del coste de integración conserva el documento byte por byte.
+Los resultados no se contabilizan como 60/60 de una sola corrida ni sustituyen
+la certificación integral.
