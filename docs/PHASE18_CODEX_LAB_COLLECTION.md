@@ -515,3 +515,34 @@ de desarrollo; circulación, recuperación mental, superficie, arresto y
 otros lectores todavía conservan dependencias del heredado. Ningún
 parámetro nuevo, registro certificado, bandera de autoridad global,
 encuentro ordinario ni demostración estable se modifica.
+
+### Decimotercer avance: lector causal de perfusión para recuperación
+
+El reloj de recuperación del heredado ya no lee sus tres signos calculados
+del monitor: en la ruta docente estricta recibe la presión sistólica, la
+SpO₂ y el tiempo de relleno capilar de la frontera inicial del minuto del
+núcleo. Se reutiliza la función de elegibilidad publicada, con sus
+desigualdades y demora intactas; no se añade una constante ni se equipara
+al mecanismo común de consciencia. Sin pulso no se acumula recuperación;
+con pulso y un dato necesario ausente se rechaza la transacción, en vez de
+inventar un valor normal. Esta transferencia es de insumos causales a un
+lector todavía heredado, no una promoción de la autoridad neuronal.
+
+Cada recibo de Hb conserva además las tres lecturas, el pulso y el veredicto
+de elegibilidad. El contador y el estado de recuperación inicial y final se
+concilian al avanzar el minuto; los insumos se verifican otra vez contra el
+curso asentado. La prueba negativa altera el contador y demuestra que el
+encuentro no avanza. Otra prueba mantiene fijo el monitor heredado y cambia
+sólo la elegibilidad suministrada: el reloj toma los dos caminos respectivos.
+Las fronteras de recuperación dependen de cifras sin redondear: el cambio
+de criterio temporal respecto del monitor redondeado se deja explícito y
+es exclusivo de desarrollo. No es validación clínica o educativa.
+
+Testigos de 105 minutos por la ruta de órdenes real (volumen, consulta,
+espera, laboratorio y otra espera): 105/105 recibos por paciente; Hb final
+8,25152 y 8,13242 g/dL; el primero difiere la hemostasia y el segundo la
+ejecuta en el minuto 75. En ambos hay **cero** minutos que satisfagan la
+conjunción de recuperación y el contador final sigue en cero. Esto demuestra
+el cableado y su procedencia, no demuestra recuperación positiva en estos
+dos cursos. El control positivo independiente modifica sólo la entrada
+del predicado para comprobar que el lector no es vacuo.

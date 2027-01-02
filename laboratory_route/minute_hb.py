@@ -11,14 +11,14 @@ from family_engine import (
     CONTINUOUS_NEBULIZER, EDEMA, EPINEPHRINE, GI_BLEED, KETAMINE, MAGNESIUM,
     MENTAL_RECOVERY, SEDATION_BP_TAU_MIN, TRANSFUSION, TRANSFUSION_OVERLOAD_TEXT,
     _advance_deliveries, _clamp, _gi_bleeding_fraction, _haemorrhage_active,
-    _perfusion_is_recovered, airway_pharmacology, transfusion_overload,
+    airway_pharmacology, transfusion_overload,
     urine_output, work_of_breathing,
 )
 from laboratory_route import source_control
 from laboratory_route.collection import CollectionRefused
 
 
-def advance(state, *, start_hb, end_hb):
+def advance(state, *, start_hb, end_hb, start_recovered):
     """Advance GI logistics and still-legacy domains, without legacy Hb arithmetic.
 
     The two Hb readings are supplied by the common core at actual minute
@@ -30,6 +30,8 @@ def advance(state, *, start_hb, end_hb):
     if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v <= 0
            for v in (start_hb, end_hb)):
         raise CollectionRefused("GI_HB_MINUTE_VALUE_UNAVAILABLE")
+    if type(start_recovered) is not bool:
+        raise CollectionRefused("GI_CORE_RECOVERY_READING_UNAVAILABLE")
     if source_control.due(state):
         raise CollectionRefused("GI_HB_MINUTE_SOURCE_NOT_SETTLED")
     f, family = state["family_state"], state["engine_family"]
@@ -49,7 +51,7 @@ def advance(state, *, start_hb, end_hb):
     # the half hour is complete the patient is awake, and only a real
     # deterioration puts them back down, through the rules that already do that.
     f["perfusion_recovered_min"] = max(0, f.get("perfusion_recovered_min", 0)
-                                       + (1 if _perfusion_is_recovered(state) else -1))
+                                       + (1 if start_recovered else -1))
     if f["perfusion_recovered_min"] >= MENTAL_RECOVERY["delay_min"]:
         f["mental_recovered"] = True
     if f.get("deliveries"):

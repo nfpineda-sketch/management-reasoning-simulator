@@ -125,6 +125,7 @@ def test_hb_successor_keeps_gi_projection_except_explicit_core_readings():
     assert family_branches == 2
     old_text = ast.unparse(ast.Module(body=projected, type_ignores=[]))
     changes = {
+        "_perfusion_is_recovered(state)": "start_recovered",
         "f['hemoglobin'] -= fluid * g['hemodilution_g_dl_per_ml']": None,
         "f['hemoglobin'] += blood * 0.85": None,
         "f['hemoglobin'] - blood * 0.85": "start_hb",
@@ -136,6 +137,6 @@ def test_hb_successor_keeps_gi_projection_except_explicit_core_readings():
     for before, after in changes.items():
         assert old_text.count(before) == 1, before
         old_text = old_text.replace(before + "\n", "") if after is None else old_text.replace(before, after)
-    assert len(new.body[:4]) == 4 and all(isinstance(n, ast.If) for n in new.body[1:4])
+    assert all(isinstance(n, ast.If) for n in new.body[1:5])
     assert ast.dump(ast.parse(old_text), include_attributes=False) == ast.dump(
-        ast.Module(body=new.body[4:], type_ignores=[]), include_attributes=False)
+        ast.Module(body=new.body[5:], type_ignores=[]), include_attributes=False)

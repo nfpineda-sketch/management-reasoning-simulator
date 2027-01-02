@@ -316,8 +316,14 @@ def test_core_hb_owns_each_actual_minute_with_delayed_order_and_activity(case, m
     assert all(r["source"] == "COMMON_CORE_DEVELOPMENT" and not r["legacy_hb_calculated"] for r in readings)
     final_input = enc.shadow.runner.replay_input().to_dict()["scenario"]
     course, _, _ = enc.shadow.replay_primitive()(final_input)
+    from laboratory_route.minute_port import recovery_reading
+    derived = course.derived()
     for receipt, state in zip(readings, course.states[1:]):
         assert (receipt["end_digest"], receipt["end_hb"]) == (state.digest(), state.hb)
+        expected = recovery_reading(derived[receipt["start_minute"]].to_dict())
+        proof = receipt["recovery_input"]
+        assert {k: proof[k] for k in expected} == expected
+        assert proof["end_count"] == max(0, proof["start_count"] + (1 if expected["recovered"] else -1))
     assert enc.state["family_state"]["hemoglobin"] == course.states[-1].hb
     assert len(set(r["end_hb"] for r in readings)) > 1
     assert len(enc.entries) == 1 and len(enc.activities) == 1
@@ -345,5 +351,48 @@ def test_hb_successor_does_not_consume_prior_legacy_hb():
     a, b = deepcopy(enc.state), deepcopy(enc.state)
     b["family_state"]["hemoglobin"] = 16.0
     for state in (a, b):
-        minute_hb.advance(state, start_hb=6.7, end_hb=6.65)
+        minute_hb.advance(state, start_hb=6.7, end_hb=6.65, start_recovered=False)
     assert a == b and a["family_state"]["hemoglobin"] == 6.65
+
+
+def test_gi_recovery_clock_uses_core_predicate_not_legacy_observation():
+    from laboratory_route import minute_hb
+    enc = DevelopmentEncounter(CASES[0])
+    enc.order("Reassess in 1 minute.")
+    a, b = deepcopy(enc.state), deepcopy(enc.state)
+    for state in (a, b):
+        state["observable"].update(sbp=130, spo2=99, crt=2)
+        state["family_state"]["perfusion_recovered_min"] = 0
+    minute_hb.advance(a, start_hb=6.7, end_hb=6.65, start_recovered=False)
+    minute_hb.advance(b, start_hb=6.7, end_hb=6.65, start_recovered=True)
+    assert a["family_state"]["perfusion_recovered_min"] == 0
+    assert b["family_state"]["perfusion_recovered_min"] == 1
+
+
+def test_recovery_reading_reuses_thresholds_and_refuses_incomplete_pulsatile_input():
+    from laboratory_route.minute_port import recovery_reading
+    g = fe.MENTAL_RECOVERY
+    d = {"pulse_present": True, "sbp": g["sbp"], "spo2": g["spo2"], "crt_s": g["crt_s"]}
+    # Preserve the exact strictness of the existing inequalities.
+    assert not recovery_reading(d)["recovered"]
+    d["crt_s"] -= 0.01
+    assert recovery_reading(d)["recovered"]
+    assert not recovery_reading(dict(d, pulse_present=False))["recovered"]
+    for key in ("sbp", "spo2", "crt_s"):
+        with pytest.raises(CollectionRefused, match="GI_CORE_RECOVERY_INPUT_UNAVAILABLE"):
+            recovery_reading(dict(d, **{key: None}))
+
+
+def test_corrupted_recovery_clock_refuses_whole_encounter(monkeypatch):
+    from laboratory_route import minute_hb
+    enc = DevelopmentEncounter(CASES[1], require_certified=True, core_source_control=True,
+                               core_hb_minute=True, bound_tone=True)
+    before = deepcopy(enc.state)
+    original = minute_hb.advance
+    def corrupt(*args, **kwargs):
+        original(*args, **kwargs)
+        args[0]["family_state"]["perfusion_recovered_min"] += 1
+    monkeypatch.setattr(minute_hb, "advance", corrupt)
+    with pytest.raises(CollectionRefused, match="GI_CORE_RECOVERY_CLOCK_CHANGED"):
+        enc.order("Reassess in 3 minutes.")
+    assert enc.state == before and not enc.entries
