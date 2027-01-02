@@ -177,8 +177,14 @@ HARNESS = "runtime_shadow_evidence"
 #: precisamente para no abrir un camino del tiempo de ejecución hacia el núcleo por el paquete, que es el
 #: defecto que `TD-446` midió. La exención **no relaja nada**: la medición de abajo comprueba que nada fuera
 #: del conjunto lo importa y que no es alcanzable desde ninguna raíz del tiempo de ejecución. `TD-3101`.
+# *[2027-01-02, al integrar las tres lineas de GI: se anade `laboratory_route`, el paquete de la ruta del nucleo
+# del laboratorio. La razon de que faltara es un error de verificacion mio, no un descuido suyo: la linea que lo
+# creo salio de una cabeza anterior a este mecanismo, y el bloque con el que verifique el merge `03a59f80` **no
+# incluia `test_laboratory_write_site.py`**, de modo que publique ese commit con `test_d4` en rojo. Medido antes de
+# declararlo: ningun modulo que no sea codigo de prueba importa `laboratory_route` (0 importadores), que es la
+# condicion que hace segura la exencion y que la prueba de abajo sigue comprobando por si sola.]*
 DEVELOPMENT_ONLY_PACKAGES = frozenset({"phase5_families", "phase6_mechanisms", "perfusion_authority",
-                                       "gi_acid_lactate"})
+                                       "gi_acid_lactate", "laboratory_route"})
 
 
 def test_no_runtime_module_but_the_declared_shadow_bridge_imports_the_core():
