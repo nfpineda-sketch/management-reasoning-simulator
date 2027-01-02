@@ -146,3 +146,74 @@ una reparación activada del motor heredado sellado ni un nuevo aval clínico.
 prueba explícita. La sucesión futura deberá declarar ambos puntos de
 extensión (extracción y liberación condicionada) en lugar de publicar
 el adaptador privado como motor de producción.
+
+## Quinto avance: coordinador sucesor explícito y caminos R5
+
+`laboratory_route/successor.py` reemplaza el enlace privado de funciones
+por dos puertos declarados (toma de muestra y liberación condicionada). El
+cuerpo sigue el coordinador sellado, con despacho exclusivo de GI. Una
+prueba de AST comprueba que, dejando aparte el despacho y esos dos puertos,
+no hay otra diferencia de instrucciones; con los lectores originales, dos
+encuentros completos tienen resultados, estado y libro de órdenes iguales.
+No se modificó el motor sellado.
+
+R5: se ejecutaron diez caminos por cada uno de los dos pacientes, hasta el
+minuto 120, con las instantáneas de desarrollo de presión y tono ya
+declaradas. **10/10 series fisiológicas diferentes por paciente**, en
+cada paciente con un mismo estado de llegada; comparación de los estados
+por minuto, no de títulos, identificadores de órdenes o perfiles. B, D,
+E y J son comparaciones contrafactuales de tiempo explícito: se reutilizan
+exactamente las órdenes, dosis e intervalos existentes, pero no se afirma
+que la hipotensión haya ocurrido ni que el vasopresor esté indicado en ese
+momento. Los otros caminos conservan su condición original. Se emplea la
+presión visible del encuentro de desarrollo (aún heredada), no la del
+núcleo con autoridad. El paquete histórico permanece intacto; no se
+declara R5 cerrado hasta que el sucesor de revisión sea auténtico y esté
+ligado a la autoridad efectiva.
+
+Verificación: 14 de encuentro y fuente, 4 de sucesión y 3 de independencia,
+todas verdes. El primer intento de R5 sin las instantáneas del tono rehusó
+el curso, como corresponde; se configuró explícitamente la combinación
+existente, no se ocultó el hueco. Ninguna magnitud elegida ni cambio a la
+demostración estable.
+
+## Sexto avance: la logística del control de la fuente consume el núcleo
+
+Un tercer puerto explícito (antes del paso de minuto) evalúa sólo un chequeo
+de endoscopia que ya corresponde según el calendario existente. El paciente
+de decisión está al minuto 74; el procedimiento, si la regla lo acepta,
+termina al 75. Se usa el estado **contemporáneo del núcleo**, no el resultado
+de laboratorio del minuto 60 ni un valor futuro. Se llama a la regla
+logística existente sobre una vista privada de la Hb y PAS del núcleo.
+Sólo salen de la vista los campos logísticos del procedimiento; el estado
+fisiológico heredado no se reemplaza ni se recalcula en la vista. La regla
+mantiene sus umbrales y su criterio de sangre pendiente, que sigue siendo un
+hecho logístico. El minuto de decisión y el de completar se distinguen.
+
+El replay parcial utiliza los recibos efectivamente generados hasta ese
+momento y una copia de la sesión. **Cada digesto del minuto de decisión se
+concilia con el replay definitivo del turno**; una discrepancia revierte
+el turno entero. No se añade ninguna magnitud. La hemostasia en el núcleo
+sigue derivando del procedimiento efectivamente completado.
+
+| caso | PAS núcleo / heredada al 74 | Hb núcleo / heredada al 74 | control |
+|---|---:|---:|---:|
+| GI 57m | 126,12 / 114 | 8,358 / 7,134 | 75 |
+| GI 72f | 140,45 / 124 | 8,101 / 6,834 | 75 |
+
+Con el puerto anterior apagado la mujer era diferida; con él encendido
+completa el procedimiento sin la transfusión adicional de rescate del
+experimento previo. No es evidencia de que el procedimiento sea seguro:
+el criterio de elegibilidad es el mismo criterio heredado, no una
+recomendación clínica. Los controles de envenenamiento de las dos entradas
+heredadas y del digesto provisional demuestran independencia y atomicidad.
+Los dos encuentros llegan al minuto 240; quitar exclusivamente la
+hemostasia reproduce los estados previos y cambia los posteriores.
+
+El laboratorio docente reutiliza su página con una fábrica explícita de
+encuentro y un lector de evidencia, sólo en el lanzamiento independiente
+`laboratory_route/launch.py`; la fábrica normal no cambia. La compuerta del
+laboratorio sigue siendo obligatoria. Los resultados pendientes no se
+muestran, la disponibilidad no equivale a conocimiento, y el expediente
+conserva las decisiones logísticas. No es la aplicación de residentes,
+una nueva concesión, ni la transferencia de los campos restantes de GI.

@@ -127,7 +127,7 @@ def _header(st: Any, identity: Mapping) -> None:
     st.caption(NOT_AN_AUTHORITY)
 
 
-def page(st: Any, decision: Mapping) -> None:
+def page(st: Any, decision: Mapping, *, session_factory=None, extra_reader=None) -> None:
     """Dibuja el laboratorio. `decision` es lo que devolvió `gate`, ya concedido."""
     from . import bedside, evidence
     st.title("Candidate physiology lab")
@@ -147,7 +147,8 @@ def page(st: Any, decision: Mapping) -> None:
         if st.button("Open the encounter", key="_candidate_lab_open"):
             from . import session as session_module
             try:
-                st.session_state[SESSION_KEY] = session_module.LabSession(str(chosen))
+                factory = session_module.LabSession if session_factory is None else session_factory
+                st.session_state[SESSION_KEY] = factory(str(chosen))
                 st.session_state[TURNS_KEY] = []
                 st.session_state.pop(SAVED_KEY, None)
             except LabRefused as refusal:
@@ -351,6 +352,8 @@ def page(st: Any, decision: Mapping) -> None:
                    "Core minute": _cell(turn.get("core_minute")),
                    "Orders read": _cell([f"{o.get('class')}:{o.get('fate')}" for o in turn.get("orders") or ()])}
                   for turn in turns])
+    if extra_reader is not None:
+        extra_reader(st, session)
     unrepresented = session.unrepresented_orders()
     if unrepresented:
         st.error("ORDERS THE CANDIDATE CORE DOES NOT REPRESENT · the two engines are not treating the same "

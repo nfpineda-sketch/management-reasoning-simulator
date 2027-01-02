@@ -117,3 +117,82 @@ def test_real_encounter_continues_after_request_and_actual_hemostasis(case, comp
         assert first_attempt["core_result"]["hemoglobin_g_dl"] >= threshold
         assert course.states[first_attempt["minute"]].hb >= threshold
         assert first_attempt["legacy_hb"] < threshold
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_common_core_controls_the_actual_logistical_decision(case):
+    """The procedure must consume the core, not merely display its lab."""
+    encounter = DevelopmentEncounter(case, generation=f"source-core-{case}",
+                                     core_source_control=True)
+    for text in (VOLUME, CONSULT, "Reassess in 30 minutes.", LABS):
+        _order(encounter, text)
+    assert encounter.encounter.minute == 75
+    assert _source_minute(encounter) == 75
+    proof, = encounter.encounter.entries[-1]["development_source_control"]
+    assert proof["decision_minute"] == 74
+    assert proof["completed_at"] == 75 and proof["blood_pending"] == 0
+    threshold = family_engine.GI_BLEED["endoscopy_min_hemoglobin"]
+    assert proof["core_hb"] >= threshold
+    if case == CASES[1]:
+        assert proof["legacy_hb"] < threshold
+    _order(encounter, LABS)
+    while encounter.encounter.minute < HORIZON:
+        remaining = HORIZON - encounter.encounter.minute
+        _order(encounter, f"Reassess in {min(30, remaining)} minutes.")
+    session = encounter.encounter.shadow
+    scenario = _scenario(encounter)
+    assert [c["completes_at_minute"] for c in _hemostasis(scenario)] == [75]
+    course, _, _ = session.replay_primitive()(scenario)
+    assert course.states[74].digest() == proof["core_state_digest"]
+    without = deepcopy(scenario)
+    without["contributors"] = [c for c in scenario["contributors"] if c["type"] != "endoscopic_hemostasis"]
+    control, _, _ = session.replay_primitive()(without)
+    assert [s.digest() for s in course.states[:75]] == [s.digest() for s in control.states[:75]]
+    assert course.states[-1].blood.shed_ml < control.states[-1].blood.shed_ml
+    assert len(encounter.specimens) == 4
+    assert len([s for e in encounter.encounter.entries for s in e["action_summaries"]
+                if s.get("type") == "procedure" and "performed upper endoscopy" in s["label"]]) == 1
+
+
+def test_logistics_view_is_independent_of_poisoned_legacy_inputs():
+    from laboratory_route import source_control
+    encounter = DevelopmentEncounter(CASES[1])
+    for text in (VOLUME, CONSULT, "Reassess in 30 minutes.",
+                 "Reassess in 14 minutes."):
+        _order(encounter, text)
+    assert encounter.encounter.minute == 74
+    assert source_control.due(encounter.state)
+    a = deepcopy(encounter.state)
+    b = deepcopy(a)
+    b["observable"]["sbp"] = 1
+    b["family_state"]["hemoglobin"] = 1
+    session = encounter.encounter.shadow
+    good = source_control.decide(a, session, encounter.generation)
+    poisoned = source_control.decide(b, session, encounter.generation)
+    assert good["core_state_digest"] == poisoned["core_state_digest"]
+    assert good["completed_at"] == poisoned["completed_at"] == 75
+    assert b["observable"]["sbp"] == b["family_state"]["hemoglobin"] == 1
+    assert a["family_state"]["procedure_events"] == b["family_state"]["procedure_events"]
+    assert not source_control.due(a) and not source_control.due(b)
+
+
+def test_unreconciled_preview_rolls_back_logistics_and_whole_turn(monkeypatch):
+    from laboratory_route import source_control, collection
+    encounter = DevelopmentEncounter(CASES[1], core_source_control=True)
+    for text in (VOLUME, CONSULT, "Reassess in 30 minutes."):
+        _order(encounter, text)
+    before = deepcopy(encounter.state)
+    entries = deepcopy(encounter.encounter.entries)
+    real_decide = source_control.decide
+
+    def bad(*args):
+        proof = real_decide(*args)
+        proof["core_state_digest"] = "not the actual core state"
+        return proof
+
+    monkeypatch.setattr(source_control, "decide", bad)
+    with pytest.raises(collection.CollectionRefused, match="PREVIEW_DISAGREES"):
+        encounter.order(LABS)
+    assert encounter.state == before
+    assert encounter.encounter.entries == entries
+    assert _source_minute(encounter) is None

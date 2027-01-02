@@ -117,14 +117,15 @@ def bedside_channels_missing() -> str:
 class LabSession:
     """Un encuentro del laboratorio. Lo abre, lo avanza, lo lee y lo guarda. No es un motor."""
 
-    def __init__(self, case_id: str, environ: Mapping[str, str] | None = None):
+    def __init__(self, case_id: str, environ: Mapping[str, str] | None = None, *, encounter_factory=None):
         if str(case_id) not in CASES:
             raise LabRefused(f"{case_id!r} is not one of the lab's cases: {list(CASES)}")
         self._environ = None if environ is None else dict(environ)
         self.require_configuration()
         import pilot_acceptance
         self.case_id = str(case_id)
-        self.enc = pilot_acceptance.Encounter(self.case_id)
+        factory = pilot_acceptance.Encounter if encounter_factory is None else encounter_factory
+        self.enc = factory(self.case_id)
         if getattr(self.enc, "shadow", None) is None:
             raise LabRefused("the shadow session did not open: without it there is no candidate physiology to run")
         if self.enc.shadow.runner is None or self.enc.shadow.runner.anchors is None:

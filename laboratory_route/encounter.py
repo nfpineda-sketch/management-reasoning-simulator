@@ -1,33 +1,30 @@
 """Explicit headless development encounter using the real order pipeline.
 
-This is a *temporary experimental seam*, not a successor of the sealed engine,
-an application runtime grant, or another physiology engine. For the specific
-sealed source revision below, bind the existing bundle code to a private
-namespace with its specimen collection and release gate replaced. Neither the module's
-globals nor any other encounter change. The public application has no import
-or switch for this seam. A durable live route requires declared succession of
-the collection boundary and the existing authority gates.
+This is an explicitly scoped development route, not an application runtime
+grant or another physiology engine. The versioned turn coordinator exposes
+specimen collection and held-order release as dependencies; the sealed
+physiological primitives and all other encounters remain unchanged.
 """
 from __future__ import annotations
 
 from copy import deepcopy
 from hashlib import sha256
 from pathlib import Path
-from types import FunctionType
+from functools import partial
 from uuid import uuid4
 
 import family_engine
 import pilot_acceptance
 import runtime_shadow
 
-from laboratory_route import collection
+from laboratory_route import collection, successor, source_control
 from laboratory_route import AVAILABILITY, SPECIMEN
 
 SEALED_SOURCE = "60b24ec7191845daa26b20c4a163af0bec39a42f9d6ce98eacb57f2170404ed1"
 STATUS = "DEVELOPMENT_SPECIMEN_NOT_A_RUNTIME_GRANT"
 
 
-def _bind_collection(collector, release_due_orders=None):
+def _bind_collection(collector, release_due_orders=None, before_minute=None):
     """Bind the explicitly scoped specimen ports; fail closed on source drift."""
     source = Path(family_engine.__file__).read_bytes()
     original = family_engine.execute_family_bundle
@@ -36,13 +33,11 @@ def _bind_collection(collector, release_due_orders=None):
             or original.__code__.co_name != "execute_family_bundle"
             or "_diagnostic" not in original.__code__.co_names):
         raise collection.CollectionRefused("SEALED_COLLECTION_BOUNDARY_CHANGED")
-    namespace = {**original.__globals__, "_diagnostic": collector}
-    if release_due_orders is not None:
-        namespace["_release_due_orders"] = release_due_orders
-    executor = FunctionType(original.__code__, namespace, original.__name__,
-                            original.__defaults__, original.__closure__)
-    executor.__kwdefaults__ = original.__kwdefaults__
-    return executor
+    return partial(successor.execute, collector=collector,
+                   release_due_orders=(release_due_orders
+                                       if release_due_orders is not None
+                                       else family_engine._release_due_orders),
+                   before_minute=before_minute)
 
 
 def _identifier(summary):
@@ -138,24 +133,41 @@ class DevelopmentEncounter:
     encounter (including ledger, shadow, time, and pending results). It does
     not retry using legacy measurements. A failure stops this attempt.
     """
-    def __init__(self, variant, *, generation=None):
+    def __init__(self, variant, *, generation=None, bound_tone=False, core_source_control=False):
         _require(pilot_acceptance.family_of(variant) == "gi_bleed", "NOT_A_GI_ENCOUNTER")
         self.generation = generation if generation is not None else uuid4().hex
         self._encounter = pilot_acceptance.Encounter(variant)
+        environment = {runtime_shadow.FLAG: runtime_shadow.MODE_SHADOW_COMPARE}
+        if bound_tone:
+            # Only the existing ratified development snapshots: no authority
+            # switch and no new pressure or vasopressor parameter.
+            import runtime_pressure_snapshot as pressure
+            import runtime_tone_snapshot as tone
+            environment.update({pressure.SNAPSHOT_FLAG: pressure.SNAPSHOT_ID,
+                                tone.TONE_SNAPSHOT_FLAG: tone.SNAPSHOT_ID})
         self._encounter.shadow = runtime_shadow.ShadowSession.start(
             self._encounter.state,
-            environ={runtime_shadow.FLAG: runtime_shadow.MODE_SHADOW_COMPARE},
+            environ=environment,
             generation=self.generation,
         )
         session = self._encounter.shadow
         _require(session is not None and not session.failures and not session.gaps,
-                 "NO_VALID_GI_CORE_SESSION")
+                 f"NO_VALID_GI_CORE_SESSION: {getattr(session, 'failures', None)!r}")
+        self.core_source_control = core_source_control
         self.specimens = {}
         self.halted = None
 
     @property
     def encounter(self):
         return self._encounter
+
+    @property
+    def shadow(self):
+        return self._encounter.shadow
+
+    @property
+    def entries(self):
+        return self._encounter.entries
 
     @property
     def state(self):
@@ -179,6 +191,8 @@ class DevelopmentEncounter:
         first_history = len(working.state.get("diagnostic_history") or [])
         created = []
         session = working.shadow
+        source_checks = []
+        source_before = session.capture(working.state)
 
         def collect(state, diagnostic, duration):
             summary = collection.collect(state, diagnostic, duration,
@@ -203,11 +217,26 @@ class DevelopmentEncounter:
         def release_due_orders(state):
             return _release_for_exact_specimen(state, journal, created)
 
+        def before_minute(candidate, parsed, summaries):
+            if not source_control.due(candidate):
+                return
+            # The scheduled check sees only receipts already generated in the
+            # actual validated turn, not hypothetical future orders. The real
+            # session still observes the entire settled turn once, below.
+            preview = deepcopy(session)
+            preview.observe(source_before, candidate, parsed,
+                            {"executed": True, "action_summaries": summaries},
+                            parsed["actions"], f"t{working._turns - 1}")
+            source_checks.append(source_control.decide(candidate, preview, self.generation))
+
         try:
-            working._development_bundle_executor = _bind_collection(collect, release_due_orders)
+            working._development_bundle_executor = _bind_collection(
+                collect, release_due_orders,
+                before_minute if self.core_source_control else None)
             entry = working.order(text)
             del working._development_bundle_executor
-            _require(not session.failures and not session.gaps, "CORE_SESSION_HAS_UNRESOLVED_GAPS")
+            _require(not session.failures and not session.gaps,
+                     f"CORE_SESSION_HAS_UNRESOLVED_GAPS: {session.failures!r} {session.gaps!r}")
             pending = {}
             for item in working.state["family_state"].get("pending_diagnostics") or []:
                 identity = _identifier(item["summary"])
@@ -258,6 +287,18 @@ class DevelopmentEncounter:
                          and record["released_result"] == proof["sample_result"]
                          and record["released_at_min"] <= proof["executed_at_min"] <= working.minute,
                          "HELD_RELEASE_NOT_RECONCILED_WITH_SPECIMEN_JOURNAL")
+            if source_checks:
+                # A provisional in-turn replay may NEVER get a different
+                # physiological state from the final receipt-driven replay.
+                # If the partial action history was insufficient, roll back
+                # the whole encounter rather than publish the decision.
+                final_input = session.runner.replay_input().to_dict()["scenario"]
+                final_course, _, _ = session.replay_primitive()(final_input)
+                for check in source_checks:
+                    _require(final_course.states[check["decision_minute"]].digest()
+                             == check["core_state_digest"],
+                             "SOURCE_CONTROL_PREVIEW_DISAGREES_WITH_SETTLED_REPLAY")
+                entry["development_source_control"] = source_checks
             # Availability is not proof of cognition: do not write a known-at
             # minute. Record only what could actually be read at this decision.
             entry["development_laboratory"] = {
