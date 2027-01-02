@@ -13,7 +13,7 @@ import pytest
 
 import development_management_trace as mt
 from candidate_lab import bedside
-from laboratory_route.collection import _exact_minute
+from laboratory_route.collection import _exact_minute, CollectionRefused
 import test_gi_management_trace_paths as historical
 from laboratory_route.encounter import DevelopmentEncounter
 
@@ -32,8 +32,10 @@ def candidate_steps(path_id):
     return steps
 
 
-def run_candidate(case, path_id):
-    encounter = DevelopmentEncounter(case, generation=f"r5-{case}-{path_id}", bound_tone=True)
+def run_candidate(case, path_id, *, strict=False):
+    encounter = DevelopmentEncounter(case, generation=f"r5-{case}-{path_id}",
+                                     bound_tone=True, require_certified=strict,
+                                     core_source_control=strict, core_hb_minute=strict)
     pending = candidate_steps(path_id)
     given, last, decisions = [], None, []
     while encounter.encounter.minute < mt.HORIZON_MIN:
@@ -45,6 +47,15 @@ def run_candidate(case, path_id):
         # initial actions are timed (not conditional on a blank panel).
         shown = {c["key"]: float(c["value"]) for c in bedside.panel(derived)["cells"]
                  if c["key"] in ("sbp", "dbp", "map")}
+        if strict and now:
+            # Conditional decisions must use the values the encounter actually
+            # published, not a parallel bedside view of a shadow course.
+            live = {key: encounter.state["observable"][key] for key in shown}
+            assert live == {key: derived[key] for key in shown}
+            # The faculty panel rounds only for presentation. Keep conditional
+            # thresholds on the displayed values, as in the original paths.
+            assert shown == {c["key"]: float(c["value"]) for c in bedside.panel(live)["cells"]
+                             if c["key"] in live}
         low = bool(mt.hypotensive(shown))
         text = None
         if pending and historical._holds(pending[0][0], now, last, low):
@@ -65,6 +76,8 @@ def run_candidate(case, path_id):
                           "receipts": entry["action_summaries"]})
     session = encounter.encounter.shadow
     assert not session.gaps and not session.failures
+    if strict:
+        assert_strict_route(encounter, mt.HORIZON_MIN)
     scenario = session.runner.replay_input().to_dict()["scenario"]
     course, _, _ = session.replay_primitive()(scenario)
     assert len(course.states) == mt.HORIZON_MIN + 1
@@ -80,6 +93,7 @@ def run_candidate(case, path_id):
         "replay": scenario,
         "decisions": decisions,
         "arrival_core_digest": series[0],
+        "development_authority": "MINUTE_AND_SURFACE" if strict else "BOUND_PRESSURE_ONLY",
     }
 
 
@@ -112,7 +126,7 @@ def test_candidate_neither_reauthors_original_nor_invents_an_order():
     assert historical.PATHS == original
 
 
-def run_bound_source(case, extra=None):
+def run_bound_source(case, extra=None, *, strict=False):
     """R4 with the same bound pressure/tone as the faculty page.
 
     Preserve failure and success as separate observations. An explicit
@@ -120,33 +134,61 @@ def run_bound_source(case, extra=None):
     """
     from test_gi_development_source_control import VOLUME, CONSULT, LABS, HORIZON, RESCUE
     encounter = DevelopmentEncounter(case, generation=f"review-source-{case}-{extra}",
-                                     bound_tone=True, core_source_control=True)
-    for text in (VOLUME, CONSULT, "Reassess in 30 minutes.", LABS):
-        assert encounter.order(text)["executed"]
-    if extra is not None:
-        assert encounter.state["family_state"].get("endoscopy_at") is None
-        assert any(check["completed_at"] is None
-                   for e in encounter.entries for check in e.get("development_source_control", ()))
-        assert encounter.order({"blood": RESCUE, "pressure_support": historical.NE.format(rate=5)}[extra])["executed"]
-    assert encounter.order(LABS)["executed"]
-    while encounter.encounter.minute < HORIZON:
-        remaining = HORIZON - encounter.encounter.minute
-        assert encounter.order(f"Reassess in {min(30, remaining)} minutes.")["executed"]
+                                     bound_tone=True, core_source_control=True,
+                                     require_certified=strict, core_hb_minute=strict)
+    refusal = None
+
+    def submit(text):
+        before = deepcopy(encounter.state)
+        entries_before = deepcopy(encounter.entries)
+        try:
+            return encounter.order(text)
+        except CollectionRefused as exc:
+            assert encounter.state == before and encounter.entries == entries_before
+            assert encounter.halted
+            nonlocal refusal
+            refusal = {"reason": str(exc), "order": text,
+                       "last_committed_minute": encounter.encounter.minute}
+            raise
+
+    try:
+        for text in (VOLUME, CONSULT, "Reassess in 30 minutes.", LABS):
+            assert submit(text)["executed"]
+        if extra is not None:
+            assert encounter.state["family_state"].get("endoscopy_at") is None
+            assert any(check["completed_at"] is None
+                       for e in encounter.entries for check in e.get("development_source_control", ()))
+            assert submit({"blood": RESCUE, "pressure_support": historical.NE.format(rate=5)}[extra])["executed"]
+        assert submit(LABS)["executed"]
+        while encounter.encounter.minute < HORIZON:
+            remaining = HORIZON - encounter.encounter.minute
+            assert submit(f"Reassess in {min(30, remaining)} minutes.")["executed"]
+    except CollectionRefused:
+        if not strict:
+            raise
+        assert refusal is not None
     core = encounter.shadow
     assert not core.gaps and not core.failures
+    actual_horizon = encounter.encounter.minute
+    if strict:
+        assert_strict_route(encounter, actual_horizon)
     replay = core.runner.replay_input().to_dict()["scenario"]
     course, _, _ = core.replay_primitive()(replay)
-    assert len(course.states) == HORIZON + 1
+    assert len(course.states) == actual_horizon + 1
     completed = encounter.state["family_state"].get("endoscopy_at")
     contributors = [c["completes_at_minute"] for c in replay["contributors"]
                     if c["type"] == "endoscopic_hemostasis"]
     assert contributors == ([] if completed is None else [completed])
     return encounter, {
         "case_id": case,
+        "development_authority": "MINUTE_AND_SURFACE" if strict else "BOUND_PRESSURE_ONLY",
         "extra_counterfactual_order": extra,
         "horizon": HORIZON,
+        "actual_horizon": actual_horizon,
         "completed_at": completed,
-        "outcome": "DEFERRED_AT_HORIZON" if completed is None else "SIMULATED_PROCEDURE_COMPLETED",
+        "refusal": refusal,
+        "outcome": ("REFUSED_UNSUPPORTED_CORE_ROUTE" if refusal else
+                    "DEFERRED_AT_HORIZON" if completed is None else "SIMULATED_PROCEDURE_COMPLETED"),
         "state_series_digest": sha256("".join(s.digest() for s in course.states).encode()).hexdigest(),
         "replay": replay,
         "turns": [{"minute": e["decision_time_min"], "response": e["response_time_min"],
@@ -180,6 +222,60 @@ def test_bound_source_outcomes_without_changing_thresholds(case, extra, complete
     assert encounter.encounter.minute == data["horizon"] == 240
 
 
+def assert_strict_route(encounter, horizon):
+    """Prove actual minute and surface receipt ownership, not just replay."""
+    from laboratory_route.surface import OBSERVABLE_FIELDS
+    hb = [r for e in encounter.entries for r in e.get("development_hb_minutes", ())]
+    surfaces = [r for e in encounter.entries for r in e.get("development_core_surface", ())]
+    assert [r["end_minute"] for r in hb] == list(range(1, horizon + 1))
+    assert all(r["source"] == "COMMON_CORE_DEVELOPMENT" and
+               r["legacy_hb_calculated"] is False for r in hb)
+    assert set(range(1, horizon + 1)) <= {r["minute"] for r in surfaces}
+    assert all(r["source"] == "COMMON_CORE_DEVELOPMENT" for r in surfaces)
+    assert all(encounter.state["observable"][name] == surfaces[-1]["fields"][key]
+               for name, key in OBSERVABLE_FIELDS.items())
+    assert encounter.state["family_state"]["hemoglobin"] == hb[-1]["end_hb"]
+
+
+@pytest.fixture(scope="module")
+def retired_calculators():
+    import family_engine
+    from laboratory_route import successor
+    with pytest.MonkeyPatch.context() as patch:
+        def retired(*args, **kwargs):
+            raise AssertionError("strict R4/R5 ran retired legacy physiology")
+        for module in (family_engine, successor):
+            patch.setattr(module, "_minute", retired)
+            patch.setattr(module, "_surface", retired)
+        yield
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_strict_r5_courses_reach_horizon_without_legacy_calculators(case, retired_calculators):
+    courses = {p: run_candidate(case, p, strict=True) for p in historical.PATH_IDS}
+    test_ten_independent_physiological_courses(courses)
+    assert all(c["development_authority"] == "MINUTE_AND_SURFACE" for c in courses.values())
+
+
+@pytest.mark.parametrize("case,extra,completed", BOUND_SOURCE_CASES)
+def test_strict_r4_source_through_real_minute_route(case, extra, completed, retired_calculators):
+    encounter, data = run_bound_source(case, extra, strict=True)
+    assert data["development_authority"] == "MINUTE_AND_SURFACE"
+    assert data["completed_at"] == completed
+    assert data["turns"] and any(turn["source_checks"] for turn in data["turns"])
+    assert data["horizon"] == 240
+    if extra == "blood":
+        # The previously completed comparison course now encounters a real
+        # unsupported mechanism. Keep it in the denominator, not as a pass
+        # for clinical closure. Verify the refusal rather than bypass it.
+        assert data["outcome"] == "REFUSED_UNSUPPORTED_CORE_ROUTE"
+        assert data["refusal"]["reason"] == "GI_CORE_SURFACE_TRANSFUSION_OVERLOAD_UNRESOLVED"
+        assert data["actual_horizon"] == data["refusal"]["last_committed_minute"] < 240
+    else:
+        assert data["refusal"] is None
+        assert encounter.encounter.minute == data["actual_horizon"] == 240
+
+
 def review_packet():
     """Reproducible faculty review material, never an approved historical record."""
     import platform
@@ -192,11 +288,11 @@ def review_packet():
     root = Path(__file__).resolve().parent
     paths = {}
     for case in CASES:
-        paths[case] = {path_id: run_candidate(case, path_id) for path_id in historical.PATH_IDS}
+        paths[case] = {path_id: run_candidate(case, path_id, strict=True) for path_id in historical.PATH_IDS}
         assert len({c["digest"] for c in paths[case].values()}) == len(historical.PATH_IDS)
     source_encounters = {}
     for case, extra, _ in BOUND_SOURCE_CASES:
-        encounter, result = run_bound_source(case, extra)
+        encounter, result = run_bound_source(case, extra, strict=True)
         source_encounters[f"{case}:{extra or 'no_extra'}"] = result
     core = encounter.shadow
     # Only an immutable, clean source candidate can identify its evidence by SHA.
@@ -217,7 +313,7 @@ def review_packet():
         "paths": paths,
         "source_control_encounters": source_encounters,
         "limits": ["No actual resident reasoning observed.",
-                   "No authority grant for the user-facing application.",
+                   "Strict faculty development route only; not an authority grant for the ordinary resident application.",
                    "Not a replacement of the historical review record.",
                    "Gas panel and remaining domains not transferred.",
                    "Exact state digests are evidence for the recorded environment."],

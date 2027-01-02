@@ -646,3 +646,37 @@ protecciones. En un curso real de órdenes sobre el varón, monitor,
 oxígeno por cánula, norepinefrina y sangre: 24 minutos asentados,
 frecuencia 124,0061/min, FR 26,00395/min y SpO₂ 99,4 % al final. Son
 magnitudes del candidato, no prescripciones ni aprobación clínica.
+
+### Decimoséptimo avance: R4/R5 vuelven a ejecutar la sustitución
+
+Los veinte candidatos R5 (diez por paciente) alcanzan de nuevo el horizonte
+y cada paciente tiene diez series de estado distintas, ahora también bajo
+`require_certified`, `core_source_control` y `core_hb_minute`. La prueba
+envenena el minuto y la superficie heredados, exige un recibo del núcleo
+por minuto de Hb, cobertura de todas las superficies y coincidencia del
+estado final; no basta el digest de un curso en sombra. Los umbrales y
+órdenes de cada camino se conservan. En las decisiones condicionales, las
+cifras internas del encuentro deben coincidir exactamente con el derivado;
+la comparación con el panel normaliza solamente mediante su propia función
+de presentación, como lo hacía el camino existente. No se tolera una
+diferencia física.
+
+R4: **tres de cuatro** recorridos alcanzan los 240 minutos con el mismo
+ejecutor: varón sin apoyo adicional (diferido), varón con apoyo de presión
+(procedimiento minuto 90) y mujer (minuto 75). El camino del varón con
+sangre adicional ahora se **rehúsa** por
+`GI_CORE_SURFACE_TRANSFUSION_OVERLOAD_UNRESOLVED`: esa complicación aún no
+está representada por la superficie del núcleo y no se la borra del
+denominador ni se retoca el tratamiento. Se prueba que la transacción
+rehusada deja intactos el estado y las decisiones ya comprometidas. El
+generador del paquete candidato informa la frontera real, el motivo y la
+orden rehusada y conserva el curso parcial. No se afirma que las cuatro
+trayectorias se completaron.
+
+En el candidato anterior `f068b83a`, las cuatro pruebas que recorren
+`app.py` (ambos encuentros de 240 minutos, actividad no prescriptiva y
+monitorización) pasan en 229,36 s. Las pruebas nuevas son evidencia de
+desarrollo, no revisión clínica ni sucesión sellada del conjunto histórico
+de 3B. R2/R3 completos todavía requieren los otros dominios y R4 el
+mecanismo de sobrecarga; R5 se demuestra sobre el paquete candidato, no
+se muta el histórico.
