@@ -11398,7 +11398,10 @@ def _render_staff_tools():
                 "stroke_volume_efficiency": round(h.get("stroke_volume_efficiency", 0.0), 3),
                 "afterload_factor": round(h.get("afterload_factor", 0.0), 3),
                 "cardiac_output_index": round(h.get("cardiac_output_index", 0.0), 3),
-                "oxygen_delivery": round(h.get("oxygen_delivery", 0.0), 3),
+                **({"oxygen_delivery_relative_to_arrival": round(h["core_oxygen_delivery_relative_to_arrival"], 3),
+                    "output_relative_to_arrival": round(h["core_output_relative_to_arrival"], 3)}
+                   if "core_oxygen_delivery_relative_to_arrival" in h
+                   else {"oxygen_delivery": round(h.get("oxygen_delivery", 0.0), 3)}),
                 "peripheral_flow": round(h.get("peripheral_flow", 0.0), 3),
                 "contractile_reserve": round(h.get("contractile_reserve", 1.0), 3),
                 "low_flow_burden": round(h.get("low_flow_burden", 0.0), 3),

@@ -18,7 +18,7 @@ OBSERVABLE_FIELDS = {"sbp": "sbp", "dbp": "dbp", "map": "map", "crt": "crt_s",
 
 
 def core_readings(derived):
-    result = {k: derived.get(k) for k in ("sbp", "dbp", "map", "crt_s", "monitor_rate_bpm", "pulse_rate_bpm", "respiratory_rate", "spo2")}
+    result = {k: derived.get(k) for k in ("sbp", "dbp", "map", "crt_s", "monitor_rate_bpm", "pulse_rate_bpm", "respiratory_rate", "spo2", "delivery_rel", "output_rel")}
     if derived.get("pulse_present") is not True:
         raise CollectionRefused("GI_CORE_SURFACE_REQUIRES_PULSE")
     if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
@@ -101,4 +101,6 @@ def surface(state, readings):
     baseline_skin = _case(state).get('visual_profile', {}).get('baseline', {}).get('skin_color')
     if baseline_skin in {'mild pallor', 'pallor'} and f['hemoglobin'] < 9:
         o['visual'] = {'skin_color': baseline_skin}
-    state['hidden'].update(tissue_perfusion=_clamp(1 - (crt - 2) / 8, 0.05, 1), effective_map=o['map'], oxygen_delivery=_clamp((1 - (crt - 2) / 8) * spo2 / 100 * f['hemoglobin'] / 12, 0.02, 1.2), pulmonary_congestion=_clamp(lung * 0.65, 0, 1) if family == 'pulmonary_edema' else 0, terminal_collapse=False)
+    state['hidden'].update(tissue_perfusion=_clamp(1 - (crt - 2) / 8, 0.05, 1), effective_map=o['map'], pulmonary_congestion=_clamp(lung * 0.65, 0, 1) if family == 'pulmonary_edema' else 0, terminal_collapse=False)
+    state['hidden'].pop('oxygen_delivery', None)
+    state['hidden'].update(core_oxygen_delivery_relative_to_arrival=readings['delivery_rel'], core_output_relative_to_arrival=readings['output_rel'])

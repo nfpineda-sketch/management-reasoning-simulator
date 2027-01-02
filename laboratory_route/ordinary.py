@@ -19,7 +19,7 @@ MARK = "common_core_gi_development"
 SESSION = "_gi_ordinary_core_route"
 VERSION = "GI_ORDINARY_DEVELOPMENT_V1"
 CHECKPOINT = "common_core_gi_replay"
-REPLAY_VERSION = "GI_RECEIPT_REPLAY_V1"
+REPLAY_VERSION = "GI_RECEIPT_REPLAY_V2"
 # The page may append its own order/trace metadata outside the engine. These
 # are the engine's transaction-owned regions, not UI state.
 REGIONS = ("engine_family", "sim_time", "case_id", "variant_id", "family_state",

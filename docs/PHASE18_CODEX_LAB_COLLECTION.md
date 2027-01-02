@@ -854,3 +854,15 @@ labels are only presentation. A non-sinus code or incompatible legacy
 override refuses rather than fabricating a normal sinus rhythm; the
 published surface is reconciled against the same minute's replay. The sealed
 family engine, historical records and clinical approval are unchanged.
+
+The old hidden oxygen-delivery heuristic (refill × saturation × hemoglobin
+with a clamp) is now retired in the GI minute/surface successor. The actual
+core's delivery and output, both relative to arrival, are stored under new
+unambiguous names and reconciled at each surface and at final replay. The
+old key is absent; the developer panel labels the units correctly. Neither
+ratio is an absolute cardiac output or indexed oxygen delivery. The remaining
+compatibility refill-to-perfusion label is not thereby a common-core
+measurement. The replay checkpoint version advances to V2 because the
+serialized physiological representation changed; older attempts refuse
+rather than silently replaying a different engine. Controls for both cases
+compare the actual replay against the old proxy and the on-page result.

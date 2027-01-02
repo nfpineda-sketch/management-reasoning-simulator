@@ -155,6 +155,10 @@ class CoreHbMinutePort:
         expected = {k: reading[v] for k, v in surface.OBSERVABLE_FIELDS.items()}
         if any(candidate["observable"].get(k) != v for k, v in expected.items()):
             raise collection.CollectionRefused("GI_CORE_SURFACE_CHANGED")
+        if (candidate["hidden"].get("core_oxygen_delivery_relative_to_arrival") != reading["delivery_rel"]
+                or candidate["hidden"].get("core_output_relative_to_arrival") != reading["output_rel"]
+                or "oxygen_delivery" in candidate["hidden"]):
+            raise collection.CollectionRefused("GI_CORE_DELIVERY_PROXY_NOT_RETIRED")
         self.surface_readings.append({"minute": now, "state_digest": digest,
                                       "fields": reading, "source": "COMMON_CORE_DEVELOPMENT"})
 
@@ -172,6 +176,10 @@ class CoreHbMinutePort:
             final = self.surface_readings[-1]["fields"]
             if any(state["observable"].get(k) != final[v] for k, v in surface.OBSERVABLE_FIELDS.items()):
                 raise collection.CollectionRefused("GI_CORE_SURFACE_CHANGED")
+            if (state["hidden"].get("core_oxygen_delivery_relative_to_arrival") != final["delivery_rel"]
+                    or state["hidden"].get("core_output_relative_to_arrival") != final["output_rel"]
+                    or "oxygen_delivery" in state["hidden"]):
+                raise collection.CollectionRefused("GI_CORE_DELIVERY_PROXY_NOT_RETIRED")
         if not self.readings:
             return
         if (self.readings[0]["start_minute"] != self.before["sim_time"]
