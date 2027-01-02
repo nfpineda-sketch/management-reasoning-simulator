@@ -161,9 +161,16 @@ def mechanisms() -> dict:
     el **centinela**, que es lo único que distingue una sustitución de una sobrescritura: si el heredado sigue
     gobernando, envenenar su salida cambia lo que el residente lee.
     """
+    # *[2027-01-02: la cifra 3 se deriva ahora de `test_causal_substitution_analysis`, que declara las seis pruebas
+    # **una sola vez** y las aplica igual a cada dominio. Antes estaba escrita a mano aquí, y eso era exactamente el
+    # problema que el punto 31 deja ver: tres líneas informaron 4/6, 3/6 y 2/6 con tres criterios distintos.]*
+    import test_causal_substitution_analysis as cs
+    sustituciones = cs.substitutions()
     return {
         "effectively_substituted": {
-            "count": 1,
+            "count": len(sustituciones),
+            "derived_from": "test_causal_substitution_analysis.substitutions()",
+            "bottleneck": cs.the_bottleneck(),
             "which_ones": ("la presión de la hemorragia digestiva (`sbp`, `dbp`, `map`)",),
             "six_of_six": True,
             "provenance": ("el experimento del centinela de `test_effective_substitution` / "

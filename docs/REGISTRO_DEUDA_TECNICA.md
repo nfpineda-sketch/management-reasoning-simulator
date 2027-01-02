@@ -20819,3 +20819,41 @@ obliga a consultarlo. Comprobar que un bloque ejecutado coincide con el que el s
 registrar la corrida, y eso no está implementado.
 
 **Criterio de retiro:** cuando el bloque de aislamiento deje de existir como bloque separado.
+
+### `TD-3400` · **cerrada el mismo día**: las seis pruebas causales, con una sola definición, y el cuello de botella que aparece al unificarlas
+
+**Qué la abre.** El **punto 31** del mandato de continuidad nocturna fija seis pruebas que convierten un dominio en
+una **sustitución** y prohíbe contar como tal «una mera etiqueta de procedencia, una coincidencia numérica o una
+sobrescritura». Tres líneas de esta jornada informaron **4 de 6**, **3 de 6** y **2 de 6** para tres dominios
+distintos, **cada una con su propio criterio**: no existía en el árbol ninguna enumeración de las seis, de modo que
+las tres cifras no eran comparables entre sí.
+
+**Qué se implementó.** `test_causal_substitution_analysis.py` declara las seis una vez, con el texto del mandato, y
+registra los veredictos **como las líneas los midieron**, cada celda con su procedencia; `test_causal_substitution.py`
+lo fija con 11 pruebas, entre ellas que ninguna celda pueda quedar sin procedencia y que pasar cinco sin la cuarta
+—que el heredado dejó de gobernarlo— **no** cuente como estar cerca, porque eso es precisamente una sobrescritura.
+La cifra 3 de las ocho métricas del punto 6 pasa a **derivarse** de aquí en vez de estar escrita a mano.
+
+**Los cuatro dominios, con la misma definición:** `gi_pressure` **6/6** (la única sustitución) · `gi_laboratory`
+**2/6** · `gi_intravascular_volume` **4/6** · `gi_acid_base` **3/6**.
+
+**Hallazgo material.** A los **3** dominios que no son sustitución les faltan siempre **las mismas dos** pruebas:
+«que sus lectores usan ese valor» y «que el heredado dejó de gobernarlo». Derivado, no afirmado: **9 celdas en rojo,
+2 problemas distintos**. Si el cuello de botella estuviera repartido habría nueve cosas que resolver; no lo está, y
+las dos que faltan son la misma vista desde dos lados —que el núcleo tenga lectores reales y que el heredado deje de
+escribir ese dominio—, que es lo que una concesión concede. Lo que **no** significa: que conceder baste. Una
+concesión resuelve dos de las seis, no las seis.
+
+**Segundo hallazgo: la sexta prueba es ambigua**, y ésa es la razón medida de que las tres cifras no coincidieran.
+«Que el sistema falla explícitamente» admite que falle la **capa** o que falle el **encuentro**, y las dos líneas de
+GI la contaron distinto sobre la misma conducta. Se adopta la lectura estricta —que falle el encuentro—, porque es la
+única que distingue un dominio transferido de una capa que se apaga sola; con ella `gi_acid_base` queda en 3/6, que
+es lo que su línea informó. La celda de `gi_intravascular_volume` **se conserva como su línea la midió** y la
+discrepancia queda declarada: su cifra puede estar una unidad alta bajo la lectura adoptada.
+
+**Qué NO resuelve.** Es un registro de veredictos ya medidos, no una medición nueva: repetir el centinela —unos 19
+minutos— no añadiría certeza. Ninguna persona docente ha revisado nada. Que `gi_pressure` pase las seis no la valida
+clínicamente ni amplía su autoridad, que sigue siendo sólo de desarrollo y sólo para dos casos.
+
+**Criterio de retiro:** cuando la enumeración de las seis viva en una fuente que la aplicación lea, y no sólo en un
+arnés. Documento: `docs/PHASE17_CAUSAL_SUBSTITUTION.md`.
