@@ -86,11 +86,21 @@ def test_b1_control_una_costura_que_no_dependiera_del_linaje_se_clasificaria_com
 
 def test_b2_la_lectura_falseada_se_devuelve_siempre():
     before = ev.successor_status
-    with g.candidate_reading():
-        assert ev.successor_status is not before
-        assert ev.successor_status(rs.CORE_LINEAGE[-1]) == rs.CANDIDATE
-    assert ev.successor_status is before
-    assert ev.core_lineage_verdict()["status"] == rs.CERTIFIED
+    before_status = ev.core_lineage_verdict()["status"]
+    from test_core_stage import declared_active_status
+    declared, opposite = g.real_and_opposite_status()
+    assert declared == declared_active_status()
+    assert {declared, opposite} == {rs.CERTIFIED, rs.CANDIDATE}
+    for status in (declared, opposite):
+        with g.status_reading(status):
+            assert ev.successor_status is not before
+            assert ev.successor_status(rs.CORE_LINEAGE[-1]) == status
+            assert ev.core_lineage_verdict()["status"] == status
+        assert ev.successor_status is before
+        assert ev.core_lineage_verdict()["status"] == before_status
+    # Incluso bajo una lectura falsa instalada, el punto de partida sigue siendo el registro.
+    with g.status_reading(opposite):
+        assert g.real_and_opposite_status() == (declared, opposite)
 
 
 def test_b3_la_lectura_falseada_esta_acotada_al_miembro_activo():
@@ -105,13 +115,16 @@ def test_b3_la_lectura_falseada_esta_acotada_al_miembro_activo():
                                      else ev.successor_status(version))
                 for version in rs.CORE_LINEAGE}
 
-    antes = estados()
+    declarado, opuesto = g.real_and_opposite_status()
     activo = rs.CORE_LINEAGE[-1].version_id
-    with g.candidate_reading():
+    with g.status_reading(declarado):
+        antes = estados()
+    with g.status_reading(opuesto):
         dentro = estados()
-    assert dentro[activo] == rs.CANDIDATE and antes[activo] == rs.CERTIFIED
+    assert dentro[activo] == opuesto and antes[activo] == declarado
+    assert dentro[activo] != antes[activo]
     assert {k: v for k, v in dentro.items() if k != activo} == {k: v for k, v in antes.items() if k != activo}
-    assert [k for k, v in antes.items() if v == rs.CANDIDATE] == ["PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"], antes
+    assert [k for k, v in antes.items() if k != activo and v == rs.CANDIDATE] == ["PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"], antes
 
 
 # == c · la dependencia se mide invocando, que es la definición ===================================================
@@ -179,7 +192,7 @@ def test_e1_la_barrida_separa_lo_que_rompera_la_proxima_promocion_de_lo_que_romp
     got = g.sweep(("test_gi_source_control_reach", "test_phase3_case_trajectories"))
     assert got["modules"] == 2 and got["could_not_be_measured"] == {}, got["could_not_be_measured"]
     assert got["functions_measured"] > 0
-    # Las dos que esta línea invirtió: hoy verdes, rojas si el núcleo activo volviera a leerse CANDIDATE.
+    # La guarda sigue verde con el estado declarado y roja si se falsea, en cualquiera de las dos direcciones.
     assert "test_gi_source_control_reach::test_b2_contado_por_los_dos_caminos_son_cinco_de_seis_y_la_sexta_ya_no_espera_la_certificacion" \
         in got["will_go_red_at_the_next_promotion"], got["will_go_red_at_the_next_promotion"]
     assert got["red_now_because_of_the_last_one"] == (), got["red_now_because_of_the_last_one"]

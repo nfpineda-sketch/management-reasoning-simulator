@@ -19,7 +19,7 @@ es el árbol. Por eso la derivación son **dos capas**, y la primera sólo sirve
    de las costuras por las que el estado del linaje se hace visible. Es barato (sólo AST, sin importar nada) y es un
    **superconjunto**: señalar de más es correcto aquí, porque la segunda capa descarta.
 2. **Dependencia, MEDIDA** (`confirm()`): se invoca la función de prueba bajo la lectura real y bajo una lectura
-   forzada a `CANDIDATE`, y se mira si el resultado **cambia**. Eso no es una heurística: es la definición de
+   forzada al estado opuesto al declarado en disco, y se mira si el resultado **cambia**. Eso no es una heurística: es la definición de
    «depende del estado del linaje». Una función que no se puede invocar sin su arnés se **declara** como tal, igual
    que `NOT_CALLABLE_WITHOUT_ITS_HARNESS` en la corrida limpia, en vez de contarse como si se hubiera medido.
 
@@ -101,8 +101,8 @@ def candidate_census(root: pathlib.Path | None = None) -> dict:
 # == 2 · la lectura falseada, que es la que hoy falsea lo que las guardas afirman ==================================
 
 @contextlib.contextmanager
-def candidate_reading():
-    """Instala una lectura que contesta `CANDIDATE` para el miembro ACTIVO y delega el resto en la lectura real.
+def status_reading(status):
+    """Instala una lectura del miembro ACTIVO y delega el resto en la lectura anterior.
 
     Acotada al miembro activo **a propósito**: lo que se mide es la dependencia del estado del núcleo ACTIVO, que es
     lo único que una promoción mueve. Forzar también a los antecesores pondría roja una guarda por una razón distinta
@@ -113,16 +113,32 @@ def candidate_reading():
     before = ev.successor_status
     active = rs.CORE_LINEAGE[-1].version_id
 
-    def candidate(entry):
-        return rs.CANDIDATE if entry.version_id == active else before(entry)
+    assert status in (rs.CERTIFIED, rs.CANDIDATE), status
 
-    ev.successor_status = candidate
+    def reading(entry):
+        return status if entry.version_id == active else before(entry)
+
+    ev.successor_status = reading
     ev.core_lineage_cache_clear()
     try:
         yield
     finally:
         ev.successor_status = before
         ev.core_lineage_cache_clear()
+
+
+def real_and_opposite_status():
+    """El registro en disco es la referencia independiente: una vista previa no cambia su declaración."""
+    import runtime_shadow as rs
+    from test_core_stage import declared_active_status
+    real = declared_active_status()
+    return real, rs.CANDIDATE if real == rs.CERTIFIED else rs.CERTIFIED
+
+
+def candidate_reading():
+    """Conserva el control explícito del estado CANDIDATE, distinto del estado opuesto."""
+    import runtime_shadow as rs
+    return status_reading(rs.CANDIDATE)
 
 
 #: Las costuras, como sondas invocables. Cada una devuelve un valor comparable; ninguna escribe nada.
@@ -176,14 +192,16 @@ SEAM_PROBES = {
 
 def seams_that_move() -> dict:
     """Cuáles de las costuras declaradas cambian de verdad al cambiar la lectura. Medido, no declarado."""
+    declared, opposite = real_and_opposite_status()
     real = {}
-    for name, probe in SEAM_PROBES.items():
-        try:
-            real[name] = ("value", probe())
-        except Exception as error:                      # una sonda que falla se dice tal cual, no se esconde
-            real[name] = ("raised", type(error).__name__)
+    with status_reading(declared):
+        for name, probe in SEAM_PROBES.items():
+            try:
+                real[name] = ("value", probe())
+            except Exception as error:                  # una sonda que falla se dice tal cual, no se esconde
+                real[name] = ("raised", type(error).__name__)
     falsified = {}
-    with candidate_reading():
+    with status_reading(opposite):
         for name, probe in SEAM_PROBES.items():
             try:
                 falsified[name] = ("value", probe())
@@ -240,8 +258,10 @@ def confirm(module_name: str, budget_s: float = 120.0) -> dict:
         if time.monotonic() - started > budget_s:
             not_callable.append(name)
             continue
-        real = _outcome(function)
-        with candidate_reading():
+        declared, opposite = real_and_opposite_status()
+        with status_reading(declared):
+            real = _outcome(function)
+        with status_reading(opposite):
             falsified = _outcome(function)
         rows[name] = {"real": real, "falsified": falsified, "moved": real != falsified}
         if real != falsified:
@@ -279,8 +299,10 @@ def confirm_function(module_name: str, function_name: str) -> dict:
     function = getattr(module, function_name)
     if list(inspect.signature(function).parameters):
         return {"module": module_name, "function": function_name, "measured": False, "why": NOT_CALLABLE}
-    real = _outcome(function)
-    with candidate_reading():
+    declared, opposite = real_and_opposite_status()
+    with status_reading(declared):
+        real = _outcome(function)
+    with status_reading(opposite):
         falsified = _outcome(function)
     return {"module": module_name, "function": function_name, "measured": True,
             "real": real, "falsified": falsified, "moved": real != falsified}
