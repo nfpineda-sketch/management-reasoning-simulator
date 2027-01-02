@@ -21,6 +21,13 @@ campos gobernados por el núcleo y 21 campos los gobierna el motor heredado.
 Esto no es una estimación: es la cifra 8 de las ocho métricas, derivada de la cifra 2. Mientras valga 0, la
 certificación verde no cierra nada — que es exactamente lo que el mandato dijo al abrir.
 
+**Y ahora la condición es decidible, no una impresión** (punto 19, `TD-3450`). Cinco requisitos, cada uno medido:
+**0 de 5 cumplidos**. De las siete situaciones que el punto 19 enumera, el conjunto sellado de las veinte
+trayectorias cubre **5**: no contiene **ninguna** que pida control definitivo de la fuente —las veinte ejecutan 12
+acciones distintas en total y ninguna lo nombra con ningún vocabulario— ni **ninguna** cuyo primer tratamiento
+llegue tarde. El requisito que ata no es ése, sino que el núcleo gobierne los campos del encuentro, porque exige
+campos que hoy ni siquiera viajan desde la sala. `docs/PHASE17_GI_CLOSURE_CONDITION.md`.
+
 ## 2 · El denominador, resuelto (punto 6)
 
 Ocho métricas separadas, medidas por `test_integration_metrics_analysis` y fijadas por 11 pruebas que exigen la
