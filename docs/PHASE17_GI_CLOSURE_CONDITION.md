@@ -85,3 +85,21 @@ frontera común. Queda declarado en `COUPLED_CRITERIA` y fijado por una prueba.
 * que cubrir una situación autorice a usarla con residentes
 * que el conjunto sellado represente el estado de hoy del motor, si el motor cambió después
 
+
+## La frontera: una disyunción, no una ausencia
+
+Al medir R4 sobre las dos fuentes —y no sólo sobre el conjunto, que es como estaba primero— aparece algo que la
+redacción inicial no decía:
+
+| material | ¿son encuentros? | ¿pasan la frontera? |
+|---|---|---|
+| las veinte del conjunto de revisión | **sí** | no |
+| los diez desenlaces del control de la fuente | no | **sí** (240 min, hemostasia al 35, resangrado al 80) |
+
+**Lo que pasa la frontera no es un encuentro, y lo que es un encuentro no la pasa.** Los desenlaces son calendarios
+fisiológicos sin residente: `interventions`, `steps_given` y `decision_points` están vacíos en los cinco.
+
+Lo que cerraría R4 es un encuentro, con las decisiones del residente registradas, que siga después del control
+definitivo de la fuente. Hoy el control de la fuente **es alcanzable** en la página viva por la interconsulta de
+gastroenterología, y el piloto lo acota a propósito: la primera solicitud termina el encuentro en la frontera.
+Levantar esa barrera es **decisión docente, no de implementación**.

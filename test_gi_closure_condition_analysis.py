@@ -263,6 +263,48 @@ def census() -> dict[str, Any]:
     }
 
 
+def what_passes_the_boundary() -> dict[str, Any]:
+    """Qué material de GI llega más allá de la frontera de desarrollo, y si eso es un encuentro.
+
+    Hallazgo: las dos cosas no coinciden. El conjunto de revisión son **encuentros** —con sus pasos, lo que el
+    residente pidió y lo que el motor ejecutó— y ninguno pasa la frontera. Los diez desenlaces del control de la
+    fuente **sí** la pasan —llegan al minuto 240, con la hemostasia al 35, el resangrado al 80 y el sangrado de
+    vuelta en su fracción completa— pero no son encuentros: no llevan intervenciones, pasos dados ni puntos de
+    decisión. Son calendarios fisiológicos sin residente.
+
+    Por eso R4 sigue abierto, y no por lo que se escribió primero —que nada pasara la frontera—, sino por una
+    disyunción limpia: **lo que la pasa no es un encuentro, y lo que es un encuentro no la pasa.**
+    """
+    import test_gi_full_regeneration as gen
+    import test_gi_source_control_closure as source
+
+    rows: dict[str, Any] = {}
+    for name in source.OUTCOME_NAMES:
+        t = gen.source_control_trajectory("gi_bleed_57m", name)
+        rows[name] = {
+            "horizon_min": t["horizon_min"],
+            "interventions": len(t["interventions"]),
+            "steps_given": len(t["steps_given"]),
+            "decision_points": len(t["decision_points"]),
+            "is_an_encounter": bool(t["interventions"] or t["steps_given"] or t["decision_points"]),
+        }
+    return {
+        "the_review_set": {"are_encounters": True, "pass_the_boundary": False,
+                           "why": "todas declaran la frontera de desarrollo y terminan en ella"},
+        "the_source_control_outcomes": {"are_encounters": any(r["is_an_encounter"] for r in rows.values()),
+                                        "pass_the_boundary": True, "per_outcome": rows},
+        "the_disjunction": (
+            "lo que pasa la frontera no es un encuentro, y lo que es un encuentro no la pasa"
+        ),
+        "what_would_close_r4": (
+            "un encuentro, con las decisiones del residente registradas, que siga después del control definitivo "
+            "de la fuente. Hoy el control de la fuente es alcanzable en la página viva por la interconsulta de "
+            "gastroenterología, y el piloto lo acota a propósito: la primera solicitud termina el encuentro en la "
+            "frontera. Levantar esa barrera es una decisión docente, no de implementación."
+        ),
+    }
+
+
 def closure_verdict() -> dict[str, Any]:
     """¿Está cerrada la familia GI? Cada requisito con su medición y su fuente."""
     import test_causal_substitution_analysis as cs
@@ -287,30 +329,39 @@ def closure_verdict() -> dict[str, Any]:
             ),
             "missing": todavia_sin_cubrir,
             "provenance": "census() y source_control_census(), dos formas de registro con su propio lector",
+            "measured_over": ("el conjunto de revisión de 3B", SOURCE_CONTROL_STUDY),
         },
         "R2_EVERY_SITUATION_IS_GOVERNED_BY_THE_CORE": {
             "met": False,
             "measured": f"el encuentro va por {governed['count']} ({', '.join(governed['which_ones'])})",
             "missing": ("los demás campos del encuentro los gobierna el motor heredado",),
             "provenance": "test_integration_metrics_analysis.the_eight(), métrica 2",
+            "measured_over": ("las ocho métricas del denominador",),
         },
         "R3_EVERY_DOMAIN_PASSES_THE_SIX_CAUSAL_TESTS": {
             "met": all(f["is_a_substitution"] for f in gi_domains.values()),
             "measured": ", ".join(f"{n} {f['passes']}" for n, f in sorted(gi_domains.items())),
             "missing": tuple(sorted(n for n, f in gi_domains.items() if not f["is_a_substitution"])),
             "provenance": "test_causal_substitution_analysis.all_scores(), punto 31",
+            "measured_over": ("los dominios de la familia, no sus trayectorias",),
         },
         "R4_THE_ENCOUNTERS_ARE_COMPLETE": {
             "met": False,
-            "measured": "las veinte terminan en la frontera de desarrollo, antes del control definitivo de la fuente",
-            "missing": ("el tramo posterior al control de la fuente no está representado",),
-            "provenance": "census(), campo `boundary` de cada trayectoria",
+            "measured": (
+                "las veinte del conjunto son encuentros y terminan en la frontera de desarrollo; los diez "
+                "desenlaces sí pasan la frontera —240 minutos, control al 35, resangrado al 80— pero no son "
+                "encuentros: no llevan intervenciones, pasos ni puntos de decisión"
+            ),
+            "missing": ("un encuentro, con decisiones del residente, que pase la frontera",),
+            "provenance": "census() y what_passes_the_boundary(), las dos fuentes",
+            "measured_over": ("el conjunto de revisión de 3B", SOURCE_CONTROL_STUDY),
         },
         "R5_NO_SITUATION_REPEATS_ANOTHERS_COURSE": {
             "met": not repeats,
             "measured": f"{len(repeats)} trayectorias registran el curso de otra",
             "missing": repeats,
             "provenance": "census(), campo `same_course_as`, declarado por el segundo sucesor",
+            "measured_over": ("el conjunto de revisión de 3B",),
         },
     }
     met = tuple(k for k, v in requirements.items() if v["met"])

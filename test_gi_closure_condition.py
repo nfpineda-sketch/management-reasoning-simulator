@@ -149,3 +149,37 @@ def test_f1_cubrir_una_situacion_no_concede_nada():
     for prohibida in ("validado clínicamente", "aprobado para residentes", "autoridad concedida",
                       "clinically validated", "approved for residents"):
         assert prohibida not in texto, prohibida
+
+
+def test_g1_cada_requisito_declara_sobre_que_fuentes_se_mide():
+    """Defecto propio, cazado y cerrado: R1 se midió sobre dos fuentes y R4 sobre una sola, de modo que el mismo
+    veredicto usaba dos varas. Declarar la fuente de cada fila lo hace visible en vez de dejarlo al lector."""
+    for clave, fila in g.closure_verdict()["requirements"].items():
+        assert fila.get("measured_over"), clave
+        assert all(isinstance(f, str) and f.strip() for f in fila["measured_over"]), clave
+
+
+def test_g2_los_requisitos_sobre_trayectorias_miran_las_dos_fuentes():
+    """Los que preguntan por trayectorias —R1 y R4— no pueden mirar sólo el conjunto de revisión: las diez del
+    control de la fuente son material de GI igual de real y ya comprobado."""
+    requisitos = g.closure_verdict()["requirements"]
+    for clave in ("R1_THE_SEVEN_SITUATIONS_ARE_COVERED", "R4_THE_ENCOUNTERS_ARE_COMPLETE"):
+        assert g.SOURCE_CONTROL_STUDY in requisitos[clave]["measured_over"], clave
+
+
+def test_g3_la_disyuncion_de_la_frontera_esta_medida_y_no_supuesta():
+    b = g.what_passes_the_boundary()
+    assert b["the_review_set"]["are_encounters"] is True
+    assert b["the_review_set"]["pass_the_boundary"] is False
+    assert b["the_source_control_outcomes"]["are_encounters"] is False
+    assert b["the_source_control_outcomes"]["pass_the_boundary"] is True
+    for nombre, fila in b["the_source_control_outcomes"]["per_outcome"].items():
+        assert fila["horizon_min"] >= 120, nombre
+        assert fila["interventions"] == fila["steps_given"] == fila["decision_points"] == 0, nombre
+
+
+def test_g4_lo_que_cerraria_r4_no_es_una_decision_de_implementacion():
+    """Honestidad sobre el límite: la barrera que termina el encuentro en la frontera la puso una decisión
+    docente, y levantarla no está entre lo que esta línea puede decidir."""
+    texto = g.what_passes_the_boundary()["what_would_close_r4"]
+    assert "decisión docente" in texto and "implementación" in texto

@@ -20910,6 +20910,17 @@ viajan desde la sala**.
 **Qué NO resuelve.** No valida clínicamente ninguna situación, no amplía ninguna autoridad y no cambia lo que el
 residente ve. Ninguna persona docente ha revisado las veinte trayectorias.
 
+**Defecto de esta misma capa, cazado el mismo día y cerrado.** Al refinar R1 para que mirara las dos fuentes, R4
+se quedó midiéndose **sólo** sobre el conjunto de revisión: el mismo veredicto usaba dos varas. Al medir R4 sobre
+las dos aparece una disyunción limpia que la primera redacción no tenía: los diez desenlaces del control de la
+fuente **sí** pasan la frontera —240 minutos, hemostasia al 35, resangrado al 80, el sangrado de vuelta en su
+fracción completa— pero **no son encuentros**: no llevan intervenciones, pasos dados ni puntos de decisión; y las
+veinte del conjunto **sí** son encuentros y ninguno pasa la frontera. Así que **lo que pasa la frontera no es un
+encuentro, y lo que es un encuentro no la pasa**. R4 sigue abierto, pero por esa razón y no por la que se escribió
+primero. Ahora cada requisito declara su `measured_over` y dos pruebas impiden que la inconsistencia vuelva. Lo que
+cerraría R4 —un encuentro con decisiones que siga después del control de la fuente— depende de levantar la barrera
+que el piloto puso a propósito, y eso es **decisión docente, no de implementación**.
+
 **Criterio de retiro:** cuando el conjunto de revisión contenga las siete situaciones y los cinco requisitos se
 midan sobre encuentros que lleguen más allá de la frontera de desarrollo. Documento:
 `docs/PHASE17_GI_CLOSURE_CONDITION.md`.
