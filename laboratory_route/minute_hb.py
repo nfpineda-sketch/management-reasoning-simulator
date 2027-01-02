@@ -10,7 +10,7 @@ from family_engine import (
     ANTICOAGULANT_TAU_MIN, BRONCHODILATOR_DECAY_PER_MIN, BRONCHODILATOR_ONSET_MIN,
     CONTINUOUS_NEBULIZER, EDEMA, EPINEPHRINE, GI_BLEED, KETAMINE, MAGNESIUM,
     SEDATION_BP_TAU_MIN, TRANSFUSION, TRANSFUSION_OVERLOAD_TEXT,
-    _advance_deliveries, _clamp, _gi_bleeding_fraction, _haemorrhage_active,
+    _advance_deliveries, _clamp, _haemorrhage_active,
     airway_pharmacology, transfusion_overload,
     urine_output, work_of_breathing,
 )
@@ -18,7 +18,7 @@ from laboratory_route import source_control
 from laboratory_route.collection import CollectionRefused
 
 
-def advance(state, *, start_hb, end_hb):
+def advance(state, *, start_hb, end_hb, end_circulation):
     """Advance GI logistics and still-legacy domains, without legacy Hb arithmetic.
 
     The two Hb readings are supplied by the common core at actual minute
@@ -30,6 +30,8 @@ def advance(state, *, start_hb, end_hb):
     if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v <= 0
            for v in (start_hb, end_hb)):
         raise CollectionRefused("GI_HB_MINUTE_VALUE_UNAVAILABLE")
+    if isinstance(end_circulation, bool) or not isinstance(end_circulation, (int, float)) or not math.isfinite(end_circulation):
+        raise CollectionRefused("GI_CORE_VOLUME_READING_UNAVAILABLE")
     if source_control.due(state):
         raise CollectionRefused("GI_HB_MINUTE_SOURCE_NOT_SETTLED")
     f, family = state["family_state"], state["engine_family"]
@@ -67,14 +69,6 @@ def advance(state, *, start_hb, end_hb):
     state["treatments"]["total_crystalloid_ml"] = round(f["fluid_delivered_ml"], 1)
     state["treatments"]["cumulative_crystalloid_ml"] = round(f["fluid_delivered_ml"], 1)
     state["treatments"]["packed_red_cells_units"] = round(f["blood_delivered_units"], 3)
-    g = GI_BLEED
-    gain = fluid * g["crystalloid_per_ml"]
-    f["circulation"] -= gain + blood * .36
-    # Part of the crystalloid leaves the circulation; the pressure it bought fades.
-    f["crystalloid_boost"] = f.get("crystalloid_boost", 0.0) + gain * g["crystalloid_transient"]
-    leak = f["crystalloid_boost"] * (1 - math.exp(-1 / g["crystalloid_leak_tau_min"]))
-    f["crystalloid_boost"] -= leak
-    f["circulation"] += leak
     if blood:
         # Volume the patient did not need is volume all the same -- unless it is replacing a
         # haemorrhage that is still active, where the haemoglobin alone cannot say so (TD-21).
@@ -89,8 +83,9 @@ def advance(state, *, start_hb, end_hb):
     recovering = f.get("endoscopy_at") is not None and end_hb >= GI_BLEED["recovery_min_hemoglobin"]
     relief = f.get("hemostasis_relief", 0.0)
     f["hemostasis_relief"] = relief + ((1 if recovering else 0) - relief) / GI_BLEED["recovery_tau_min"]
-    bleeding = _gi_bleeding_fraction(f)
-    f["circulation"] += (.003 + .002 * f["anticoagulant_exposure"]) * bleeding
+    # The exact existing inverse-volume reader is applied by the port.
+    # Do not clip to the former legacy circulation interval.
+    f["circulation"] = end_circulation
     urine_event = urine_output.step(state)
     if urine_event:
         f.setdefault("procedure_events", []).append(
@@ -155,7 +150,7 @@ def advance(state, *, start_hb, end_hb):
         f["bronchodilation"] = min(1.3, f["bronchodilation"] + arriving)
         f["bronchodilator_pending"] -= arriving
     f["bronchodilation"] *= BRONCHODILATOR_DECAY_PER_MIN
-    for key in {"lung", "circulation", "obstruction"}:
+    for key in {"lung", "obstruction"}:
         f[key] = _clamp(f[key], .25, 1.9)
     f["glucose"] = _clamp(f["glucose"], 15, 350)
     # Compatibility field: an exact core reading, never a second Hb integrator.

@@ -6,8 +6,18 @@ beyond the next minute are private optimization, never published. Each
 consumed state must match the final settled episode before commit.
 """
 from copy import deepcopy
+import math
+from runtime_shadow_families import legacy_load_from_core_volume
 
 from laboratory_route import collection, minute_hb, surface
+
+
+def circulation_reading(state):
+    v = state.V
+    value = legacy_load_from_core_volume(v)
+    if value is None or not math.isfinite(value):
+        raise collection.CollectionRefused("GI_CORE_VOLUME_READING_UNAVAILABLE")
+    return {"volume_ml_eq": v, "circulation": value}
 
 
 def retired_clock(state):
@@ -76,7 +86,13 @@ class CoreHbMinutePort:
         if candidate["family_state"]["hemoglobin"] != before.hb:
             raise collection.CollectionRefused("GI_HB_STATE_CHANGED_AFTER_CORE_READ")
         clock = retired_clock(candidate)
-        minute_hb.advance(candidate, start_hb=before.hb, end_hb=after.hb)
+        start_volume, end_volume = circulation_reading(before), circulation_reading(after)
+        if candidate["family_state"]["circulation"] != start_volume["circulation"]:
+            raise collection.CollectionRefused("GI_CORE_CIRCULATION_STATE_CHANGED")
+        minute_hb.advance(candidate, start_hb=before.hb, end_hb=after.hb,
+                          end_circulation=end_volume["circulation"])
+        if candidate["family_state"]["circulation"] != end_volume["circulation"]:
+            raise collection.CollectionRefused("GI_CORE_CIRCULATION_STATE_CHANGED")
         if retired_clock(candidate) != clock:
             raise collection.CollectionRefused("GI_CORE_RETIRED_RECOVERY_CLOCK_CHANGED")
         if candidate["family_state"]["hemoglobin"] != after.hb:
@@ -85,7 +101,9 @@ class CoreHbMinutePort:
                               "start_digest": before.digest(), "end_digest": after.digest(),
                               "start_hb": before.hb, "end_hb": after.hb,
                               "source": "COMMON_CORE_DEVELOPMENT",
-                              "legacy_hb_calculated": False, "legacy_recovery_clock_calculated": False})
+                              "legacy_hb_calculated": False, "legacy_recovery_clock_calculated": False,
+                              "legacy_circulation_calculated": False,
+                              "start_volume": start_volume, "end_volume": end_volume})
 
     def publish_surface(self, candidate, parsed, summaries, requested_until):
         now = candidate["sim_time"]
@@ -94,7 +112,11 @@ class CoreHbMinutePort:
         if not self.readings or self.readings[-1]["end_minute"] != now:
             self._course(candidate, parsed, summaries, requested_until)
         reading = surface.core_readings(self.derived[now].to_dict())
-        digest = self.course.states[now].digest()
+        current = self.course.states[now]
+        volume = circulation_reading(current)
+        if candidate["family_state"]["circulation"] != volume["circulation"]:
+            raise collection.CollectionRefused("GI_CORE_CIRCULATION_STATE_CHANGED")
+        digest = current.digest()
         clock = retired_clock(candidate)
         surface.surface(candidate, reading)
         if retired_clock(candidate) != clock:
@@ -125,7 +147,10 @@ class CoreHbMinutePort:
             for side in ("start", "end"):
                 actual = final_course.states[reading[side + "_minute"]]
                 if (actual.digest() != reading[side + "_digest"]
-                        or actual.hb != reading[side + "_hb"]):
+                        or actual.hb != reading[side + "_hb"]
+                        or circulation_reading(actual) != reading[side + "_volume"]):
                     raise collection.CollectionRefused("GI_HB_MINUTE_DISAGREES_WITH_SETTLED_REPLAY")
+        if state["family_state"]["circulation"] != self.readings[-1]["end_volume"]["circulation"]:
+            raise collection.CollectionRefused("GI_CORE_CIRCULATION_STATE_CHANGED")
         if state["family_state"]["hemoglobin"] != self.readings[-1]["end_hb"]:
             raise collection.CollectionRefused("GI_HB_STATE_CHANGED_AFTER_CORE_READ")

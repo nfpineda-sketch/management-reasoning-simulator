@@ -141,6 +141,16 @@ def test_hb_successor_keeps_gi_projection_except_explicit_core_readings():
     projected = [n for n in projected if n not in retired_recovery]
     old_text = ast.unparse(ast.Module(body=projected, type_ignores=[]))
     changes = {
+        "g = GI_BLEED": None,
+        "gain = fluid * g['crystalloid_per_ml']": None,
+        "f['circulation'] -= gain + blood * 0.36": None,
+        "f['crystalloid_boost'] = f.get('crystalloid_boost', 0.0) + gain * g['crystalloid_transient']": None,
+        "leak = f['crystalloid_boost'] * (1 - math.exp(-1 / g['crystalloid_leak_tau_min']))": None,
+        "f['crystalloid_boost'] -= leak": None,
+        "f['circulation'] += leak": None,
+        "bleeding = _gi_bleeding_fraction(f)": None,
+        "f['circulation'] += (0.003 + 0.002 * f['anticoagulant_exposure']) * bleeding": "f['circulation'] = end_circulation",
+        "{'lung', 'circulation', 'obstruction'}": "{'lung', 'obstruction'}",
         "f['hemoglobin'] -= fluid * g['hemodilution_g_dl_per_ml']": None,
         "f['hemoglobin'] += blood * 0.85": None,
         "f['hemoglobin'] - blood * 0.85": "start_hb",
@@ -152,9 +162,9 @@ def test_hb_successor_keeps_gi_projection_except_explicit_core_readings():
     for before, after in changes.items():
         assert old_text.count(before) == 1, before
         old_text = old_text.replace(before + "\n", "") if after is None else old_text.replace(before, after)
-    assert all(isinstance(n, ast.If) for n in new.body[1:4])
+    assert all(isinstance(n, ast.If) for n in new.body[1:5])
     assert ast.dump(ast.parse(old_text), include_attributes=False) == ast.dump(
-        ast.Module(body=new.body[4:], type_ignores=[]), include_attributes=False)
+        ast.Module(body=new.body[5:], type_ignores=[]), include_attributes=False)
 
 
 def test_surface_successor_reads_pressure_and_refill_once_without_legacy_calculation():

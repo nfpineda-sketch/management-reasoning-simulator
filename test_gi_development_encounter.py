@@ -322,7 +322,12 @@ def test_core_hb_owns_each_actual_minute_with_delayed_order_and_activity(case, m
     for receipt, state in zip(readings, course.states[1:]):
         assert (receipt["end_digest"], receipt["end_hb"]) == (state.digest(), state.hb)
         assert receipt["legacy_recovery_clock_calculated"] is False
+        assert receipt["legacy_circulation_calculated"] is False
+        from laboratory_route.minute_port import circulation_reading
+        assert receipt["end_volume"] == circulation_reading(state)
+        assert receipt["start_volume"] == circulation_reading(course.states[state.minute - 1])
     assert enc.state["family_state"]["hemoglobin"] == course.states[-1].hb
+    assert enc.state["family_state"]["circulation"] == circulation_reading(course.states[-1])["circulation"]
     from laboratory_route.surface import core_readings, OBSERVABLE_FIELDS
     surfaces = first["development_core_surface"] + second["development_core_surface"]
     assert [r["minute"] for r in surfaces] == list(range(1, 31))
@@ -337,7 +342,11 @@ def test_core_hb_owns_each_actual_minute_with_delayed_order_and_activity(case, m
     assert len(enc.entries) == 1 and len(enc.activities) == 1
 
 
-def test_core_hb_minute_refuses_and_rolls_back_after_corrupted_state(monkeypatch):
+@pytest.mark.parametrize("field,reason", [
+    ("hemoglobin", "GI_HB_STATE_CHANGED_AFTER_CORE_READ"),
+    ("circulation", "GI_CORE_CIRCULATION_STATE_CHANGED"),
+])
+def test_core_hb_minute_refuses_and_rolls_back_after_corrupted_state(monkeypatch, field, reason):
     from laboratory_route import minute_hb
     enc = DevelopmentEncounter(CASES[0], require_certified=True, core_source_control=True,
                                core_hb_minute=True, bound_tone=True)
@@ -345,22 +354,24 @@ def test_core_hb_minute_refuses_and_rolls_back_after_corrupted_state(monkeypatch
     original = minute_hb.advance
     def corrupt(*args, **kwargs):
         original(*args, **kwargs)
-        args[0]["family_state"]["hemoglobin"] += 0.5
+        args[0]["family_state"][field] += 0.5
     monkeypatch.setattr(minute_hb, "advance", corrupt)
-    with pytest.raises(CollectionRefused, match="GI_HB_STATE_CHANGED_AFTER_CORE_READ"):
+    with pytest.raises(CollectionRefused, match=reason):
         enc.order("Send a hemoglobin. Reassess in 10 minutes.")
     assert enc.state == before and not enc.specimens and not enc.entries
 
 
-def test_hb_successor_does_not_consume_prior_legacy_hb():
+def test_hb_successor_does_not_consume_prior_legacy_hb_or_circulation():
     from laboratory_route import minute_hb
     enc = DevelopmentEncounter(CASES[0])
     enc.order("Reassess in 1 minute.")
     a, b = deepcopy(enc.state), deepcopy(enc.state)
     b["family_state"]["hemoglobin"] = 16.0
+    b["family_state"]["circulation"] = 0.4
     for state in (a, b):
-        minute_hb.advance(state, start_hb=6.7, end_hb=6.65)
+        minute_hb.advance(state, start_hb=6.7, end_hb=6.65, end_circulation=2.3)
     assert a == b and a["family_state"]["hemoglobin"] == 6.65
+    assert a["family_state"]["circulation"] == 2.3
 
 
 def test_gi_consciousness_obeys_core_category_not_legacy_observation():
@@ -482,3 +493,36 @@ def test_monitoring_is_recorded_logistics_not_a_missing_physiological_contributo
     a.shadow.gaps.append({"kind": "niv", "why": "no core intervention for this order type yet",
                           "order_id": mirror.order_id})
     assert len(classify_gaps(a.shadow)[1]) == 2
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_pocus_and_respiratory_load_consume_settled_core_volume(case, monkeypatch):
+    from test_gi_bleed_pocus import SCAN, TWO_UNITS, ivc_position
+    from laboratory_route.minute_port import circulation_reading
+    calls = []
+    original = fe._gi_bleed_pocus
+
+    def record(result, f):
+        calls.append(f["circulation"])
+        return original(result, f)
+
+    monkeypatch.setattr(fe, "_gi_bleed_pocus", record)
+    observed = []
+    for order in ("Reassess in 35 minutes.", TWO_UNITS):
+        enc = DevelopmentEncounter(case, require_certified=True,
+                                   core_source_control=True, core_hb_minute=True, bound_tone=True)
+        enc.order(order)
+        r = enc.entries[-1]["development_hb_minutes"][-1]["end_volume"]
+        core = enc.shadow.runner.replay_input().to_dict()["scenario"]
+        course, _, _ = enc.shadow.replay_primitive()(core)
+        assert r == circulation_reading(course.states[-1])
+        assert enc.state["family_state"]["circulation"] == r["circulation"]
+        enc.order(SCAN)
+        assert calls[-1] == r["circulation"]
+        current = enc.entries[-1]["development_hb_minutes"][-1]["end_volume"]
+        assert enc.state["family_state"]["respiratory_load"] == current["circulation"]
+        observed.append((ivc_position(enc.state["diagnostics"]["pocus"]),
+                         enc.state["observable"]["work_of_breathing"]))
+    assert len(calls) == 2 and calls[0] > calls[1]
+    assert observed[0][0] < observed[1][0]
+    assert observed[0][1] != observed[1][1]

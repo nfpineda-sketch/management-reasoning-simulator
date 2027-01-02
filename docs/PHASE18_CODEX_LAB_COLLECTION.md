@@ -713,3 +713,45 @@ explícitamente la retirada de la aritmética/lectores de consciencia.
 Reejecución estricta de R4/R5: **6/6 pruebas**, 104,37 s. Conserva las
 20 series independientes, los tres encuentros completos y el rehúso de
 sobrecarga, también tras transferir la consciencia.
+
+### Decimonoveno avance: volumen intravascular gobierna la carga circulatoria
+
+Después de `dcb1b495`: 4/4 pruebas desde la aplicación (264,70 s),
+56/56 regresiones activas y 46/46 del censo/grafo (219,15 s), sin vista
+previa. Ésa es evidencia del candidato de consciencia, no de este cambio.
+
+El sucesor retira de la ruta docente el cálculo hereditario de circulación
+por cristaloide, sangre, fuga, sangrado y el recorte del indicador. En cada
+límite de minuto usa `legacy_load_from_core_volume`, la inversa ya
+declarada de `LEGACY_ML_PER_CIRCULATION_UNIT`, sobre `CoreState.V`.
+La carga circulatoria se obtiene del mismo replay que Hb, no de una
+simulación adicional. Antes y después del minuto se verifica la igualdad
+exacta con el estado del encuentro. También la verifica la superficie
+y la reconciliación final del turno. El recibo lleva ambos volúmenes y
+cargas, junto con `legacy_circulation_calculated: False`.
+No se recorta la carga a [.25, 1.9]: por ejemplo el varón no tratado
+a 240 min da 2,858 en el candidato del núcleo frente a 1,72 en el
+heredado. No se impone que una lectura produzca la cifra de la otra.
+
+Dos lectores reales del encuentro: POCUS (IVC) recibe esa carga al
+solicitar la ecografía, y trabajo respiratorio conserva su descriptor
+y reloj de agotamiento ya declarados, pero su carga procede de V.
+Comparación paciente a paciente en la sonda de 35 min, usando sólo
+órdenes ya existentes: carga sin intervención 1,35247 y con sangre
+0,65678, con IVC menos colapsable en los dos casos; los descriptores
+respiratorios se separan. No es nueva validación clínica ni se eligieron
+constantes. La palabra del esfuerzo sigue siendo un lector cualitativo
+con la interpretación circulatoria provisional `S-3/TD-453`; la
+contracción LV del POCUS aún depende de la recuperación de hemostasia
+heredada y el agotamiento respiratorio aún no es un mecanismo del núcleo.
+La sobrecarga transfusional y ventilación asistida siguen rehusadas.
+
+Verificación focalizada: **41/41**, más **2/2** de POCUS/carga
+respiratoria en las dos llegadas. Las guardas conservan la proyección
+sellada restante, demuestran que no se lee el valor de circulación
+heredado y ejercen una corrupción del volumen que impide comprometer
+el turno. Ningún despliegue ni cambio de autoridad global.
+
+R4/R5 reejecutados: **6/6** pruebas (104,89 s), los mismos 20
+cursos independientes y tres de cuatro recorridos completos; la
+complicación sin representación sigue siendo un rehúso real.
