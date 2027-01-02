@@ -211,7 +211,10 @@ def test_d4_no_reader_of_the_application_reads_the_region():
             if not es_exento and any(nombre.split(".")[0] in exentos for nombre in modulos):
                 importadores_de_un_exento.append(str(relativa))
     assert mirados >= 200, f"el barrido miró {mirados} archivos: una guarda que no mira nada no prueba nada"
-    assert readers == [], readers
+    # The new faculty GI route is a declared, single read boundary. It is
+    # no longer treated as an exempt package; no other reader, including
+    # the ordinary family engine and the resident app, may call the site.
+    assert readers == ["laboratory_route/__init__.py"], readers
     assert namers == [], namers
     # La exención cuesta esto: ningún archivo que no sea de prueba alcanza un paquete de sólo desarrollo.
     assert importadores_de_un_exento == [], importadores_de_un_exento

@@ -23,13 +23,16 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from . import (BANNER, CASES, FACULTY_ROLES, FLAG, GENERIC_REFUSAL, NOT_AN_AUTHORITY, LabRefused, _in_secrets,
+from . import (BANNER, CASES, FACULTY_ROLES, FLAG, GENERIC_REFUSAL, MODE_GI_CORE, MODE_ON, NOT_AN_AUTHORITY, LabRefused, _in_secrets,
                _on_cloud, decide)
 
 SESSION_KEY = "_candidate_lab_session"
 DECISION_KEY = "_candidate_lab_decision"
 SAVED_KEY = "_candidate_lab_saved"
 TURNS_KEY = "_candidate_lab_turns"
+HALT_KEY = "_candidate_lab_gi_halt"
+GI_BANNER = ("GI CORE ROUTE · controlled faculty development · certified core required; "
+             "not clinically validated, not approved for residents and not a production authority.")
 
 
 def gate(st: Any, account_context: Any, accounts: bool, environ: Mapping[str, str] | None = None) -> dict:
@@ -118,9 +121,9 @@ def _source_effect_rows(record: Mapping) -> list:
     return rows
 
 
-def _header(st: Any, identity: Mapping) -> None:
+def _header(st: Any, identity: Mapping, *, banner=BANNER) -> None:
     status = str(identity.get("core_certification_status") or "UNKNOWN")
-    st.warning(BANNER)
+    st.warning(banner)
     st.write(f"**Candidate:** `{identity.get('core_version')}` · **certification status: {status}** · "
              f"core digest `{str(identity.get('core_digest'))[:16]}…` · "
              f"parameter point `{identity.get('parameter_snapshot_id')}`")
@@ -131,11 +134,32 @@ def page(st: Any, decision: Mapping, *, session_factory=None, extra_reader=None)
     """Dibuja el laboratorio. `decision` es lo que devolvió `gate`, ya concedido."""
     from . import bedside, evidence
     st.title("Candidate physiology lab")
+    if not decision.get("enabled"):
+        st.error("CANDIDATE PHYSIOLOGY LAB UNAVAILABLE")
+        return
+    selected_mode = decision.get("mode", MODE_ON)
+    gi_mode = selected_mode == MODE_GI_CORE
+    banner = GI_BANNER if gi_mode else BANNER
+    if gi_mode:
+        # The application's existing account/process gate is before this
+        # import. No resident, pilot, cloud or ordinary comparison path uses it.
+        from laboratory_route.faculty import FacultySession, render
+        session_factory, extra_reader = FacultySession, render
+        st.warning("GI CORE ROUTE · controlled faculty development. Common-core "
+                   "specimens and source eligibility govern this experimental encounter. "
+                   "Not the resident pilot, not clinical approval, not global authority.")
     store = decision.get("store_path")
 
     session = st.session_state.get(SESSION_KEY)
+    if session is not None and getattr(session, "mode", MODE_ON) != selected_mode:
+        st.error("CANDIDATE LAB MODE CHANGED: begin a new encounter; the previous course is not migrated.")
+        if st.button("Leave the previous encounter", key="_candidate_lab_leave_previous"):
+            for key in (SESSION_KEY, TURNS_KEY, SAVED_KEY, HALT_KEY):
+                st.session_state.pop(key, None)
+            st.rerun()
+        return
     if session is None:
-        st.warning(BANNER)
+        st.warning(banner)
         st.caption(NOT_AN_AUTHORITY)
         st.subheader("Open an encounter sustained by the candidate core")
         coverage = bedside.coverage()
@@ -151,6 +175,7 @@ def page(st: Any, decision: Mapping, *, session_factory=None, extra_reader=None)
                 st.session_state[SESSION_KEY] = factory(str(chosen))
                 st.session_state[TURNS_KEY] = []
                 st.session_state.pop(SAVED_KEY, None)
+                st.session_state.pop(HALT_KEY, None)
             except LabRefused as refusal:
                 st.error(f"CANDIDATE PHYSIOLOGY LAB REFUSED: {refusal}")
             else:
@@ -158,7 +183,7 @@ def page(st: Any, decision: Mapping, *, session_factory=None, extra_reader=None)
         return
 
     identity = session.identity()
-    _header(st, identity)
+    _header(st, identity, banner=banner)
 
     # -- 2 · el paciente -----------------------------------------------------------------------------------
     st.subheader(f"The patient · {session.case_id} · minute {session.minute}")
@@ -174,7 +199,16 @@ def page(st: Any, decision: Mapping, *, session_factory=None, extra_reader=None)
         for problem in problems:
             st.write("• " + str(problem))
     else:
-        st.table(_bedside_rows(panel))
+        if gi_mode:
+            # The teacher's physiological truth and a collected result are
+            # different things. Never expose a continuously updated lab value
+            # as an available clinical result in the experimental encounter.
+            displayed = {**panel, "cells": [cell for cell in panel["cells"]
+                                             if cell.get("group") != bedside.LAB]}
+            st.table(_bedside_rows(displayed))
+            st.caption("Laboratory results are shown by actual specimen and release time, not as continuously available vital signs.")
+        else:
+            st.table(_bedside_rows(panel))
     st.caption(f"Rounding: {panel.get('rounding_provenance')}")
 
     # -- 2b · el control de la fuente, que ninguna celda del panel publica ---------------------------------
@@ -328,20 +362,33 @@ def page(st: Any, decision: Mapping, *, session_factory=None, extra_reader=None)
             st.caption(f"The witness of the development region is `{norepinephrine.get('witness')}` with "
                        f"{_cell(norepinephrine.get('witness_values'))}: read from the core, chosen here by nobody.")
 
+    # The routed specimen reader is the clinical information surface in the
+    # GI mode. Its source-check table is explicitly faculty evidence.
+    if gi_mode and extra_reader is not None:
+        extra_reader(st, session)
     # -- 3 · las intervenciones ----------------------------------------------------------------------------
     st.subheader("Orders")
     st.caption("The same reader and the same order path as the real encounter. Nothing here is scored.")
     text = st.text_area("Write an order, or ask to reassess", key="_candidate_lab_order")
-    if st.button("Send", key="_candidate_lab_send"):
+    paused = st.session_state.get(HALT_KEY) if gi_mode else None
+    if paused:
+        st.error(f"GI DEVELOPMENT ENCOUNTER PAUSED · technical refusal, not a patient outcome: {paused}")
+    elif st.button("Send", key="_candidate_lab_send"):
         if str(text or "").strip():
             try:
                 turn = session.order(str(text))
             except LabRefused as refusal:
                 st.error(f"CANDIDATE PHYSIOLOGY LAB STOPPED: {refusal}")
-                st.session_state.pop(SESSION_KEY, None)
-                return
-            st.session_state.setdefault(TURNS_KEY, []).append(turn)
-            st.rerun()
+                if gi_mode:
+                    # Keep the last valid encounter available for evidence.
+                    # No fresh legacy session, no frozen value called stable.
+                    st.session_state[HALT_KEY] = str(refusal)
+                else:
+                    st.session_state.pop(SESSION_KEY, None)
+                    return
+            else:
+                st.session_state.setdefault(TURNS_KEY, []).append(turn)
+                st.rerun()
 
     # -- 4 · lo que el turno hizo --------------------------------------------------------------------------
     turns = list(st.session_state.get(TURNS_KEY) or ())
@@ -352,7 +399,7 @@ def page(st: Any, decision: Mapping, *, session_factory=None, extra_reader=None)
                    "Core minute": _cell(turn.get("core_minute")),
                    "Orders read": _cell([f"{o.get('class')}:{o.get('fate')}" for o in turn.get("orders") or ()])}
                   for turn in turns])
-    if extra_reader is not None:
+    if extra_reader is not None and not gi_mode:
         extra_reader(st, session)
     unrepresented = session.unrepresented_orders()
     if unrepresented:
@@ -444,4 +491,5 @@ def page(st: Any, decision: Mapping, *, session_factory=None, extra_reader=None)
         st.session_state.pop(SESSION_KEY, None)
         st.session_state.pop(TURNS_KEY, None)
         st.session_state.pop(SAVED_KEY, None)
+        st.session_state.pop(HALT_KEY, None)
         st.rerun()

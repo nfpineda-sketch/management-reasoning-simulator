@@ -1,6 +1,7 @@
 """The successor can be exercised in the actual faculty lab presentation."""
 import pytest
 from pathlib import Path
+from copy import deepcopy
 
 import candidate_lab
 from laboratory_route.faculty import FacultySession
@@ -52,3 +53,140 @@ def test_standalone_page_shows_real_results_at_release(monkeypatch, tmp_path):
     session = app.session_state["_candidate_lab_session"]
     assert session.route_evidence()["source_checks"][0]["completed_at"] == 75
     assert session.minute == 75
+
+
+def _application(monkeypatch, tmp_path, role="faculty"):
+    """Use app.py and its real faculty/process gate. Stub only the external
+    account provider: this test creates no real accounts or credentials."""
+    from streamlit.testing.v1 import AppTest
+    import account_portal
+    configure(monkeypatch, tmp_path)
+    monkeypatch.setenv(candidate_lab.FLAG, candidate_lab.MODE_GI_CORE)
+    monkeypatch.setattr(account_portal, "accounts_enabled", lambda: True)
+    monkeypatch.setattr(account_portal, "require_account_access",
+                        lambda: {"user": {"id": "synthetic-account", "role": role}})
+    monkeypatch.setattr(account_portal, "_on_streamlit_cloud", lambda: False)
+    return AppTest.from_file(str(Path(__file__).parent / "app.py"), default_timeout=180)
+
+
+def _send(app, text):
+    app.text_area[0].set_value(text)
+    next(button for button in app.button if button.label == "Send").click().run()
+    assert not app.exception, text
+
+
+@pytest.mark.parametrize("case_id,completed_at", [
+    ("gi_bleed_72f", 75), ("gi_bleed_57m", None)
+])
+def test_real_application_gi_core_mode_reaches_240_and_stores_evidence(monkeypatch, tmp_path, case_id, completed_at):
+    from candidate_lab import evidence
+    from laboratory_route import SPECIMEN
+    app = _application(monkeypatch, tmp_path)
+    app.run()
+    assert not app.exception
+    assert any("GI CORE ROUTE" in x.value for x in app.warning)
+    app.radio[0].set_value(case_id)
+    app.button[0].click().run()
+    assert not app.exception
+    session = app.session_state["_candidate_lab_session"]
+    assert isinstance(session, FacultySession)
+    # In the simulated clinical reader, no continuously changing lab truth
+    # is shown as an available test result, even at arrival.
+    assert not {"Haemoglobin", "Lactate"} & set(app.table[0].value["Field"])
+    for text in (VOLUME, CONSULT, "Reassess in 30 minutes.", LABS):
+        _send(app, text)
+    assert session.minute == 75
+    assert session.route_evidence()["source_checks"][0]["completed_at"] == completed_at
+    assert all(record["released_at_min"] >= record["collection"]["reading"][SPECIMEN]["minute"]
+               for record in session.route_evidence()["specimens"].values())
+    while session.minute < 240:
+        _send(app, f"Reassess in {min(30, 240 - session.minute)} minutes.")
+    assert session.minute == 240 and not session.clock_problems()
+    assert session.enc.state["family_state"].get("endoscopy_at") == completed_at
+    checks = session.route_evidence()["source_checks"]
+    if completed_at is None:
+        assert checks and all(check["completed_at"] is None for check in checks)
+        assert all(check["retry_at"] is not None for check in checks)
+    else:
+        assert [check["completed_at"] for check in checks if check["completed_at"] is not None] == [completed_at]
+    assert any("actual specimens and source decisions" in s.value for s in app.subheader)
+    next(button for button in app.button if button.label == "Store this trajectory").click().run()
+    assert not app.exception
+    saved = evidence.read(app.session_state["_candidate_lab_saved"]["path"])
+    assert saved["development_gi_route"]["source_checks"][0]["completed_at"] == completed_at
+    assert saved["development_gi_route"]["knowledge_not_inferred"] is True
+    assert len(saved["development_gi_route"]["decision_information"]) == len(session.enc.entries)
+    assert saved["minutes"][-1]["minute"] == 240
+
+
+def test_real_application_denies_resident_and_substitution_flag(monkeypatch, tmp_path):
+    app = _application(monkeypatch, tmp_path, role="resident")
+    app.run()
+    assert not app.exception
+    assert any("UNAVAILABLE" in x.value for x in app.error)
+    assert "_candidate_lab_session" not in app.session_state
+    assert not app.radio
+    # The other authority mode is refused even if the role is faculty.
+    app = _application(monkeypatch, tmp_path)
+    monkeypatch.setenv("MRS_PHASE14_SUBSTITUTION", "substitute")
+    app.run()
+    assert not app.exception and not app.radio
+    assert any("UNAVAILABLE" in x.value for x in app.error)
+
+
+def test_real_application_pauses_without_publishing_new_state(monkeypatch, tmp_path):
+    import pilot_acceptance
+    app = _application(monkeypatch, tmp_path)
+    app.run()
+    app.button[0].click().run()
+    assert not app.exception
+    session = app.session_state["_candidate_lab_session"]
+    _send(app, "Reassess in 5 minutes.")
+    before = deepcopy(session.enc.state)
+    before_entries = deepcopy(session.enc.entries)
+    monkeypatch.setattr(pilot_acceptance, "gi_development_lineage", lambda: {"ok": False})
+    _send(app, "Send a hemoglobin. Reassess in 5 minutes.")
+    assert app.session_state["_candidate_lab_gi_halt"]
+    assert app.session_state["_candidate_lab_session"] is session
+    assert session.enc.state == before and session.enc.entries == before_entries
+    assert session.enc.halted
+    app.run()
+    assert not app.exception
+    assert any("PAUSED" in error.value for error in app.error)
+    assert not any(button.label == "Send" for button in app.button)
+    from candidate_lab.session import panel_problems
+    assert any("technical refusal" in p for p in panel_problems(session.dossier()))
+
+
+def test_faculty_does_not_commit_if_reader_fails_after_the_turn(monkeypatch, tmp_path):
+    configure(monkeypatch, tmp_path)
+    monkeypatch.setenv(candidate_lab.FLAG, candidate_lab.MODE_GI_CORE)
+    session = FacultySession("gi_bleed_57m")
+    before = deepcopy(session.enc.state)
+    monkeypatch.setattr(session, "panel", lambda *args: (_ for _ in ()).throw(RuntimeError("broken reader")))
+    with pytest.raises(candidate_lab.LabRefused, match="GI_DEVELOPMENT_TECHNICAL_FAILURE"):
+        session.order("Send a hemoglobin. Reassess in 10 minutes.")
+    assert session.enc.state == before and session.minute == 0 and not session.enc.entries
+    assert session.route_evidence()["halted"] is True
+    assert not session.route_evidence()["specimens"]
+
+
+def test_guard_reads_the_real_certification_status_not_a_preview_wrapper(monkeypatch):
+    import runtime_shadow as rs
+    import runtime_shadow_evidence as ev
+    member = rs.CORE_LINEAGE[-1]
+    monkeypatch.setattr(ev, "core_lineage_verdict", lambda: {
+        "ok": True, "active_core": member.version_id, "live_digest": member.digest,
+        "status": rs.CERTIFIED,
+    })
+
+    def previewed(entry):
+        return rs.CERTIFIED
+
+    previewed.real = lambda entry: rs.CANDIDATE
+    monkeypatch.setattr(ev, "successor_status", previewed)
+    refused = rs.gi_development_lineage()
+    assert refused["real_certification_status"] == rs.CANDIDATE
+    assert refused["ok"] is False
+    previewed.real = lambda entry: rs.CERTIFIED
+    assert rs.gi_development_lineage()["ok"] is True

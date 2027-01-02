@@ -110,7 +110,7 @@ REFUSALS = (NOT_A_FINITE_NUMBER, FIELD_NOT_DECLARED, MINUTE_NOT_AN_INTEGER, AVAI
 
 #: Por qué un valor que viaja por esta ruta **no** es el del paciente. La primera es propia de la ruta; las demás
 #: las reenvía el sitio de escritura, para que no haya dos listas de lo mismo.
-THE_ROUTE_IS_NOT_A_READER = "no_screen_and_no_report_reads_this_route"
+THE_ROUTE_IS_NOT_A_READER = "no_resident_encounter_reader_or_runtime_grant_reads_this_route"
 
 
 class LaboratoryRouteRefused(Exception):
@@ -239,7 +239,7 @@ def authority_problems() -> list:
     La primera es de la ruta; las demás se **reenvían** del sitio de escritura en vez de copiarse, para que una sola
     lista pueda quedarse desactualizada.
     """
-    return [f"{THE_ROUTE_IS_NOT_A_READER}: ninguna pantalla ni ningún informe pide un valor por esta ruta",
+    return [f"{THE_ROUTE_IS_NOT_A_READER}: la pantalla docente experimental sí la lee, la sala del residente no",
             *laboratory_site.authority_problems()]
 
 
@@ -248,5 +248,5 @@ def what_this_route_does_not_do() -> tuple:
             "no declara ningún tiempo de proceso del laboratorio: lo recibe, medido del motor que ya lo tiene",
             "no infiere el minuto en que el residente conoció un resultado: si nadie lo registró, dice que nadie lo leyó",
             "no concede autoridad: `authority_problems()` nunca está vacía",
-            "no cambia lo que ve el residente: ninguna pantalla la importa",
+            "no cambia lo que ve el residente: sólo la pantalla experimental docente la alcanza",
             "no corre fisiología y no importa el núcleo: importa sólo `laboratory_site`")

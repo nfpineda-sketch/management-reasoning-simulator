@@ -79,6 +79,10 @@ from typing import Any, Mapping
 #: La bandera del operador. Sólo del entorno del PROCESO: nombrada en un Secret de Streamlit, se niega.
 FLAG = "MRS_CANDIDATE_LAB"
 MODE_ON = "on"
+# Explicit development-only execution path. The existing "on" mode remains
+# the comparison laboratory. This does not grant production or pilot access.
+MODE_GI_CORE = "gi-core"
+MODES = (MODE_ON, MODE_GI_CORE)
 FACULTY_ROLES = ("faculty", "admin")
 
 #: Los dos casos de la familia que el mandato prioriza. No hay un tercero: el adaptador registrado certifica estos.
@@ -96,9 +100,11 @@ STORE_FLAG = "MRS_CANDIDATE_LAB_STORE"
 #: Las cinco banderas que abren o configuran la AUTORIDAD viva. Ninguna puede estar nombrada en este proceso: el
 #: laboratorio no es un camino hacia la autoridad y no comparte proceso con ella.
 AUTHORITY_FLAGS = ("MRS_PHASE3_AUTHORITY", "MRS_PHASE3_AUTHORITY_SNAPSHOT", "MRS_PHASE3_AUTHORITY_TONE_SNAPSHOT",
-                   "MRS_PHASE3_AUTHORITY_ENVIRONMENT", "MRS_PHASE3_AUTHORITY_STORE")
+                   "MRS_PHASE3_AUTHORITY_ENVIRONMENT", "MRS_PHASE3_AUTHORITY_STORE",
+                   "MRS_PHASE14_SUBSTITUTION")
 #: Las otras páginas docentes y el piloto. Un proceso corre una, porque cada una sustituye el tablero de la cuenta.
-OTHER_ENVIRONMENTS = ("MRS_FACULTY_DEVELOPMENT_REVIEW", "MRS_PHASE3_GI_PILOT", "MRS_CURRICULUM_CANDIDATE_REVIEW")
+OTHER_ENVIRONMENTS = ("MRS_FACULTY_DEVELOPMENT_REVIEW", "MRS_PHASE3_GI_PILOT",
+                      "MRS_CURRICULUM_CANDIDATE_REVIEW", "MRS_TRAJECTORY_PACKAGE")
 #: El piloto con residentes, que sigue pospuesto.
 PILOT_FLAGS = ("MRS_PILOT", "MRS_PILOT_RESIDENTS")
 #: La vista previa de certificación. No es un interruptor de producción, y por eso no corre en este proceso.
@@ -190,12 +196,13 @@ def decide(environ: Mapping[str, str] | None = None, *, accounts: bool = False, 
     if not raw:
         return record
     record["requested"] = True
+    record["mode"] = raw
     authority = sorted(name for name in AUTHORITY_FLAGS if str(live.get(name, "") or "").strip())
     others = sorted(name for name in OTHER_ENVIRONMENTS if str(live.get(name, "") or "").strip())
     pilots = sorted(name for name in PILOT_FLAGS if str(live.get(name, "") or "").strip())
     store = _store_problem(str(live.get(STORE_FLAG, "") or "").strip())
     conditions = {
-        "process_flag": raw == MODE_ON,
+        "process_flag": raw in MODES,
         "not_in_secrets": not bool(in_secrets),
         "shadow": str(live.get(SHADOW_FLAG, "") or "").strip() == SHADOW_MODE,
         "shadow_family": _shadow_family_named(str(live.get(SHADOW_FAMILIES_FLAG, "") or "")),
@@ -210,7 +217,7 @@ def decide(environ: Mapping[str, str] | None = None, *, accounts: bool = False, 
         "not_streamlit_cloud": not bool(on_cloud),
     }
     problems = {
-        "process_flag": f"{FLAG} must be exactly {MODE_ON!r} in the process environment; it is {raw!r}",
+        "process_flag": f"{FLAG} must be exactly one of {MODES!r} in the process environment; it is {raw!r}",
         "not_in_secrets": f"{FLAG} was named in Streamlit Secrets; this environment is named by the operator's "
                           f"process environment and nowhere else",
         "shadow": f"{SHADOW_FLAG} must be {SHADOW_MODE!r}: the candidate core runs through the shadow session, and "

@@ -217,6 +217,18 @@ def severity(state):
     return round(score, 1)
 
 
+def gi_development_shadow(state, *, generation, bound_tone):
+    """The declared headless/application bridge, not another core importer."""
+    import runtime_shadow
+    return runtime_shadow.gi_development_session(
+        state, generation=generation, bound_tone=bound_tone)
+
+
+def gi_development_lineage():
+    import runtime_shadow
+    return runtime_shadow.gi_development_lineage()
+
+
 class Encounter:
     """One case on the family branch of the page's order path, without Streamlit."""
 

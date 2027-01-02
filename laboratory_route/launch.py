@@ -8,7 +8,9 @@ import streamlit as st
 import candidate_lab
 import candidate_lab.ui as ui
 
-decision = candidate_lab.decide(accounts=True, role="faculty")
+decision = candidate_lab.decide(accounts=True, role="faculty",
+                                on_cloud=candidate_lab._on_cloud(),
+                                in_secrets=candidate_lab._in_secrets(st, candidate_lab.FLAG))
 if not decision.get("enabled"):
     st.title("GI development route")
     st.error("CANDIDATE PHYSIOLOGY LAB UNAVAILABLE")

@@ -15,7 +15,6 @@ from uuid import uuid4
 
 import family_engine
 import pilot_acceptance
-import runtime_shadow
 
 from laboratory_route import collection, successor, source_control
 from laboratory_route import AVAILABILITY, SPECIMEN
@@ -133,22 +132,19 @@ class DevelopmentEncounter:
     encounter (including ledger, shadow, time, and pending results). It does
     not retry using legacy measurements. A failure stops this attempt.
     """
-    def __init__(self, variant, *, generation=None, bound_tone=False, core_source_control=False):
+    def __init__(self, variant, *, generation=None, bound_tone=False, core_source_control=False,
+                 require_certified=False):
         _require(pilot_acceptance.family_of(variant) == "gi_bleed", "NOT_A_GI_ENCOUNTER")
         self.generation = generation if generation is not None else uuid4().hex
         self._encounter = pilot_acceptance.Encounter(variant)
-        environment = {runtime_shadow.FLAG: runtime_shadow.MODE_SHADOW_COMPARE}
-        if bound_tone:
-            # Only the existing ratified development snapshots: no authority
-            # switch and no new pressure or vasopressor parameter.
-            import runtime_pressure_snapshot as pressure
-            import runtime_tone_snapshot as tone
-            environment.update({pressure.SNAPSHOT_FLAG: pressure.SNAPSHOT_ID,
-                                tone.TONE_SNAPSHOT_FLAG: tone.SNAPSHOT_ID})
-        self._encounter.shadow = runtime_shadow.ShadowSession.start(
+        self._certified = require_certified
+        self._lineage = None
+        if require_certified:
+            self._lineage = self._check_lineage()
+        self._encounter.shadow = pilot_acceptance.gi_development_shadow(
             self._encounter.state,
-            environ=environment,
             generation=self.generation,
+            bound_tone=bound_tone,
         )
         session = self._encounter.shadow
         _require(session is not None and not session.failures and not session.gaps,
@@ -156,6 +152,15 @@ class DevelopmentEncounter:
         self.core_source_control = core_source_control
         self.specimens = {}
         self.halted = None
+
+    def _check_lineage(self):
+        result = pilot_acceptance.gi_development_lineage()
+        _require(result.get("ok") is True, "GI_DEVELOPMENT_REQUIRES_REAL_CERTIFIED_CORE")
+        identity = (result.get("active_core"), result.get("live_digest"))
+        _require(all(identity), "GI_DEVELOPMENT_LINEAGE_IDENTITY_MISSING")
+        _require(self._lineage is None or self._lineage == identity,
+                 "GI_DEVELOPMENT_LINEAGE_CHANGED")
+        return identity
 
     @property
     def encounter(self):
@@ -175,6 +180,12 @@ class DevelopmentEncounter:
 
     def order(self, text):
         _require(self.halted is None, "DEVELOPMENT_ENCOUNTER_HALTED")
+        if self._certified:
+            try:
+                self._check_lineage()
+            except Exception as exc:
+                self.halted = str(exc)
+                raise
         working = deepcopy(self._encounter)
         journal = deepcopy(self.specimens)
         start = working.minute

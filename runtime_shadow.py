@@ -1387,6 +1387,34 @@ def active_core() -> dict:
     return {"core_version": entry.version_id if entry is not None else "NOT_IN_THE_LINEAGE", "core_digest": live}
 
 
+def gi_development_session(state, *, generation, bound_tone):
+    """Open the existing GI runner for the isolated development encounter.
+
+    The caller crosses through pilot_acceptance, never through a new
+    importer of the shadow layer or a private pressure/tone implementation.
+    """
+    environment = {FLAG: MODE_SHADOW_COMPARE}
+    if bound_tone:
+        import runtime_pressure_snapshot as pressure
+        import runtime_tone_snapshot as tone
+        environment.update({pressure.SNAPSHOT_FLAG: pressure.SNAPSHOT_ID,
+                            tone.TONE_SNAPSHOT_FLAG: tone.SNAPSHOT_ID})
+    return ShadowSession.start(state, environ=environment, generation=generation)
+
+
+def gi_development_lineage() -> dict:
+    """The real certified lineage needed by the routed application experiment."""
+    import runtime_shadow_evidence as evidence
+    result = evidence.core_lineage_verdict()
+    entry = next((member for member in CORE_LINEAGE if
+                  member.version_id == result.get("active_core")), None)
+    if entry is not None:
+        real = getattr(evidence.successor_status, "real", evidence.successor_status)
+        result["real_certification_status"] = real(entry)
+    result["ok"] = bool(result.get("ok") and result.get("real_certification_status") == CERTIFIED)
+    return result
+
+
 def family_versions(family: str, parameter_snapshot: str | None = None) -> dict:
     """``versions()`` plus what depends on the family: the golden every divergence is classified against.
 

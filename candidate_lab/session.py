@@ -121,7 +121,7 @@ class LabSession:
         if str(case_id) not in CASES:
             raise LabRefused(f"{case_id!r} is not one of the lab's cases: {list(CASES)}")
         self._environ = None if environ is None else dict(environ)
-        self.require_configuration()
+        self.mode = self.require_configuration()["mode"]
         import pilot_acceptance
         self.case_id = str(case_id)
         factory = pilot_acceptance.Encounter if encounter_factory is None else encounter_factory
@@ -149,6 +149,8 @@ class LabSession:
             raise LabRefused("CANDIDATE_LAB_CONFIGURATION_INCOMPLETE: " + "; ".join(
                 problem for problem in decision["problems"]
                 if str(problem).split(":", 1)[0] in set(missing)))
+        if getattr(self, "mode", decision["mode"]) != decision["mode"]:
+            raise LabRefused("CANDIDATE_LAB_MODE_CHANGED: begin a new encounter")
         return decision
 
     # -- el reloj -----------------------------------------------------------------------------------------
@@ -799,4 +801,6 @@ def panel_problems(dossier: Any) -> list:
         if problems:
             break
     problems.extend(str(item) for item in dossier.get("clock_problems") or ())
+    if (dossier.get("development_gi_route") or {}).get("halted"):
+        problems.append("GI development encounter halted for a technical refusal; not judgeable as a completed course")
     return problems

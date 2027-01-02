@@ -308,3 +308,78 @@ las instantáneas ratificadas, todas verdes; 56/56 regresiones activas en
 el bloque del coordinador y el laboratorio. El numerador oficial de R2/R3
 no se cambia: aún es necesario integrar la ruta en la autoridad de la
 aplicación, no dar por sustituidos los otros dominios por estos recorridos.
+
+## Noveno avance: el coordinador de GI llega a `app.py`
+
+La sucesión deja de depender de un lanzador aparte. La entrada docente
+existente de la aplicación admite un segundo modo explícito:
+`MRS_CANDIDATE_LAB=gi-core`. El modo anterior (`on`) sigue siendo la
+comparación original. Se conservan las trece condiciones de acceso: cuenta
+individual con rol docente, proceso local, sin Secrets, sin piloto, sin
+vista previa, sin autoridad viva ni entornos de revisión concurrentes,
+casos del banco sin generación y un almacén fuera del repositorio. No es
+un modo para Streamlit Cloud ni se activa en `demo-estable`.
+
+Preparación local, además de la configuración de cuentas ya existente:
+
+```sh
+export MRS_CANDIDATE_LAB=gi-core
+export MRS_PHASE3_SHADOW=shadow_compare
+export MRS_OFFLINE_CASES=1
+export MRS_CANDIDATE_LAB_STORE=/ruta/privada/fuera/del/repositorio
+python -m streamlit run app.py
+```
+
+La ruta se abre exclusivamente por el puente de sombra declarado de
+`pilot_acceptance`. Se comprueba el linaje **real** certificado al abrir y
+antes de cada orden; un cambio de identidad o una negativa técnica no
+publica un turno, no reinicia el caso en el motor anterior y no se interpreta
+como desenlace clínico. Se conserva el último estado válido para inspección
+pero se impide continuar y marcarlo como trayecto completo. El cambio de
+modo tampoco migra silenciosamente un encuentro existente.
+
+En esta ruta concreta, las muestras de laboratorio soportadas se leen del
+núcleo en el momento de extracción y su identidad se conserva hasta la
+publicación; los tratamientos retenidos se liberan sólo por su muestra
+específica. El criterio existente de endoscopia lee la presión y la
+hemoglobina del núcleo, sin modificar el umbral ni la duración. La tabla
+clínica de laboratorio muestra resultados disponibles por muestra, no la
+verdad fisiológica continuamente actualizada. La información que estaba
+disponible al decidir queda en el expediente, sin inferir comprensión.
+La tabla de comprobación de la hemostasia es evidencia para el docente,
+no una nueva recomendación de manejo. El gas acoplado sigue explícitamente
+fuera de la transferencia.
+
+Esto constituye una **ruta ejecutable de desarrollo en la aplicación**,
+no la concesión oficial de todos los dominios del encuentro del residente.
+El motor heredado todavía integra otros campos y parte de las consecuencias
+indirectas; `COMMON_CORE_RUNTIME_AUTHORITY` continúa en `False`. Los
+requisitos históricos de cierre y el denominador oficial no se reescriben
+para contar esta ruta como si fuera la autoridad del piloto. No se modifican
+las fuentes del núcleo, el lector, las concesiones ni los registros sellados.
+No hay validación clínica ni educativa ni se crea ninguna cuenta real en las
+pruebas de la aplicación: sólo se sustituye el proveedor de cuenta por una
+cuenta sintética que prueba el portón real de acceso.
+
+### Siguiente corte de sustitución, sin esperar otra certificación
+
+La lectura del coordinador muestra el punto que falta para que este
+recorrido sea una sustitución integral y no coexistencia de motores:
+`successor.execute` todavía llama `family_engine._minute` y `_surface`.
+En el primero, el estado heredado de circulación se mueve con fluidos y
+sangre; al inicio de la iteración también se lee la perfusión para contabilizar
+recuperación. En el segundo, la presión local y la saturación preceden a la
+escalera mental, y el relleno local precede a sus etiquetas y a la entrega
+oculta. Escribir únicamente la presión publicada después de `_surface` no
+retiraría esas dependencias. La exploración _POCUS_ usa asimismo
+`_gi_bleed_pocus` con el índice heredado de circulación y la recuperación
+hemostática, que no es una lectura directa de volumen intravascular.
+
+El próximo corte debe separar el avance logístico y sus recibos del cálculo
+fisiológico a cada minuto, entregar el estado del núcleo al lector **antes**
+de toda consecuencia dependiente y conciliar los recibos del minuto con
+los del curso final. No se asigna una nueva equivalencia a `circulation`,
+ni se activa un panel de gases incompleto para obtener un numerador mayor.
+Las trayectorias docentes y los controles falsadores de esta rama se pueden
+seguir usando mientras se construye ese corte; no dependen de repetir la
+certificación del núcleo activo para cada cambio de aplicación.
