@@ -476,3 +476,11 @@ por separado: no se contabilizan como terminados hasta leer sus resultados.
 
 El ejecutor de regresiones cerró **56/56 activas**, 10 retiradas. Se conserva
 la exigencia de comprobación de derivados; este checkpoint no es promoción.
+
+El barrido ampliado del laboratorio cerró con **78 aprobadas, 3
+deseleccionadas** (los recorridos largos ya se habían comprobado en el
+candidato anterior; no se emplea este conteo como certificación). El
+control de pantalla de la actividad también guarda y vuelve a leer el
+archivo de evidencia: sobreviven los recibos exactos y la actividad sin
+sumarse a las decisiones. El resultado del generador global de derivados
+sigue pendiente; no se declara una comprobación integral nueva.

@@ -283,3 +283,13 @@ def test_application_activity_uses_same_specimen_clock_without_creating_order(mo
     assert len(evidence["decision_information"]) == count
     assert evidence["information_activities"][0]["not_a_resident_order"]
     assert not session.clock_problems()
+    # The activity and the exact release survive the actual evidence export;
+    # they do not inflate the number of resident decisions.
+    from candidate_lab import evidence as archive
+    next(x for x in app.button if x.label == "Store this trajectory").click().run()
+    assert not app.exception
+    saved = archive.read(app.session_state["_candidate_lab_saved"]["path"])
+    assert saved["development_gi_route"]["information_activities"] == evidence["information_activities"]
+    assert saved["development_gi_route"]["specimen_linked_execution"] == evidence["specimen_linked_execution"]
+    assert len(saved["development_gi_route"]["decision_information"]) == count
+    assert saved["minutes"][-1]["minute"] == 11
