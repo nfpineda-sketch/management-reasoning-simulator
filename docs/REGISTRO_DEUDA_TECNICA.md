@@ -20448,3 +20448,179 @@ unos 19 minutos), y su procedencia viaja en la salida. Las cifras 3 y 4 valen 1 
 la presión de GI: son dos vistas de un logro, no dos logros.
 
 **Criterio de retiro:** no aplica; es el censo vigente del denominador. Documento: `docs/PHASE17_INTEGRATION_DENOMINATOR.md`.
+### `TD-3050` · El tramo reservado de esta línea leía `None` con su nombre escrito treinta líneas más arriba
+
+**Estado: cerrada el 2027-01-01 · reparada la entrada duplicada; lo que el defecto destapa de la tabla sigue
+abierto.**
+
+El commit `bcf5922c` declaró por adelantado los cinco tramos de las líneas de la integración efectiva de GI, y dejó
+**sin retirar** la entrada `(3050, 3099): None` que ya existía treinta líneas más abajo. En un diccionario de Python
+la segunda entrada de una clave gana en silencio, de modo que `RANGOS_RESERVADOS[(3050, 3099)]` devolvía `None` con
+`"phase-17-gi-arrival"` escrito arriba. **[MEDIDO]** `siguiente_tramo_libre()` lo ofrecía como tramo **libre** a la
+línea siguiente, que es exactamente la colisión que esa tabla existe para prevenir, y
+`problemas_de_asignacion()` devolvía `[]` porque su guarda 3 sólo exige que un tramo libre no contenga
+declaraciones, y el tramo todavía no tenía ninguna.
+
+Reparado retirando la entrada duplicada —**no** reclamando el tramo por segunda vez— y conservando `(3300, 3349):
+None` como el tramo libre que `si_no_queda_ninguno` prescribe. Las otras **cinco** claves repetidas del bloque
+—2550, 2650, 2750, 2800 y 2850— se comprobaron una por una y **no** tienen este defecto: en las cinco el nombre está
+escrito **después** del `None`, así que el nombre gana.
+
+**Lo que queda abierto, y no se repara aquí.** La tabla **permite** claves repetidas sin decir nada: no hay ninguna
+guarda que las detecte, y la que existe mira el diccionario ya evaluado, donde la repetición ya desapareció. Una
+guarda que lea la **fuente** con el mismo `re` que `test_gi_arrival_balance::test_a2` cerraría la clase entera, pero
+pertenece al archivo de la asignación central, que es de la rama de integración y lo editan cinco líneas a la vez
+esta misma noche.
+
+**Criterio de retiro:** que `problemas_de_asignacion()` lea la fuente del bloque y rechace una clave repetida,
+cualquiera que sea el orden de sus dos entradas.
+
+### `TD-3051` · La cuenta de volumen intravascular no es por paciente: de siete cantidades, los dos difieren en una
+
+**Estado: abierta · medida; es el empate del criterio 4 del apartado 3 y no se resuelve con una medición.**
+
+**[MEDIDO]** sobre los dos casos al minuto 120 con la base seleccionada entera: sangre perdida 1076,50 mL, relleno
+transcapilar 196,59 mL, contenido eritrocitario 0,736078 y volumen neto −879,91 mL salen **idénticos al mililitro** en
+`gi_bleed_57m` y en `gi_bleed_72f`. La **única** de las siete cantidades del apartado 10 que los distingue es la
+hemoglobina (6,3225 contra 6,0394 g/dL), y sólo porque sus concentraciones de llegada difieren.
+
+La causa es estructural y está nombrada: la tasa de pérdida y el núcleo del cristaloide son **de familia**, y
+**ningún caso declara su propio volumen circulante** (`D0`, fila 3 de las quince cantidades: «la referencia
+euvolémica no la declara ningún caso»). Un varón de 57 años y una mujer de 72 no tienen la misma volemia, y hoy el
+modelo dice que sí.
+
+**Lo que NO se hace aquí.** Declarar un volumen circulante por paciente es escribir una magnitud clínica sobre dos
+pacientes concretos, y el repositorio no tiene ancla para ninguno de los dos. `C-D24` ya tiene abierta la mitad
+gemela de esta pregunta para la banda de severidad de llegada.
+
+**Criterio de retiro:** una decisión docente que declare el volumen circulante de cada uno de los dos casos, o que
+declare expresamente que la cuenta de volumen es de familia y por qué.
+
+### `TD-3052` · La cifra «0,05 g/dL por unidad» de `GI-D2` es un artefacto de medición, no una magnitud del motor
+
+**Estado: abierta · el hallazgo está medido; corregir la fila del registro único es una edición de ese registro.**
+
+La fila `GI-D2` descansa sobre «el núcleo sube ≈0,94 g/dL por unidad y el motor heredado ≈0,05 (0,1 g/dL por dos
+unidades, 1,3 por cuatro)», y de ahí saca su requisito: «un ancla clínica de g/dL, que fija las dos». **[MEDIDO]** el
+motor heredado **declara** 0,85 g/dL por unidad (`family_engine._minute: hemoglobin += blood * .85`, leído por
+`clinical_core.legacy_adapter.LEGACY_LITERALS`) y el núcleo mide entre 0,93 y 1,05 según el estado: **un 20 %, no un
+orden de magnitud**.
+
+Las dos causas del 0,05 están medidas y son de instrumentación, no de fisiología: (1) una unidad se entrega a
+**1/30 U/min**, así que tarda 30 minutos y dos tardan 60, de modo que una lectura antes de que termine mide una
+transfusión a medio poner; y (2) lo que el residente lee está **redondeado a un decimal**
+(`result["hemoglobin_g_dl"] = round(f["hemoglobin"], 1)`), así que una ganancia real avanza en escalones de 0,1.
+
+**Por qué importa y no es cosmético.** Con las constantes declaradas, por conservación de masa cada una implica una
+unidad de concentrado perfectamente posible —18,88 g/dL la del heredado, 18,34 a 23,07 la del núcleo, contra los 20,0
+que el repositorio declara—, de modo que **el ancla clínica que la fila pedía no decidiría nada**: las dos caben. Lo
+que sí decide es la **forma**: la del heredado es un paso fijo que no lee contenido, volumen ni hemorragia
+concurrente, y la del núcleo emerge de los tres. Eso es lo que el apartado 11 del mandato exige, y se resuelve sin
+ninguna cifra aprobada.
+
+**Criterio de retiro:** que la fila `GI-D2` del registro único publique la constante declarada del heredado (0,85) y
+sus dos causas de instrumentación, y que su requisito deje de ser un ancla de magnitud.
+
+### `TD-3053` · La base viaja entera: mezclar la tasa de un punto con la escala de precarga de otro detiene al paciente
+
+**Estado: abierta · el defecto de medición está reparado y publicado; lo que destapa de la tabla de bases sigue
+abierto.**
+
+La primera medición de esta línea aplicó la tasa del punto ratificado (8,970853509 mL-eq/min) **sobre la escala de
+precarga del punto comprometido** (833,333 mL-eq en vez de 2697,136369656) y concluyó que el paciente no tratado se
+detiene en el minuto 74 con `UnresolvedBoundary`. **[MEDIDO]** la conclusión era **falsa**: con la base entera los
+dos casos llegan al minuto **291** y el horizonte publicado de 120 minutos **sí es alcanzable**, con la presión al
+minuto 120 en 54/33 (PAM 40) contra 58/36 (PAM 43) de la base en sombra.
+
+La causa estaba escrita en la fila que la propia medición citaba. `FD-RATE-17`: la tasa «nunca es una coordenada
+independiente: es `c × escala` del punto ratificado, identificada JUNTO con la escala y el núcleo». **[MEDIDO]** en
+mililitros por minuto las dos bases difieren **3,5883 veces**; normalizadas por su propia escala, que es la unidad en
+la que la identificación las fijó, difieren **1,1087 veces**, es decir un 10,87 %. Toda comparación de las dos tasas
+crudas compara dos unidades distintas.
+
+La medición incorrecta **se conserva** como control negativo (`course(..., rate_only=True)`,
+`test_gi_arrival_balance::test_d5c`) en vez de borrarse, porque demuestra que la propiedad «la base viaja entera» no
+es retórica: el mismo caso pasa del minuto 74 al 291 según se aplique media base o entera.
+
+**Lo que queda abierto, y no se repara aquí.** Nada en el repositorio **obliga** a que las once magnitudes de un
+punto viajen juntas: `runtime_pressure_snapshot` tiene `apply_profile`, `apply_writers` y `apply_interventions` como
+**tres** funciones separadas, y llamar a una sin las otras es exactamente lo que esta línea hizo sin darse cuenta.
+Una guarda que exija las tres o ninguna cerraría la clase entera, y pertenece a ese módulo.
+
+**Criterio de retiro:** que aplicar un punto de desarrollo a medias sea imposible o ruidoso, no silencioso.
+
+### `TD-3054` · La capacidad del relleno de plasma no es identificable por encima de 500 mL en nada observable
+
+**Estado: abierta · identificable sobre la base entera pero por debajo de la resolución del canal; se conserva en su
+valor comprometido y no se elige.** La primera redacción de esta deuda decía «no identificable» a secas y **era
+incompleta**: lo era sobre la base en sombra, no sobre la base seleccionada entera. Las dos mediciones van abajo.
+
+**[MEDIDO]** sobre los 27 puntos de la rejilla publicada (`plasma_refill_target_share` 0,25/0,5/0,75 ×
+`plasma_refill_tau_min` 60/120/240 × `plasma_refill_capacity_ml` 100/500/1000), los puntos con capacidad 500 y 1000
+dan la caída de hemoglobina a 120 minutos **idéntica al dígito** en todas las combinaciones, porque la meta del
+relleno es `share × perdido` y con 2,5 mL/min durante 120 minutos nunca llega a 500 mL. La capacidad sólo **muerde**
+en 100 mL.
+
+Es la misma clase de hallazgo que la no identificabilidad de la reserva de extracción (`TD-2301`) y que la
+degeneración del producto `reserva × entrega` de `D0` §4: el parámetro no es difícil de identificar, **no entra** en
+lo que se observa. Conservarlo en 1000 mL no es una elección: es dejar quieto lo que no se puede resolver.
+
+**Lo que cambia bajo la base seleccionada. [MEDIDO, Y ESTO CAMBIÓ AL REHACERLO]** sobre esa base **entera**
+—tasa y escala de precarga juntas, como `FD-RATE-17` exige— lo vertido en el horizonte publicado no es 654,87 mL sino **1076,50**, de modo que
+`0,5 × 1076,50 = 538,25` **sí** pasa de 500 y la capacidad **sí** muerde: la caída a 120 minutos es 0,375085 g/dL con
+capacidad 500 y **0,377458** con capacidad 1000. O sea que la capacidad pasó de no ser identificable a serlo.
+
+Pero lo que la mueve son **0,0024 g/dL**, y el canal de la hemoglobina se publica con **un decimal**: la capacidad es
+identificable en la aritmética y **no** en nada que nadie pueda observar. Y por encima de 1000 vuelve a saturar
+(1000 y 2000 dan la misma cifra al sexto decimal), porque con `τ` 120 el relleno sólo llega a 196,59 mL en dos horas
+y nunca alcanza su objetivo. Sobre la base en sombra (`REFERENCE`) sigue sin ser identificable de ninguna manera:
+lo vertido es 300 mL, el objetivo 150, y 500, 1000 y 2000 dan cifras idénticas.
+
+**Criterio de retiro:** que el canal de la hemoglobina publique con resolución suficiente para que los 0,0024 g/dL
+entre capacidad 500 y 1000 se distingan, lo que haría la capacidad identificable **también** en lo observable; o una
+decisión docente que declare la capacidad fuera del alcance de GI. El criterio anterior —«un escenario en el que la
+meta pase de 500 mL»— **ya se cumple** sobre la base seleccionada entera y por eso se sustituye.
+
+### `TD-3055` · La hemoglobina tiene destino paralelo y sigue sin escritor registrado ni lector de la aplicación
+
+**Estado: abierta · 4 de las 6 pruebas causales del apartado 31 pasan; las dos que faltan exigen una concesión
+docente.**
+
+**[MEDIDO]** sobre el canal que el residente lee: el núcleo **produce** la hemoglobina como concentración, sus
+entradas son el contenido eritrocitario y el volumen del estado de sangre compartido, sus consecuencias dependientes
+son coherentes —la caída sin tratar y la ganancia por unidad son la misma cantidad y suben juntas— y el sistema
+**falla explícitamente** cuando no puede producirla (`CoreInvariantError` ante un relleno que no conserva). Las dos
+que no pasan son las dos que importan para la sustitución: **sus lectores no usan ese valor** —lo que el residente
+lee sale de `family_engine._diagnostic`, `result["hemoglobin_g_dl"] = round(f["hemoglobin"], 1)`— y **el heredado
+sigue gobernándolo**, que la línea anterior ya midió con el centinela de `family_state["hemoglobin"]`
+(6,7 → 99,9 g/dL, `docs/PHASE16_ENGINE_ATTRIBUTION.md` fila 20; la vigencia de los cinco sitios de los que esa
+medición depende se comprobó en la fuente y los cinco están).
+
+El destino paralelo **sí existe**: `laboratory_site` declara `hemoglobin_g_dl` desde que `GI-D5` se resolvió por la
+alternativa (a). Lo que no existe es un escritor registrado, un lector de la aplicación y el permiso para que lo que
+el residente lee cambie. La concesión viva de desarrollo nombra `sbp`, `dbp` y `map`, y **sólo** esos: extenderla al
+canal del laboratorio es una decisión docente, y esta línea no se la concede a sí misma.
+
+**Criterio de retiro:** una concesión docente versionada que extienda la autoridad viva de desarrollo de GI al canal
+del laboratorio, con su alcance explícito. Con ella, las otras cuatro pruebas ya están medidas.
+
+### `TD-3056` · Las dos formulaciones conservadas siguen coexistiendo en el árbol, y nada obliga a decir de cuál se habla
+
+**Estado: abierta · la selección es de esta línea y es provisional; el árbol sigue ejecutando las dos.**
+
+La selección de esta línea es una **lectura**: `test_gi_arrival_balance_analysis` mide sobre la base del punto
+ratificado y conserva las otras dos para sensibilidad. Lo que **no** hace es cambiar nada ejecutable, de modo que el
+árbol sigue exactamente como estaba: la autoridad viva de desarrollo de presión de GI ejecuta `e` 0,213115961 ·
+`s` 0,835 · `τ` 60,624 con tasa 8,970853509 sobre `gi_bleed_57m` y `gi_bleed_72f`
+(`runtime_pressure_snapshot.apply_interventions` y `apply_writers`), y el estudio en sombra de la sangre y
+`development_trajectory` ejecutan `e` 0,125 · `s` 0,6 · `τ` 30 con tasa 2,5 sobre **los mismos dos casos**.
+**[MEDIDO]** difieren 1,705 veces en la cantidad retenida inicial, 0,703 en la asintótica y 2,021 en la evolución.
+
+Alinearlos es lo que `C-D15` llama su alternativa (b), y esa fila lo rechaza con una razón que sigue en pie:
+«parece inocua y **no lo es**: movería el 5,00 % publicado de todos los informes de la Fase 9 sin ninguna revisión
+humana de por medio». Lo que esta línea aporta a esa fila es que la coexistencia **ya no es sólo una limitación
+declarada**: está medida en las dos cantidades que el apartado 10 manda identificar por separado, y las dos se mueven
+en direcciones opuestas, de modo que ningún estudio puede traducir sus cifras a las del otro.
+
+**Criterio de retiro:** una decisión docente sobre `C-D15`, o una guarda que exija a todo estudio de GI declarar cuál
+de las dos bases ejecuta.

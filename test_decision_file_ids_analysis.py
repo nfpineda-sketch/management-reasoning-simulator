@@ -567,6 +567,21 @@ RANGOS_RESERVADOS = {
     (3400, 3449): None,
     (3450, 3499): None,
     (3500, 3549): None,
+    # *[2027-01-02, al integrar: aqui seguia `(3300, 3349): None`, el hueco que `phase-17-gi-arrival` declaro cuando
+    # ese tramo aun estaba libre en su rama. Al unir los dos lados del conflicto quedo **debajo** del reclamo de
+    # `phase-17-integration-metrics`, de modo que el hueco ganaba y el tramo volvia a ofrecerse libre: el MISMO
+    # defecto de `bcf5922c`, una vuelta mas arriba. La diferencia es que esta vez lo cazo el verificador, antes de
+    # publicar, por la quinta regla `_reclamos_perdidos_al_colapsar()`, que lee la **fuente** por AST y no el
+    # diccionario ya evaluado. Retirarla no reclama nada: el valor que rige es el declarado arriba.]*
+    # *[2027-01-01, `phase-17-gi-arrival`: la entrada `(3050, 3099): None` que seguia aqui abajo se **retira**, y
+    # retirarla no es reclamar el tramo por segunda vez: el tramo ya lo reclama arriba el commit `bcf5922c`, y esta
+    # entrada era la **misma clave repetida**, de modo que la segunda ganaba en silencio y
+    # `RANGOS_RESERVADOS[(3050, 3099)]` devolvia `None` con el nombre escrito treinta lineas mas arriba. No es una
+    # hipotesis: `siguiente_tramo_libre()` ofrecia `(3050, 3099)` como tramo libre a la linea siguiente, que es
+    # exactamente la colision que esta tabla existe para prevenir. El tramo libre que `si_no_queda_ninguno` pide lo
+    # da `(3300, 3349)`, que queda. Las otras cinco claves repetidas del bloque --2550, 2650, 2750, 2800 y 2850--
+    # **no** tienen este defecto y se dejan como estan: en las cinco el nombre esta escrito DESPUES del `None`, asi
+    # que el nombre gana; se comprobo una por una.]*
 }
 
 #: El tamaño de un tramo. Una línea de una noche abrió como mucho 18 deudas, así que cien números dan margen de

@@ -179,7 +179,34 @@ pedidas sólo cuando el diff toca el núcleo, un paquete de sólo desarrollo o u
 **Sin** certificación técnica, validación clínica ni educativa, sin parámetro aprobado, sin canal propio para el sustrato ni para la depresión
 farmacológica, sin ampliar ninguna autoridad (`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`, `CONSCIOUSNESS_UNDER_TONE_UNRESOLVED` sigue
 abierta), sin cambiar lo que ve el residente, sin tocar el lector, `clinical_cases.py`, `validation/`, los baselines, las instantáneas ni ningún
-registro sellado anterior, sin tocar `demo-estable` ni su despliegue, y con el piloto **pospuesto**; `docs/PHASE2_AMENDMENT_7_CONSCIOUSNESS.md`]*.
+registro sellado anterior, sin tocar `demo-estable` ni su despliegue, y con el piloto **pospuesto**; `docs/PHASE2_AMENDMENT_7_CONSCIOUSNESS.md`]*. *[2027-01-01, `C-D35` a `C-D38` y `TD-3050` a `TD-3056`: **la llegada, el balance intravascular y la
+hemoglobina de GI medidas sobre una sola base**, en la rama `phase-17-gi-arrival`. Capa de **sólo lectura**, sin bandera y sin pantalla
+(`test_gi_arrival_balance_analysis.py` y su arnés, 41 pruebas, verdes con la vista previa de certificación y sin ella). Tres de las cuatro
+premisas del encargo resultaron **falsas al medirlas**: el tramo de deuda reservado leía `None` por una clave repetida (`TD-3050`, reparada);
+las formulaciones de retención del cristaloide **son tres y no dos** —el motor heredado retiene el **39,3443 %** de cada litro de forma
+permanente, 7,87 veces el estudio en sombra y 11,19 veces el punto ratificado—; y el paso por unidad del heredado **declara 0,85 g/dL**, no 0,05
+(`TD-3052`). La cantidad retenida y su evolución se identifican **por separado** y **se mueven en direcciones opuestas** entre las dos
+formulaciones del núcleo (1,705× inicial, 0,703× asintótica, 2,021× la evolución), de modo que **promediarlas da una cuarta formulación**
+—4,7759 % contra un punto medio de 4,2582 %— y por eso el mandato lo prohíbe. La configuración de trabajo seleccionada es el **punto ratificado
+que la autoridad viva de desarrollo ya ejecuta**, decidida por el **criterio 3** (evidencia publicada e identificada contra anclas docentes) y
+marcada `PROVISIONAL_DEVELOPMENT_CONFIGURATION_NOT_CLINICALLY_VALIDATED`; las otras dos quedan **conservadas** para sensibilidad y **ninguna
+magnitud se eligió**: los tres valores ya estaban pinchados. `GI-D1` y `GI-D2` quedan resueltas **en su forma y no en su magnitud**: la pérdida
+de sangre entera mueve la concentración **exactamente 0,0000 g/dL** y las cuatro mecánicas **suman exacto**; la respuesta por unidad **emerge**
+(28 valores distintos, 0,8122 a 1,1419 g/dL, baja con la dosis y cambia con el sangrado concurrente) frente al paso fijo del heredado; y la
+caída de 1,08 g/dL del heredado **no es alcanzable** por el relleno de plasma sobre la base en sombra ni en el límite de la conservación (máximo
+0,4786) aunque **sí** lo es sobre la base entera del punto ratificado, y sólo en ese límite (1,5691, reponiendo cada mililitro al instante; el
+núcleo **se niega** a pasar de una fracción de 1,0), de modo que la palanca de `GI-D1` **no es la constante del relleno sino cuánto se ha
+perdido**. `C-D13` queda contestada **sin
+mover ningún término**: sobre la base seleccionada la dosis canónica de dos unidades vuelve al volumen de llegada en el **minuto 66,88**, dentro
+del horizonte publicado. Un error **de esta línea**, medido y conservado como control negativo (`TD-3053`): aplicar la tasa del punto ratificado
+sobre la escala de precarga del punto comprometido detiene al paciente en el minuto 74, y con la base **entera** llega al 291 — la tasa es
+`c × escala` (`FD-RATE-17`), de modo que las dos bases difieren **3,5883 veces** en crudo y **1,1087** normalizadas, y correr la base entera sube
+la caída sin tratar de 0,0951 a **0,3775 g/dL** sin mover ningún parámetro del relleno. De las **seis pruebas causales** del apartado 31 pasan **4 de 6** en los dos dominios, y las dos que faltan —que sus
+lectores usen el valor y que el heredado deje de gobernarlo— exigen una **concesión docente que esta línea no tiene y no se concede**
+(`C-D38`, `TD-3055`): **ningún dominio queda transferido**. **Sin** tocar `clinical_core/`, el lector, `family_engine.py`, `clinical_cases.py`,
+`validation/`, los baselines, las concesiones, las instantáneas ni ningún registro sellado; sin abrir ninguna enmienda, sin re-ligar ninguna
+concesión, sin ampliar ninguna autoridad (`COMMON_CORE_RUNTIME_AUTHORITY` sigue en `False`), sin cambiar lo que ve el residente, sin pantalla,
+sin persistir nada, sin IA y con el piloto **pospuesto**; `docs/PHASE17_GI_ARRIVAL_AND_INTRAVASCULAR_BALANCE.md`]*.
 
 ## Privacidad y procedencia
 - No commitear datos reales, respuestas externas, secretos ni nombres de médicos.
