@@ -164,6 +164,9 @@ def validate_assisted_adjustment(state, parsed):
         if (airway_pharmacology.sedated_now(f) or airway_pharmacology.paralysed(f)
                 or f.get("sedation_bp_drop") or any(analgesia.sedation(state))):
             return None, "GI extubation with unresolved pharmacology is not represented."
+        effects = f.get("common_core_airway_drug_reading", {}).get("active", {})
+        if effects.get("motor_block") or effects.get("hypnosis"):
+            return None, "GI withdrawal while motor or hypnotic effects are observed is not represented."
         checked, error = _validate(state, {"actions": reassess})
         return (None, error) if error else ([a, *checked], None)
     a, error = complete_active_order(state, adjustments[0])
@@ -268,7 +271,9 @@ def require_unaffected_airway(state):
     f = state["family_state"]
     if (f.get("sedation_at") is not None or f.get("paralysis_until") is not None
             or f.get("sedation_infusion") or f.get("sedation_bp_drop")
-            or f.get("ketamine_mg") or any(analgesia.sedation(state))):
+            or f.get("ketamine_mg") or f.get("morphine_mg")
+            or f.get("morphine_relief") or f.get("morphine_preload_drop")
+            or any(analgesia.sedation(state))):
         raise CollectionRefused("GI_CORE_AIRWAY_PHARMACOLOGY_WITNESS_REQUIRED")
 
 
@@ -346,3 +351,78 @@ def airway_effect_observation(mirrored, witnesses_by_order, minute, *, delivered
         "clinical_validation": False,
         "runtime_authority": False,
     }
+
+
+def validate_candidate_drug_bundle(state, parsed, adapter):
+    """Separate supported boluses only, with the normal validator and ledger.
+
+    A witnessed effect is neither a dose model nor an indication to give it.
+    Restrict to already established invasive support, IV bolus, no delayed or
+    simultaneous medication, fixed authored observations, and reassessment.
+    """
+    actions = parsed.get("actions", [])
+    # Legacy opioid analgesia also carries a preload effect and can have
+    # central effects below a categorical sedation threshold; neither may
+    # silently coexist with this pharmacodynamic witness port.
+    if any(a.get("type") == "opioid_analgesia" for a in actions):
+        raise CollectionRefused("GI_OPIOID_PRELOAD_AND_ANALGESIA_NOT_REPRESENTED")
+    drug = [a for a in actions if a.get("type") in AIRWAY_PHARMACOLOGY_KINDS]
+    if not drug:
+        return
+    if not getattr(adapter, "pharmacology_by_order", None):
+        refuse_unrepresented_airway_orders(parsed)
+    if (len(drug) != 1 or len(actions) != 2 or
+            sum(a.get("type") == "reassessment" and bool(a.get("delay_min")) for a in actions) != 1
+            or not state["family_state"].get("invasive")):
+        raise CollectionRefused("GI_DRUG_REQUIRES_SEPARATE_SUPPORTED_BOLUS_AND_REASSESSMENT")
+    from glucose_rescue import line_model
+    if line_model(state["family_state"]):
+        raise CollectionRefused("GI_DRUG_ACCESS_MODEL_NOT_REPRESENTED")
+    try:
+        return adapter.drug_witness(drug[0], state["sim_time"])
+    except (ValueError, TypeError) as exc:
+        raise CollectionRefused(str(exc)) from exc
+
+
+def execute_candidate_drug(state, action, adapter):
+    """Settle only logistics. No inherited drug effect or offset clock runs."""
+    from copy import deepcopy
+    try:
+        writer = adapter.drug_witness(action, state["sim_time"])
+    except (ValueError, TypeError) as exc:
+        raise CollectionRefused(str(exc)) from exc
+    summary = {k: action[k] for k in ("type", "agent", "dose_mg", "route")}
+    summary.update(label=f"{writer.agent}: witnessed bolus administered (experimental)",
+                   source="COMMON_CORE_EXPLICIT_AIRWAY_WITNESS", duration_min=0)
+    tr = state["treatments"]
+    tr.setdefault("administered_medications", []).append({
+        **{k: summary[k] for k in ("agent", "dose_mg", "route")},
+        "time_min": state["sim_time"], "order_id": writer.id, "source": summary["source"]})
+    tr.setdefault("order_history", []).append(deepcopy(action))
+    return summary
+
+
+def drug_course_reading(course, state):
+    """Read the actual replayed core state and its source-owned observations.
+
+    No medication state exists merely because a prescription was written.
+    The core's minute records, not this surface, propagate drive and filling.
+    """
+    writers = [c for c in course.contributors
+               if getattr(c, "type_name", None) == "gi_explicit_airway_drug_witness_v1"
+               and c.start_minute < state.minute]
+    if not writers:
+        return None
+    rows = []
+    for writer in writers:
+        values = writer.observed_at(state.minute)
+        rows.append({"order_id": writer.id, "agent": writer.agent,
+                     "central_drive_loss": values[0], "vascular_tone_load": values[1],
+                     "hypnosis": values[2], "motor_block": values[3], "analgesia": values[4]})
+    flags = {key: any(row[key] for row in rows) for key in ("hypnosis", "motor_block", "analgesia")}
+    if flags["motor_block"] and state.assisted_support is None:
+        raise CollectionRefused("GI_DRUG_SPONTANEOUS_BREATHING_DURING_BLOCK_UNREPRESENTED")
+    return {"source": "COMMON_CORE_EXPLICIT_AIRWAY_WITNESS", "effects": rows,
+            "active": flags, "central_availability": state.aux.central_availability,
+            "vasodilatory_burden": state.aux.vasodilatory_burden,
+            "clinical_validation": False, "readiness_for_extubation": None}

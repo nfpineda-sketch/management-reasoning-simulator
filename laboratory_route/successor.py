@@ -33,7 +33,7 @@ def execute(state, parsed, *, collector, release_due_orders, before_minute=None,
     from laboratory_route import support
     if core_minute is not None and core_minute.assisted_delivery:
         support.require_unaffected_airway(state)
-        support.refuse_unrepresented_airway_orders(parsed)
+        support.validate_candidate_drug_bundle(state, parsed, core_minute.session.runner.adapter)
     if core_minute is not None and core_minute.assisted_delivery and support.has_invasive_adjustment(state, parsed):
         actions, error = support.validate_assisted_adjustment(state, parsed)
     else:
@@ -82,6 +82,8 @@ def execute(state, parsed, *, collector, release_due_orders, before_minute=None,
                 examined_regions.append(a.get("region"))
             if a["type"] == "extubation" and core_minute is not None and core_minute.assisted_delivery:
                 summaries.append(support.withdraw_invasive(candidate, a))
+            elif a["type"] in support.AIRWAY_PHARMACOLOGY_KINDS and core_minute is not None and core_minute.assisted_delivery:
+                summaries.append(support.execute_candidate_drug(candidate, a, core_minute.session.runner.adapter))
             else:
                 summaries.append(_order(candidate, a))
     treatment_delay = max((s["duration_min"] for s in summaries), default=0)

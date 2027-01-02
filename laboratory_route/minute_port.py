@@ -39,6 +39,19 @@ def display_reading(derived, state, anchors, profile, congestion_witness=None):
     return reading
 
 
+def with_drug_reading(reading, course, current):
+    drugs = support.drug_course_reading(course, current)
+    if drugs is not None:
+        reading["airway_drug_effects"] = drugs
+        reading["systemic_mental_status"] = reading["mental_status"]
+        active = drugs["active"]
+        if active["hypnosis"]:
+            reading["mental_status"] = "Assessment obscured by observed hypnosis"
+        elif active["motor_block"]:
+            reading["mental_status"] = "Motor response unassessable; awareness unknown"
+    return reading
+
+
 def retired_clock(state):
     family = state["family_state"]
     return tuple((key, key in family, family.get(key)) for key in
@@ -107,6 +120,7 @@ class CoreHbMinutePort:
             family = candidate["family_state"]
             if active != bool(family.get("niv") or family.get("invasive")):
                 raise collection.CollectionRefused("GI_ASSISTED_DELIVERED_BOUNDARY_MISMATCH")
+        support.drug_course_reading(course, after)
         # Consecutive consumed minutes must themselves agree, even before
         # the full end-of-turn reconciliation.
         if self.readings and self.readings[-1]["end_digest"] != before.digest():
@@ -153,6 +167,7 @@ class CoreHbMinutePort:
         reading = display_reading(self.derived[now].to_dict(), current,
                                   self.session.runner.anchors, self.session.runner.profile,
                                   self.congestion_witness)
+        with_drug_reading(reading, self.course, current)
         support.require_supported_overload(candidate, reading["overload_coordinates"])
         volume = circulation_reading(current)
         if candidate["family_state"]["circulation"] != volume["circulation"]:
@@ -189,6 +204,7 @@ class CoreHbMinutePort:
                 expected = display_reading(derived_surface[minute].to_dict(), final_state,
                                            self.session.runner.anchors, self.session.runner.profile,
                                            self.congestion_witness)
+                with_drug_reading(expected, final_course, final_state)
                 if (final_state.digest() != receipt["state_digest"] or expected != receipt["fields"]):
                     raise collection.CollectionRefused("GI_CORE_SURFACE_DISAGREES_WITH_REPLAY")
             final = self.surface_readings[-1]["fields"]

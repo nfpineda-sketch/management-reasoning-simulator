@@ -73,7 +73,7 @@ def assisted_configuration(state):
         case = state["encounter_spec"]["variant_id"]
         declaration = cases.get(case)
         if declaration is not None and (not isinstance(declaration, dict)
-                or set(declaration) != {"delivered", "withdrawals"}
+                or set(declaration) not in ({"delivered", "withdrawals"}, {"delivered", "withdrawals", "pharmacology"})
                 or not all(isinstance(v, dict) for v in declaration.values())):
             raise ValueError("expected delivered and withdrawals mappings")
         return deepcopy(declaration)

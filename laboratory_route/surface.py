@@ -89,9 +89,22 @@ def surface(state, readings):
         f['respiratory_load'] = float(effort)
         wob = work_of_breathing.describe(family, baseline_wob, effort, f, support)
     o['temperature_c'] = antipyretics.temperature(f, float(base.get('temperature_c') or 37))
-    pain_score = max(0.0, analgesia.pain(state) - antipyretics.relief(f))
-    o['pain_score'] = round(pain_score, 1)
-    o['discomfort'] = analgesia.descriptor(pain_score)
+    drugs = readings.get("airway_drug_effects")
+    if drugs is not None:
+        from copy import deepcopy
+        f["common_core_airway_drug_reading"] = deepcopy(drugs)
+        state["hidden"]["core_systemic_mental_status"] = readings["systemic_mental_status"]
+    active = drugs["active"] if drugs is not None else {}
+    if active.get("hypnosis") or active.get("motor_block"):
+        o.pop("pain_score", None)
+        o["discomfort"] = "Behavioral pain response unassessable"
+    elif active.get("analgesia"):
+        o.pop("pain_score", None)
+        o["discomfort"] = "Analgesic effect observed; intensity unmodeled"
+    else:
+        pain_score = max(0.0, analgesia.pain(state) - antipyretics.relief(f))
+        o['pain_score'] = round(pain_score, 1)
+        o['discomfort'] = analgesia.descriptor(pain_score)
     o.update(sbp=sbp, dbp=dbp, map=readings['map'], hr=hr, spo2=spo2, respiratory_rate=rr, work_of_breathing=wob, mental_status=mental, crt=crt, peripheral_perfusion=perfusion, glucose_mg_dl=readings['glucose_mg_dl'], rhythm=readings['rhythm'], pulse_present=True, extremities=extremities)
     if f.get('surface_rhythm') and f['surface_rhythm'] != readings['rhythm']:
         raise CollectionRefused("GI_CORE_LEGACY_RHYTHM_CONFLICT")

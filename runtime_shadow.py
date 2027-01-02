@@ -491,7 +491,7 @@ class ShadowSession:
                     adapter = runtime_shadow_families.with_gi_congestion(adapter, witness)
                 assisted = (session._environ or {}).get("_GI_DEVELOPMENT_ASSISTED_DELIVERY")
                 if assisted is not None:
-                    adapter = runtime_shadow_families.with_gi_assisted_delivery(adapter, assisted["delivered"], assisted["withdrawals"])
+                    adapter = runtime_shadow_families.with_gi_assisted_delivery(adapter, assisted["delivered"], assisted["withdrawals"], assisted.get("pharmacology"))
             session.runner = runtime_shadow_families.ShadowPhysiologyRunner.open(
                 family, session.case_id, state=arrival, scenario_id=scenario_id, adapter=adapter)
             if session.runner is None:
@@ -1417,7 +1417,7 @@ def gi_development_session(state, *, generation, bound_tone, compare_legacy=True
             raise ValueError("GI_CONGESTION_REQUIRES_ACID_BASE")
         environment["_GI_DEVELOPMENT_CONGESTION"] = congestion_witness
     if assisted_delivery is not None:
-        if not acid_base or set(assisted_delivery) != {"delivered", "withdrawals"}:
+        if not acid_base or set(assisted_delivery) not in ({"delivered", "withdrawals"}, {"delivered", "withdrawals", "pharmacology"}):
             raise ValueError("GI_ASSISTED_DELIVERY_REQUIRES_EXPLICIT_WITNESSES")
         environment["_GI_DEVELOPMENT_ASSISTED_DELIVERY"] = deepcopy(assisted_delivery)
     if bound_tone:

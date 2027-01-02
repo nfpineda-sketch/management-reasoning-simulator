@@ -1825,6 +1825,8 @@ def _replay_trajectory(scenario: Mapping, minutes: int | None = None):
     the non-authoritative diagnostics -- come through here, so there is no third way to advance a minute.
     """
     from clinical_core import integration
+    if any(item.get("type") == GI_AIRWAY_DRUG_TYPE for item in scenario.get("contributors", ())):
+        airway_drug_contributor_type()
     anchors, contributors, captured_minutes, profile = integration.scenario_from_dict(scenario)
     return integration.run(anchors, contributors,
                            captured_minutes if minutes is None else minutes, profile), anchors, profile
@@ -4606,13 +4608,30 @@ class GiAssistedDevelopment:
     """Unregistered, explicit witness adapter; the existing runner owns replay."""
     assisted_delivery_declared = True
 
+    def profile(self, point):
+        from dataclasses import replace
+        base = super().profile(point)
+        if not self.pharmacology_by_order:
+            return base
+        if base.vasodilatory_burden_to_tone_gain is not None:
+            raise ValueError("GI_DRUG_VASCULAR_COORDINATE_ALREADY_DECLARED")
+        # Define the synthetic input as dimensionless k*b, not an estimated
+        # potency: choosing its unit makes k=1. No drug magnitude is chosen.
+        return replace(base, vasodilatory_burden_to_tone_gain=1.0)
+
+    def drug_witness(self, action, minute):
+        return gi_airway_drug_witness(action, self.pharmacology_by_order, start_minute=minute)
+
     def interventions(self, mirrored, state=None):
         supported = gi_assisted_contributors(mirrored, self.delivered_by_order, self.withdrawals_by_order)
-        built, gaps = super().interventions(tuple(event for event in mirrored if event.kind not in GI_ASSISTED_ORDERS), state)
-        return (*built, *supported), gaps
+        drug_kinds = GI_AIRWAY_DRUG_KINDS if self.pharmacology_by_order else frozenset()
+        drugs = gi_airway_drug_contributors(mirrored, self.pharmacology_by_order) if drug_kinds else ()
+        built, gaps = super().interventions(tuple(event for event in mirrored
+                                      if event.kind not in GI_ASSISTED_ORDERS | drug_kinds), state)
+        return (*built, *supported, *drugs), gaps
 
 
-def with_gi_assisted_delivery(adapter, delivered_by_order, withdrawals_by_order):
+def with_gi_assisted_delivery(adapter, delivered_by_order, withdrawals_by_order, pharmacology_by_order=None):
     from copy import deepcopy, copy
     if (adapter.family != "gi_bleed" or not getattr(adapter, "acid_base_declared", False)
             or getattr(adapter, "assisted_delivery_declared", False)):
@@ -4623,4 +4642,140 @@ def with_gi_assisted_delivery(adapter, delivered_by_order, withdrawals_by_order)
     made.version = f"{adapter.version}+assisted_delivery/A9"
     made.delivered_by_order = deepcopy(delivered_by_order)
     made.withdrawals_by_order = deepcopy(withdrawals_by_order)
+    made.pharmacology_by_order = deepcopy(pharmacology_by_order or {})
+    if made.pharmacology_by_order:
+        made.version += "+airway_drug_witness/V1"
+        airway_drug_contributor_type()
     return made
+
+
+# A deliberately narrow synthetic pharmacodynamic writer: common physiological
+# inputs only. It is registered lazily inside the already-declared bridge.
+# No drug table, inferred dose-response, half-life, MAP feedback or second
+# minute integrator.
+GI_AIRWAY_DRUG_TYPE = "gi_explicit_airway_drug_witness_v1"
+GI_AIRWAY_DRUG_KINDS = frozenset({"procedural_sedation", "neuromuscular_blockade"})
+
+
+def gi_airway_drug_action(action):
+    """The exact supported bolus identity, never a prescription suggestion."""
+    return {k: action.get(k) for k in ("type", "agent", "dose_mg", "route")}
+
+
+def gi_airway_drug_key(action):
+    return "drug:" + hashlib.sha256(json.dumps(gi_airway_drug_action(action), sort_keys=True,
+                                               separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+
+
+def airway_drug_contributor_type():
+    from clinical_core.integration import Contributor, Contribution, register
+    from clinical_core.provenance import SourceKind, AvailabilityChange, VasodilationChange
+    import math
+
+    @register
+    @dataclass(frozen=True)
+    class ExplicitAirwayDrug(Contributor):
+        kind = SourceKind.INTERVENTION
+        type_name = GI_AIRWAY_DRUG_TYPE
+        id: str
+        start_minute: int
+        agent: str
+        action_kind: str
+        rows: tuple
+
+        def __post_init__(self):
+            if (not isinstance(self.id, str) or not self.id or type(self.start_minute) is not int
+                    or self.start_minute < 0 or self.action_kind not in GI_AIRWAY_DRUG_KINDS
+                    or not isinstance(self.agent, str) or not self.agent or not self.rows):
+                raise ValueError("GI_DRUG_WITNESS_INVALID")
+            checked = []
+            for row in self.rows:
+                if not isinstance(row, (list, tuple)) or len(row) != 5:
+                    raise ValueError("GI_DRUG_WITNESS_INCOMPLETE_ROW")
+                loss, load, hypnosis, motor, analgesia = row
+                if (type(loss) not in (int, float) or type(load) not in (int, float)
+                        or not math.isfinite(loss) or not math.isfinite(load)
+                        or not 0 <= loss <= 1 or load < 0
+                        or any(type(v) is not bool for v in (hypnosis, motor, analgesia))):
+                    raise ValueError("GI_DRUG_WITNESS_INVALID_COORDINATES")
+                if self.action_kind == "neuromuscular_blockade" and (loss or hypnosis or analgesia):
+                    raise ValueError("GI_DRUG_MOTOR_BLOCK_IS_NOT_CENTRAL_DEPRESSION_OR_ANALGESIA")
+                if self.action_kind == "procedural_sedation" and motor:
+                    raise ValueError("GI_DRUG_HYPNOSIS_IS_NOT_NEUROMUSCULAR_BLOCKADE")
+                checked.append((float(loss), float(load), hypnosis, motor, analgesia))
+            object.__setattr__(self, "rows", tuple(checked))
+
+        def observed_at(self, minute):
+            offset = minute - self.start_minute
+            if offset <= 0:
+                return (0.0, 0.0, False, False, False)
+            if offset <= len(self.rows):
+                return self.rows[offset - 1]
+            if any(self.rows[-1]):
+                raise ValueError("GI_DRUG_OBSERVATION_HORIZON_EXHAUSTED")
+            return self.rows[-1]
+
+        def contribute(self, state, minute, signals, anchors, profile):
+            before, after = self.observed_at(minute - 1), self.observed_at(minute)
+            drive = before[0] - after[0]
+            tone_load = after[1] - before[1]
+            return Contribution(
+                availability=(AvailabilityChange(drive, self.source, minute, "explicit central drive witness"),)
+                if drive else (),
+                vasodilation=(VasodilationChange(tone_load, self.source, minute, "explicit vascular tone load witness"),)
+                if tone_load else ())
+
+    return ExplicitAirwayDrug
+
+
+def gi_airway_drug_witness(action, by_order, *, start_minute):
+    identity = action.get("_order_id")
+    exact = gi_airway_drug_key(action)
+    direct, authored = by_order.get(identity), by_order.get(exact)
+    if direct is not None and authored is not None and direct != authored:
+        raise ValueError("GI_DRUG_CONFLICTING_WITNESSES")
+    declaration = authored if direct is None else direct
+    spec = gi_airway_drug_action(action)
+    if (not identity or spec["type"] not in GI_AIRWAY_DRUG_KINDS
+            or spec["route"] != "IV" or type(spec["dose_mg"]) not in (int, float)
+            or not 0 < spec["dose_mg"] < float("inf")
+            or not spec["agent"] or action.get("after_result")
+            or any(action.get(k) is not None for k in ("dose_mg_per_kg", "administration_duration_min",
+                                                       "delivery", "weight_kg"))
+            or not isinstance(declaration, dict) or set(declaration) != {"action", "rows"}
+            or declaration["action"] != spec):
+        raise ValueError("GI_DRUG_EXACT_BOLUS_WITNESS_REQUIRED")
+    return airway_drug_contributor_type()(identity, start_minute, spec["agent"], spec["type"], declaration["rows"])
+
+
+def gi_airway_drug_contributors(mirrored, by_order):
+    writers = []
+    seen = set()
+    for event in mirrored:
+        if event.kind not in GI_AIRWAY_DRUG_KINDS:
+            continue
+        action = {**event.action, "_order_id": event.ledger_order_id}
+        receipt = event.receipt
+        if (event.ledger_order_id in seen or receipt.get("type") != event.kind
+                or receipt.get("source") != "COMMON_CORE_EXPLICIT_AIRWAY_WITNESS"
+                or gi_airway_drug_action(receipt) != gi_airway_drug_action(action)
+                or not receipt.get("label")):
+            raise ValueError("GI_DRUG_SETTLED_RECEIPT_REQUIRED")
+        built = gi_airway_drug_witness(action, by_order, start_minute=event.minute)
+        seen.add(built.id)
+        writers.append(built)
+    # No unapproved composition of two effects on the same physiological
+    # quantity (or of two independent observations of the same assessment).
+    for i, a in enumerate(writers):
+        for b in writers[i + 1:]:
+            start = max(a.start_minute, b.start_minute) + 1
+            stop = min(a.start_minute + len(a.rows), b.start_minute + len(b.rows))
+            for minute in range(start, stop + 1):
+                if any(x and y for x, y in zip(a.observed_at(minute), b.observed_at(minute))):
+                    raise ValueError("GI_DRUG_OVERLAPPING_EFFECT_NOT_REPRESENTED")
+            # An unresolved source has no observed continuation; do not
+            # pretend that its unknown tail cannot overlap a later source.
+            if ((any(a.rows[-1]) and b.start_minute >= a.start_minute + len(a.rows))
+                    or (any(b.rows[-1]) and a.start_minute >= b.start_minute + len(b.rows))):
+                raise ValueError("GI_DRUG_OBSERVATION_HORIZON_EXHAUSTED")
+    return tuple(writers)

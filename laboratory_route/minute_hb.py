@@ -102,7 +102,11 @@ def advance(state, *, start_hb, end_hb, end_circulation, end_glucose, core_conge
     if not core_assisted and not (explicit_airway_boundary and "common_core_airway_withdrawal_at" in f):
         work_of_breathing.count_minute(f, bool(f.get("invasive") or f.get("niv") or f.get("bag_mask")))
     import analgesia
-    pain_event = analgesia.step(state, float(state.get("observable", {}).get("sbp") or 110))
+    # The explicit airway port refuses residual legacy opioid load, relief
+    # and preload effects before advancing. Do not run even a dormant legacy
+    # opioid effect clock inside that represented region.
+    pain_event = (None if explicit_airway_boundary else
+                  analgesia.step(state, float(state.get("observable", {}).get("sbp") or 110)))
     if pain_event:
         f.setdefault("procedure_events", []).append(
             {"type": "procedure", "label": pain_event, "time_min": int(state.get("sim_time", 0)) + 1, "duration_min": 0})
