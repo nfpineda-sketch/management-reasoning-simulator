@@ -133,9 +133,9 @@ def test_real_application_gi_core_mode_reaches_240_and_stores_evidence(monkeypat
     surfaces = saved["development_gi_route"]["core_surface_minutes"]
     assert [r["minute"] for r in surfaces] == list(range(1, 241))
     assert all(by_minute[r["minute"]] == r["state_digest"] for r in surfaces)
-    assert {k: session.enc.state["observable"][k] for k in ("sbp", "dbp", "map", "crt")} == {
-        k: surfaces[-1]["fields"][v] for k,v in
-        (("sbp","sbp"),("dbp","dbp"),("map","map"),("crt","crt_s"))}
+    from laboratory_route.surface import OBSERVABLE_FIELDS
+    assert {k: session.enc.state["observable"][k] for k in OBSERVABLE_FIELDS} == {
+        k: surfaces[-1]["fields"][v] for k,v in OBSERVABLE_FIELDS.items()}
 
 
 def test_real_application_denies_resident_and_substitution_flag(monkeypatch, tmp_path):

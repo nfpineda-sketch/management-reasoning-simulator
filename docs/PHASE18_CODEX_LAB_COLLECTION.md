@@ -621,3 +621,28 @@ añadido se rehúsan. La pantalla real permite monitorizar y solicitar
 la muestra; muestra expresamente que observar no es tratar.
 Pruebas de estas tres rutas: **3/3**. Sin nueva magnitud, interfaz de
 paciente ordinario, concesión global, modificación de núcleo ni piloto.
+
+### Decimosexto avance: pulso, ventilación y oxigenación numéricas
+
+A las cuatro cifras anteriores se suman FC del monitor, FR y SpO₂. Esa
+superficie no calcula la respuesta cronotrópica del heredado ni el
+incremento respiratorio por circulación, ni el aumento aritmético de
+SpO₂ por oxígeno; los tres valores exactos proceden del núcleo. Se
+conserva separado el pulso y la frecuencia de monitor en el recibo;
+si difieren, esta ruta GI no presume cuál debe gobernar los lectores
+heredados y rehúsa el estado. La nueva frontera de respiración no
+simula los efectos aún ausentes de ventilación asistida, sobrecarga
+transfusional activa ni depresión respiratoria por analgesia. Si
+aparecen se pausa el encuentro, nombrando la causa; no se pierde un
+mecanismo ni se inventa una equivalencia. El trabajo respiratorio
+cualitativo, la palabra de consciencia y la lectura de POCUS siguen
+siendo mecanismos/lectores pendientes; la recuperación de la
+hemostasia aún contribuye al POCUS, por lo que no se retira de allí.
+
+El mismo control de procedencia de presión/relleno ahora reconcilia
+siete campos del encuentro y ambos canales de frecuencia. Se actualiza
+la comprobación sintáctica de la proyección, no se quitan las
+protecciones. En un curso real de órdenes sobre el varón, monitor,
+oxígeno por cánula, norepinefrina y sangre: 24 minutos asentados,
+frecuencia 124,0061/min, FR 26,00395/min y SpO₂ 99,4 % al final. Son
+magnitudes del candidato, no prescripciones ni aprobación clínica.

@@ -141,7 +141,7 @@ def render(st, session):
     """Only read the transactional evidence, no calculations or substitutions."""
     evidence = session.route_evidence()
     st.subheader("GI development route: actual specimens and source decisions")
-    st.caption("Common-core haemoglobin, pressure and capillary refill at each minute, collection and source eligibility, in this development encounter only. "
+    st.caption("Common-core haemoglobin, vital signs and capillary refill at each minute, collection and source eligibility, in this development encounter only. "
                "Not a live authority grant or clinical validation. Blood gases remain outside the route. "
                "The legacy comparison snapshot is not calculated in this route; no match is inferred.")
     rows = []

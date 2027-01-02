@@ -118,8 +118,7 @@ class CoreHbMinutePort:
         reading = surface.core_readings(self.derived[now].to_dict())
         digest = self.course.states[now].digest()
         surface.surface(candidate, reading)
-        expected = {"sbp": reading["sbp"], "dbp": reading["dbp"],
-                    "map": reading["map"], "crt": reading["crt_s"]}
+        expected = {k: reading[v] for k, v in surface.OBSERVABLE_FIELDS.items()}
         if any(candidate["observable"].get(k) != v for k, v in expected.items()):
             raise collection.CollectionRefused("GI_CORE_SURFACE_CHANGED")
         self.surface_readings.append({"minute": now, "state_digest": digest,
@@ -134,8 +133,7 @@ class CoreHbMinutePort:
                         or surface.core_readings(derived_surface[minute].to_dict()) != receipt["fields"]):
                     raise collection.CollectionRefused("GI_CORE_SURFACE_DISAGREES_WITH_REPLAY")
             final = self.surface_readings[-1]["fields"]
-            if any(state["observable"].get(k) != final[v] for k, v in
-                   (("sbp", "sbp"), ("dbp", "dbp"), ("map", "map"), ("crt", "crt_s"))):
+            if any(state["observable"].get(k) != final[v] for k, v in surface.OBSERVABLE_FIELDS.items()):
                 raise collection.CollectionRefused("GI_CORE_SURFACE_CHANGED")
         if not self.readings:
             return

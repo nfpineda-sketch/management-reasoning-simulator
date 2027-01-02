@@ -155,7 +155,7 @@ def test_hb_successor_keeps_gi_projection_except_explicit_core_readings():
 def test_surface_successor_reads_pressure_and_refill_once_without_legacy_calculation():
     from laboratory_route import surface
     tree = ast.parse(inspect.getsource(surface.surface))
-    for name, key in (("sbp", "sbp"), ("dbp", "dbp"), ("crt", "crt_s")):
+    for name, key in (("sbp", "sbp"), ("dbp", "dbp"), ("crt", "crt_s"), ("hr", "monitor_rate_bpm"), ("rr", "respiratory_rate"), ("spo2", "spo2")):
         stores = [n for n in ast.walk(tree) if isinstance(n, ast.Name)
                   and n.id == name and isinstance(n.ctx, ast.Store)]
         assert len(stores) == 1
@@ -165,8 +165,9 @@ def test_surface_successor_reads_pressure_and_refill_once_without_legacy_calcula
     writes, = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
                and ast.unparse(n.func) == "o.update"]
     items = {k.arg: ast.unparse(k.value) for k in writes.keywords}
-    assert {k: items[k] for k in ("sbp", "dbp", "map", "crt")} == {
-        "sbp": "sbp", "dbp": "dbp", "map": "readings['map']", "crt": "crt"}
+    assert {k: items[k] for k in ("sbp", "dbp", "map", "crt", "hr", "respiratory_rate", "spo2")} == {
+        "sbp": "sbp", "dbp": "dbp", "map": "readings['map']", "crt": "crt",
+        "hr": "hr", "respiratory_rate": "rr", "spo2": "spo2"}
     forbidden = {"_surface", "_nitro_equivalent", "infusion_pressure_cost"}
     assert not forbidden.intersection(n.id for n in ast.walk(tree) if isinstance(n, ast.Name))
 
@@ -198,7 +199,20 @@ def test_surface_successor_is_sealed_gi_projection_with_only_declared_domain_cha
         "if family != 'pulmonary_edema':\n    sbp -= min(45, _nitro_equivalent(f) * 0.3)\n    dbp -= min(25, _nitro_equivalent(f) * 0.15)\n": "",
         "from weight_based_doses import effect_weight\nsedation_drop = airway_pharmacology.infusion_pressure_cost(f, effect_weight(state), weight_rules_apply(state))\nsbp -= sedation_drop\ndbp -= sedation_drop * 0.6\n": "",
         "morphine_drop = float(f.get('morphine_preload_drop') or 0)\nsbp -= morphine_drop\ndbp -= morphine_drop * 0.6\n": "",
-        "inotrope_sbp, inotrope_hr = inotrope_support.surface(state)\nsbp += inotrope_sbp\ndbp += inotrope_sbp * 0.6": "_, inotrope_hr = inotrope_support.surface(state)",
+        "inotrope_sbp, inotrope_hr = inotrope_support.surface(state)\nsbp += inotrope_sbp\ndbp += inotrope_sbp * 0.6\nhr += inotrope_hr\n": "",
+        "hr = float(base.get('hr', 100)) + (circulation - 1) * 25": "hr = readings['monitor_rate_bpm']",
+        "rr = float(base.get('respiratory_rate', 20))": "rr = readings['respiratory_rate']",
+        "spo2 = float(base.get('spo2', 96))": "spo2 = readings['spo2']",
+        "fio2 = max(f['oxygen_fio2'], 0.85 if f['bag_mask'] else 0.21)\noxygen_gain = max(0, fio2 - 0.21) * (30 if family not in {'opioid'} else 22)\n": "",
+        "rr = max(GI_BLEED['rr_floor'], rr + (circulation - 1) * GI_BLEED['rr_per_circulation'])\nhr -= GI_BLEED['recovery_hr_relief'] * f.get('hemostasis_relief', 0.0)\n": "",
+        "overload = transfusion_overload(state)\nif overload:\n    spo2 -= TRANSFUSION['spo2_per_unit'] * overload\n    rr += TRANSFUSION['rr_per_unit'] * overload\nspo2 += oxygen_gain\n": "",
+        "rr = max(4.0, rr - rr_cost)": "if rr_cost > 0:\n    raise CollectionRefused('GI_CORE_SURFACE_RESPIRATORY_SEDATION_UNRESOLVED')",
+        "equivalent = _epinephrine_equivalent(f)\n": "",
+        "hr += min(EPINEPHRINE['max_hr'], EPINEPHRINE['hr_per_mcg_min'] * equivalent)\n": "",
+        "spo2 = int(round(_clamp(spo2, 55, 99)))\n": "",
+        "hr_floor = 20 if family == 'bradycardia' else 42\n": "",
+        "hr=int(round(_clamp(hr, hr_floor, 180)))": "hr=hr",
+        "respiratory_rate=int(round(_clamp(rr, 3, 45)))": "respiratory_rate=rr",
         "vasopressor_boost = min(35, f['norepinephrine'] * 1.5)\n": "",
         "vasopressor_boost += min(EPINEPHRINE['max_sbp'], EPINEPHRINE['sbp_per_mcg_min'] * equivalent)\n": "",
         "sbp += vasopressor_boost - float(f.get('sedation_bp_drop') or 0)\ndbp += vasopressor_boost * 0.7 - float(f.get('sedation_bp_drop') or 0) * 0.6\n": "",
@@ -211,4 +225,4 @@ def test_surface_successor_is_sealed_gi_projection_with_only_declared_domain_cha
         assert text.count(before) == 1, before
         text = text.replace(before, after)
     assert ast.dump(ast.parse(text), include_attributes=False) == ast.dump(
-        ast.Module(body=new.body[3:], type_ignores=[]), include_attributes=False)
+        ast.Module(body=new.body[5:], type_ignores=[]), include_attributes=False)

@@ -327,16 +327,16 @@ def test_core_hb_owns_each_actual_minute_with_delayed_order_and_activity(case, m
         assert {k: proof[k] for k in expected} == expected
         assert proof["end_count"] == max(0, proof["start_count"] + (1 if expected["recovered"] else -1))
     assert enc.state["family_state"]["hemoglobin"] == course.states[-1].hb
-    from laboratory_route.surface import core_readings
+    from laboratory_route.surface import core_readings, OBSERVABLE_FIELDS
     surfaces = first["development_core_surface"] + second["development_core_surface"]
     assert [r["minute"] for r in surfaces] == list(range(1, 31))
     for receipt in surfaces:
         i = receipt["minute"]
         assert receipt["fields"] == core_readings(derived[i].to_dict())
         assert receipt["state_digest"] == course.states[i].digest()
-    assert {k: enc.state["observable"][k] for k in ("sbp","dbp","map","crt")} == {
-        k: derived[-1].to_dict()[v] for k,v in
-        (("sbp","sbp"),("dbp","dbp"),("map","map"),("crt","crt_s"))}
+    assert set(OBSERVABLE_FIELDS) == {"sbp","dbp","map","crt","hr","respiratory_rate","spo2"}
+    assert {k: enc.state["observable"][k] for k in OBSERVABLE_FIELDS} == {
+        k: derived[-1].to_dict()[v] for k,v in OBSERVABLE_FIELDS.items()}
     assert len(set(r["end_hb"] for r in readings)) > 1
     assert len(enc.entries) == 1 and len(enc.activities) == 1
 
@@ -427,17 +427,29 @@ def test_corrupted_core_surface_is_not_published(monkeypatch):
 
 def test_core_surface_refuses_terminal_ambiguity_and_missing_values():
     from laboratory_route import surface
-    d = {"pulse_present": True, "sbp": 92, "dbp": 55, "map": 66.5, "crt_s": 4.1}
-    assert surface.core_readings(d) == {k: d[k] for k in ("sbp", "dbp", "map", "crt_s")}
-    for key in ("sbp", "dbp", "map", "crt_s"):
+    d = {"pulse_present": True, "sbp": 92, "dbp": 55, "map": 66.5, "crt_s": 4.1,
+         "monitor_rate_bpm": 120, "pulse_rate_bpm": 120, "respiratory_rate": 23, "spo2": 95}
+    assert surface.core_readings(d) == {k: v for k, v in d.items() if k != "pulse_present"}
+    for key in (k for k in d if k != "pulse_present"):
         with pytest.raises(CollectionRefused, match="GI_CORE_SURFACE_INPUT_UNAVAILABLE"):
             surface.core_readings(dict(d, **{key: None}))
     with pytest.raises(CollectionRefused, match="GI_CORE_SURFACE_REQUIRES_PULSE"):
         surface.core_readings(dict(d, pulse_present=False))
+    with pytest.raises(CollectionRefused, match="GI_CORE_SURFACE_RATE_DISSOCIATION_UNRESOLVED"):
+        surface.core_readings(dict(d, pulse_rate_bpm=90))
     enc = DevelopmentEncounter(CASES[0])
+    enc.order("Reassess in 1 minute.")
     state = deepcopy(enc.state)
     state["family_state"]["arrest_at"] = 0
     with pytest.raises(CollectionRefused, match="GI_CORE_SURFACE_TERMINAL_MISMATCH"):
+        surface.surface(state, surface.core_readings(d))
+    state["family_state"]["arrest_at"] = None
+    state["family_state"]["niv"] = True
+    with pytest.raises(CollectionRefused, match="GI_CORE_SURFACE_VENTILATION_UNRESOLVED"):
+        surface.surface(state, surface.core_readings(d))
+    state["family_state"]["niv"] = False
+    state["family_state"].update(transfusion_overload_at=0, transfusion_overload_units=1.0)
+    with pytest.raises(CollectionRefused, match="GI_CORE_SURFACE_TRANSFUSION_OVERLOAD_UNRESOLVED"):
         surface.surface(state, surface.core_readings(d))
 
 

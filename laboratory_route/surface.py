@@ -1,4 +1,4 @@
-"""GI development surface successor for core pressure and capillary refill.
+"""GI development surface successor for core vital signs and capillary refill.
 
 Other domains still use their inherited readers. No old surface is called
 and then repainted. The pulse/arrest mismatch refuses the development route.
@@ -8,17 +8,23 @@ import math
 from laboratory_route.collection import CollectionRefused
 
 from family_engine import (
-    EPINEPHRINE, GI_BLEED, TRANSFUSION, _MENTAL_LADDER, _RECOVERY_MARGIN, _case, _clamp, _epinephrine_equivalent, _level_with_margin, _mental_after_recovery, airway_pharmacology, antipyretics, transfusion_overload, work_of_breathing,
+    _MENTAL_LADDER, _RECOVERY_MARGIN, _case, _clamp, _level_with_margin, _mental_after_recovery, airway_pharmacology, antipyretics, transfusion_overload, work_of_breathing,
 )
 
 
+OBSERVABLE_FIELDS = {"sbp": "sbp", "dbp": "dbp", "map": "map", "crt": "crt_s",
+                     "hr": "monitor_rate_bpm", "respiratory_rate": "respiratory_rate", "spo2": "spo2"}
+
+
 def core_readings(derived):
-    result = {k: derived.get(k) for k in ("sbp", "dbp", "map", "crt_s")}
+    result = {k: derived.get(k) for k in ("sbp", "dbp", "map", "crt_s", "monitor_rate_bpm", "pulse_rate_bpm", "respiratory_rate", "spo2")}
     if derived.get("pulse_present") is not True:
         raise CollectionRefused("GI_CORE_SURFACE_REQUIRES_PULSE")
     if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
            for v in result.values()):
         raise CollectionRefused("GI_CORE_SURFACE_INPUT_UNAVAILABLE")
+    if result["monitor_rate_bpm"] != result["pulse_rate_bpm"]:
+        raise CollectionRefused("GI_CORE_SURFACE_RATE_DISSOCIATION_UNRESOLVED")
     return result
 
 
@@ -28,6 +34,10 @@ def surface(state, readings):
     f = state["family_state"]
     if f.get("arrest_at") is not None or f.get("vf_at") is not None or f.get("surface_arrest"):
         raise CollectionRefused("GI_CORE_SURFACE_TERMINAL_MISMATCH")
+    if f.get("invasive") or f.get("niv") or f.get("bag_mask"):
+        raise CollectionRefused("GI_CORE_SURFACE_VENTILATION_UNRESOLVED")
+    if transfusion_overload(state) > 0:
+        raise CollectionRefused("GI_CORE_SURFACE_TRANSFUSION_OVERLOAD_UNRESOLVED")
     import analgesia, inotrope_support
     f, family = (state['family_state'], state['engine_family'])
     if f.get('pain_baseline') is None:
@@ -39,28 +49,16 @@ def surface(state, readings):
     effort = 1.0
     sbp = readings['sbp']
     dbp = readings['dbp']
-    hr = float(base.get('hr', 100)) + (circulation - 1) * 25
-    spo2 = float(base.get('spo2', 96))
-    rr = float(base.get('respiratory_rate', 20))
+    hr = readings['monitor_rate_bpm']
+    spo2 = readings['spo2']
+    rr = readings['respiratory_rate']
     mental = str(base.get('mental_status', 'Alert'))
     support = f['invasive'] or f['niv'] or f['bag_mask']
-    fio2 = max(f['oxygen_fio2'], 0.85 if f['bag_mask'] else 0.21)
-    oxygen_gain = max(0, fio2 - 0.21) * (30 if family not in {'opioid'} else 22)
     effort = 1 + (circulation - 1)
-    rr = max(GI_BLEED['rr_floor'], rr + (circulation - 1) * GI_BLEED['rr_per_circulation'])
-    hr -= GI_BLEED['recovery_hr_relief'] * f.get('hemostasis_relief', 0.0)
-    overload = transfusion_overload(state)
-    if overload:
-        spo2 -= TRANSFUSION['spo2_per_unit'] * overload
-        rr += TRANSFUSION['rr_per_unit'] * overload
-    spo2 += oxygen_gain
     import analgesia
     sedation_steps, rr_cost = analgesia.sedation(state)
-    rr = max(4.0, rr - rr_cost)
-    _, inotrope_hr = inotrope_support.surface(state)
-    hr += inotrope_hr
-    equivalent = _epinephrine_equivalent(f)
-    hr += min(EPINEPHRINE['max_hr'], EPINEPHRINE['hr_per_mcg_min'] * equivalent)
+    if rr_cost > 0:
+        raise CollectionRefused("GI_CORE_SURFACE_RESPIRATORY_SEDATION_UNRESOLVED")
     crt = readings['crt_s']
     perfusion = 'preserved' if crt < 2.6 else 'mildly impaired' if crt < 3.5 else 'impaired' if crt < 5.5 else 'severely impaired' if crt < 7 else 'critical'
     baseline_crt = float(base.get('crt') or 2)
@@ -70,7 +68,6 @@ def surface(state, readings):
     else:
         extremities = 'Warm' if crt < 3 else 'Cool' if crt < 5.5 else 'Cold'
     raw_spo2, raw_sbp = (spo2, sbp)
-    spo2 = int(round(_clamp(spo2, 55, 99)))
     anchor = f.get('consciousness_anchor')
     if anchor:
         previous = f.get('anchored_level', 0)
@@ -106,8 +103,7 @@ def surface(state, readings):
     pain_score = max(0.0, analgesia.pain(state) - antipyretics.relief(f))
     o['pain_score'] = round(pain_score, 1)
     o['discomfort'] = analgesia.descriptor(pain_score)
-    hr_floor = 20 if family == 'bradycardia' else 42
-    o.update(sbp=sbp, dbp=dbp, map=readings['map'], hr=int(round(_clamp(hr, hr_floor, 180))), spo2=spo2, respiratory_rate=int(round(_clamp(rr, 3, 45))), work_of_breathing=wob, mental_status=mental, crt=crt, peripheral_perfusion=perfusion, glucose_mg_dl=int(round(f['glucose'])), rhythm=str(base.get('rhythm', 'Sinus rhythm')), pulse_present=True, extremities=extremities)
+    o.update(sbp=sbp, dbp=dbp, map=readings['map'], hr=hr, spo2=spo2, respiratory_rate=rr, work_of_breathing=wob, mental_status=mental, crt=crt, peripheral_perfusion=perfusion, glucose_mg_dl=int(round(f['glucose'])), rhythm=str(base.get('rhythm', 'Sinus rhythm')), pulse_present=True, extremities=extremities)
     if f.get('surface_rhythm'):
         o['rhythm'] = f['surface_rhythm']
     if str(base.get('rhythm', '')).lower().startswith('sinus') and (not f.get('surface_rhythm')) and (f.get('vf_at') is None) and (not f.get('surface_arrest')):
