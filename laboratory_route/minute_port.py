@@ -123,7 +123,8 @@ class CoreHbMinutePort:
         minute_hb.advance(candidate, start_hb=before.hb, end_hb=after.hb,
                           end_circulation=end_volume["circulation"], end_glucose=end_glucose,
                           **({"core_congestion": True} if self.congestion_witness is not None else {}),
-                          core_assisted=bool(getattr(after, "assisted_support", None)))
+                          core_assisted=bool(getattr(after, "assisted_support", None)),
+                          explicit_airway_boundary=self.assisted_delivery)
         if candidate["family_state"]["glucose"] != end_glucose:
             raise collection.CollectionRefused("GI_CORE_GLUCOSE_STATE_CHANGED")
         if candidate["family_state"]["circulation"] != end_volume["circulation"]:

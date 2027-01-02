@@ -7401,7 +7401,20 @@ def clinical_interpreter(text):
         import time_semantics
         # The resident's time words the reader leaves out: a wait, an immediate look, an
         # order for later (Phase 0, 0E). The reader itself is unchanged.
-        parsed = time_semantics.apply(text, parse_family_actions(text))
+        parsed = None
+        state = st.session_state.get("state") or {}
+        if _gi_ordinary_requested(state):
+            from laboratory_route import ordinary, support
+            from laboratory_route.collection import CollectionRefused
+            try:
+                ordinary.require_configuration(
+                    **{k: v for k, v in _gi_ordinary_configuration().items() if k != "generation"})
+                if ordinary.assisted_configuration(state) is not None:
+                    parsed = support.parse_explicit_withdrawal(text)
+            except CollectionRefused:
+                pass  # the transaction boundary independently refuses invalid configuration
+        if parsed is None:
+            parsed = time_semantics.apply(text, parse_family_actions(text))
         parsed["reasoning"] = extract_explicit_reasoning(text)
         unresolved = next((a for a in parsed.get("actions", []) if a.get("type") == "clarification"), None)
         if unresolved:
@@ -7936,7 +7949,7 @@ def interpret_clinical_input(text):
 
 REASONING_GATE_ACTION_TYPES = {
     "fluid", "beta_blocker", "diltiazem", "amiodarone", "furosemide",
-    "nitroglycerin", "niv", "airway_preparation", "intubation",
+    "nitroglycerin", "niv", "airway_preparation", "intubation", "extubation",
     "ventilator_adjustment", "ventilator_continuation", "dobutamine",
     "norepinephrine", "oxygen", "procedural_sedation", "cardioversion",
     "antibiotics", "disposition",
@@ -8529,6 +8542,8 @@ def _reasoning_gate_action_summary(parsed):
             labels.append("prepare for intubation")
         elif atype == "intubation":
             labels.append("intubation with invasive ventilation")
+        elif atype == "extubation":
+            labels.append("withdraw invasive ventilation to room air")
         elif atype in {"ventilator_adjustment", "ventilator_continuation"}:
             labels.append(atype.replace("_", " "))
         elif atype == "antibiotics":

@@ -370,8 +370,11 @@ def test_authored_exact_settings_bind_real_unknown_ledger_id(monkeypatch, tmp_pa
     raw_adjustment = parse_family_actions(adjustment_text)["actions"][0]
     adjust_key = gi_assisted_receipt_key("ventilator_adjustment", raw_adjustment)
     values = {k: getattr(witness(), k) for k in FIELDS}
+    withdrawal_action = {"type": "extubation", "post_stop_fio2": .21, "device": "Room air"}
+    stop_key = gi_assisted_receipt_key("extubation", withdrawal_action)
     monkeypatch.setenv(ordinary.ASSISTED_FLAG, json.dumps({case: {
-        "delivered": {key: values, adjust_key: {**values, "delivered_rate": 12}}, "withdrawals": {}}}))
+        "delivered": {key: values, adjust_key: {**values, "delivered_rate": 12}},
+        "withdrawals": {stop_key: {"target_order_id": adjust_key, "post_stop_fio2": .21}}}}))
     def old(*args, **kwargs):
         raise AssertionError("the retired physiology ran")
     monkeypatch.setattr(successor, "_minute", old)
@@ -396,6 +399,20 @@ def test_authored_exact_settings_bind_real_unknown_ledger_id(monkeypatch, tmp_pa
     next_evidence = app.session_state["management_trace"][-1]["common_core_development_v1"]
     next_source = next_evidence["surface"][-1]["fields"]["assisted_delivery"]["source_key"]
     assert next_source != source and next_source.startswith("intervention:")
+    from test_doses_by_solution_and_by_weight import widget
+    before = app.session_state["state"]["sim_time"]
+    submit(app, "Extubate to room air. Reassess in 2 minutes.")
+    assert app.session_state["pending_reasoning"]
+    assert app.session_state["state"]["sim_time"] == before
+    assert app.session_state["state"]["observable"]["respiratory_support"] == "Invasive ventilation"
+    widget(app.text_area, "What do you think is going on?").set_value("Synthetic withdrawal test.")
+    widget(app.text_area, "What do you expect to happen, or what are you trying to clarify?").set_value(
+        "Whether spontaneous breathing appears.")
+    widget(app.text_area, "What will you check, and when?").set_value("Breathing and blood pressure in two minutes.")
+    widget(app.button, "Complete reasoning & execute held order").click().run()
+    assert not app.exception
+    assert app.session_state["state"]["observable"]["respiratory_support"] == "Room air", [w.value for w in app.warning]
+    assert app.session_state["state"]["sim_time"] > before
 
 
 def test_exact_authored_witness_refuses_a_different_receipt_or_conflict():
@@ -416,3 +433,143 @@ def test_exact_authored_witness_refuses_a_different_receipt_or_conflict():
         gi_assisted_contributors([changed], declared, {})
     with pytest.raises(ValueError, match="CONFLICTING_DELIVERED_WITNESSES"):
         gi_assisted_contributors([event], {**declared, "actual": {**values, "delivered_rate": 20}}, {})
+
+
+def test_invasive_withdrawal_on_ordinary_page_transaction(monkeypatch):
+    import json
+    from copy import deepcopy
+    import runtime_shadow_evidence as ev
+    import pilot_acceptance
+    from laboratory_route import ordinary, successor, minute_hb
+    from laboratory_route.collection import CollectionRefused
+    from family_parser import parse_family_actions
+    from order_ledger import strip_tags
+    from clinical_core.ventilation_support import FIELDS
+    from test_gi_ordinary_development import setup
+
+    if ev.core_lineage_verdict()["status"] != "CERTIFIED":
+        pytest.skip("requires the explicit A9 certification-preview test plugin")
+    monkeypatch.setattr(pilot_acceptance, "gi_development_lineage", ev.core_lineage_verdict)
+    setup(monkeypatch)
+    def old(*args, **kwargs):
+        raise AssertionError("the legacy minute/surface ran")
+    monkeypatch.setattr(successor, "_minute", old)
+    monkeypatch.setattr(successor, "_surface", old)
+    monkeypatch.setattr(minute_hb.airway_pharmacology, "step", old)
+    case = "gi_bleed_57m"
+    values = {k: getattr(witness(), k) for k in FIELDS}
+    declaration = {"delivered": {"t0:0": values},
+                   "withdrawals": {"t1:0": {"target_order_id": "t0:0", "post_stop_fio2": .21}}}
+    monkeypatch.setenv(ordinary.ASSISTED_FLAG, json.dumps({case: declaration}))
+    state, live = pilot_acceptance.Encounter(case).state, {}
+    config = {"account": True, "generation": "withdrawal-attempt"}
+    def order(parsed, n):
+        tagged = [{**a, "_order_id": f"t{n}:{i}"} for i, a in enumerate(parsed["actions"])]
+        return ordinary.execute(state, live, {**parsed, "actions": [strip_tags(a) for a in tagged]},
+                                tagged, **config)
+    start = order(parse_family_actions("Intubate VC/AC FiO2 60% PEEP 5 Vt 450 mL rate 16. Reassess in 5 minutes."), 0)
+    assert start["executed"] and state["observable"]["respiratory_support"] == "Invasive ventilation"
+    saved = deepcopy(state)
+    # The strict route cannot run the inherited drug mechanics and repaint them.
+    for kind in ("procedural_sedation", "neuromuscular_blockade", "sedation_infusion"):
+        with pytest.raises(CollectionRefused, match="GI_CORE_AIRWAY_PHARMACOLOGY_NOT_REPRESENTED"):
+            order({"actions": [{"type": kind, "agent": "synthetic test"}]}, 1)
+        assert state == saved
+        live = {}  # reconstruct the last committed state; the refusal is not a committed order
+    # No implicit oxygen setting or immediate withdrawal without reassessment.
+    bad = {"actions": [{"type": "extubation"}]}
+    with pytest.raises(CollectionRefused):
+        order(bad, 1)
+    assert state == saved
+    # A refused transaction halts its in-memory route; replay the last committed checkpoint.
+    live = {}
+    stop = {"actions": [{"type": "extubation", "post_stop_fio2": .21, "device": "Room air"},
+                        {"type": "reassessment", "delay_min": 2}]}
+    result = order(stop, 1)
+    assert result["executed"]
+    assert state["observable"]["respiratory_support"] == "Room air"
+    assert not state["family_state"]["invasive"]
+    assert state["family_state"]["oxygen_fio2"] == .21
+    assert state["observable"]["work_of_breathing"] == "Visible effort after withdrawal not modeled"
+    assert "high_load_min" not in state["family_state"]
+    assert not any(k.startswith("ventilator_") for k in state["treatments"])
+    restored = json.loads(json.dumps(state))
+    ordinary.activity(restored, {}, "Examination", 1, **config)
+    ordinary.activity(state, live, "Examination", 1, **config)
+    assert ordinary._regions(restored) == ordinary._regions(state)
+
+
+def test_airway_effect_observations_separate_hypnosis_movement_and_analgesia():
+    from runtime_shadow import MirroredAction
+    from laboratory_route.support import airway_effect_observation
+    from laboratory_route.collection import CollectionRefused
+    def event(identity, kind, minute, agent, operation=None):
+        return MirroredAction(identity, minute, kind, {"agent": agent, "operation": operation},
+                              {"type": kind, "label": "synthetic executed receipt"}, .6,
+                              ledger_order_id=identity)
+    events = [event("hyp", "procedural_sedation", 1, "synthetic hypnotic"),
+              event("motor", "neuromuscular_blockade", 1, "synthetic blocker"),
+              event("pain", "sedation_infusion", 2, "synthetic analgesic"),
+              event("stop", "sedation_infusion", 3, "synthetic analgesic", "stop")]
+    # Authored test observations, not drug durations. No automatic offset.
+    witnesses = {"hyp": {"axis": "hypnosis", "observed_onset_min": 2, "observed_resolution_min": 4},
+                 "motor": {"axis": "motor_block", "observed_onset_min": 2, "observed_resolution_min": 7},
+                 "pain": {"axis": "analgesia", "observed_onset_min": 3, "observed_resolution_min": None}}
+    a = airway_effect_observation(events, witnesses, 3, delivered_support=witness())
+    assert a["active"] == {"hypnosis": True, "motor_block": True, "analgesia": True}
+    b = airway_effect_observation(events, witnesses, 5, delivered_support=witness())
+    assert not b["active"]["hypnosis"] and b["active"]["motor_block"]
+    assert b["consciousness_assessment"] == "MOTOR_RESPONSE_UNASSESSABLE_AWARENESS_UNKNOWN"
+    assert b["pain_assessment"] == "BEHAVIORAL_RESPONSE_UNASSESSABLE"
+    assert b["active"]["analgesia"]  # stopping an infusion is not observed recovery
+    c = airway_effect_observation(events, witnesses, 5, delivered_support=None)
+    assert c["ventilation"] == "SPONTANEOUS_DURING_BLOCK_UNREPRESENTED"
+    d = airway_effect_observation(events, witnesses, 8, delivered_support=None)
+    assert not d["active"]["motor_block"]
+    assert d["hemodynamic_effect"] is d["spontaneous_drive_effect"] is None
+    assert not d["runtime_authority"]
+    with pytest.raises(CollectionRefused):
+        airway_effect_observation(events, {**witnesses, "motor": {**witnesses["motor"], "axis": "hypnosis"}},
+                                  5, delivered_support=None)
+    with pytest.raises(CollectionRefused):
+        airway_effect_observation(events, {**witnesses, "hyp": {**witnesses["hyp"], "observed_onset_min": 0}},
+                                  5, delivered_support=None)
+    with pytest.raises(CollectionRefused):
+        airway_effect_observation(events, {}, 5, delivered_support=None)
+
+
+def test_withdrawal_reader_is_narrow_and_not_a_readiness_decision():
+    from laboratory_route.support import parse_explicit_withdrawal
+    assert parse_explicit_withdrawal("Extubate to room air. Reassess in 2 minutes.")["actions"] == [
+        {"type": "extubation", "post_stop_fio2": .21, "device": "Room air"},
+        {"type": "reassessment", "delay_min": 2}]
+    for text in ["Consider extubation to room air. Reassess in 2 minutes.",
+                 "Extubate to room air if improved. Reassess in 2 minutes.",
+                 "Do not extubate to room air. Reassess in 2 minutes.",
+                 "Extubate to room air. Reassess in 2 minutes. Give blood.",
+                 "Extubate to room air.", "Extubate to room air. Reassess in 121 minutes."]:
+        assert parse_explicit_withdrawal(text) is None
+
+
+def test_invasive_withdrawal_refuses_wrong_source_and_conflicting_witnesses():
+    from runtime_shadow import MirroredAction
+    from runtime_shadow_families import gi_assisted_contributors, gi_assisted_receipt_key
+    from clinical_core.ventilation_support import FIELDS
+    action = {"type": "intubation", "ventilator_mode": "VC/AC", "fio2_percent": 60,
+              "peep_cmh2o": 5, "rate_per_min": 16, "tidal_volume_ml": 450}
+    start = MirroredAction("mirror", 0, "intubation", action, {**action, "label": "Executed"}, .6, "actual")
+    stop = {"type": "extubation", "device": "Room air", "post_stop_fio2": .21}
+    stopped = MirroredAction("mirror2", 5, "extubation", stop, {**stop, "label": "Executed"}, .21, "stop")
+    delivered = {"actual": {k: getattr(witness(), k) for k in FIELDS}}
+    valid = {"target_order_id": "actual", "post_stop_fio2": .21}
+    actual = gi_assisted_contributors([start, stopped], delivered, {"stop": valid})
+    assert actual[0].stop_minute == 5
+    for wrong in ({"stop": {**valid, "target_order_id": "wrong"}},
+                  {"stop": {**valid, "post_stop_fio2": .5}}, {}):
+        with pytest.raises(ValueError, match="EXPLICIT_WITHDRAWAL_REQUIRED"):
+            gi_assisted_contributors([start, stopped], delivered, wrong)
+    with pytest.raises(ValueError, match="CONFLICTING_WITHDRAWAL"):
+        gi_assisted_contributors([start, stopped], delivered, {"stop": valid,
+            gi_assisted_receipt_key("extubation", stop): {**valid, "target_order_id": "other"}})
+    with pytest.raises(ValueError, match="EXPLICIT_WITHDRAWAL_REQUIRED"):
+        gi_assisted_contributors([stopped], delivered, {"stop": valid})

@@ -4476,7 +4476,7 @@ def assisted_ventilation_from_receipts(start_entry, active_order, delivered, *, 
                                stop_minute=stop, post_stop_fio2=post_stop_fio2)
 
 
-GI_ASSISTED_ORDERS = frozenset({"niv", "intubation", "ventilator_adjustment"})
+GI_ASSISTED_ORDERS = frozenset({"niv", "intubation", "ventilator_adjustment", "extubation"})
 
 
 def gi_assisted_receipt_key(kind, action):
@@ -4489,6 +4489,8 @@ def gi_assisted_receipt_key(kind, action):
     fields = ("mode", "operation", "ventilator_mode", "fio2_percent", "peep_cmh2o",
               "ipap_cmh2o", "epap_cmh2o", "tidal_volume_ml", "tidal_ml_per_kg",
               "tidal_weight_basis", "weight_kg", "rate_per_min", "flow_l_per_min")
+    if kind == "extubation":
+        fields = ("post_stop_fio2", "device")
     # Normalized numeric equality is independent of 16 vs 16.0.
     values = {k: float(action[k]) if isinstance(action.get(k), (int, float))
               and not isinstance(action[k], bool) else action.get(k) for k in fields}
@@ -4512,7 +4514,7 @@ def gi_assisted_contributors(mirrored, delivered_by_order, withdrawals_by_order)
     built, active = [], None
     seen = set()
     for event in mirrored:
-        if event.kind in ("bag_mask", "ventilator_disconnect", "extubation"):
+        if event.kind in ("bag_mask", "ventilator_disconnect"):
             raise ValueError("GI_ASSISTED_MODE_NOT_REPRESENTED")
         if event.kind not in GI_ASSISTED_ORDERS:
             if active is not None and event.kind == "oxygen":
@@ -4520,6 +4522,31 @@ def gi_assisted_contributors(mirrored, delivered_by_order, withdrawals_by_order)
             continue
         identity = event.ledger_order_id
         receipt, action = event.receipt, event.action
+        if event.kind == "extubation":
+            exact = gi_assisted_receipt_key(event.kind, action)
+            withdrawal = withdrawals_by_order.get(identity)
+            authored = withdrawals_by_order.get(exact)
+            if withdrawal is not None and authored is not None and withdrawal != authored:
+                raise ValueError("GI_ASSISTED_CONFLICTING_WITHDRAWAL_WITNESSES")
+            withdrawal = authored if withdrawal is None else withdrawal
+            if (not identity or identity in seen or type(event.minute) is not int
+                    or active is None or active[2] != "INVASIVE"
+                    or event.minute <= active[0].start_minute
+                    or receipt.get("type") != event.kind or not receipt.get("label")
+                    or action.get("device") != "Room air" or receipt.get("device") != action["device"]
+                    or receipt.get("post_stop_fio2") != action.get("post_stop_fio2")
+                    or not isinstance(withdrawal, dict)
+                    or set(withdrawal) != {"target_order_id", "post_stop_fio2"}
+                    or withdrawal["target_order_id"] not in (active[0].id, active[3])
+                    or withdrawal["post_stop_fio2"] != event.fio2_after
+                    or withdrawal["post_stop_fio2"] != action.get("post_stop_fio2")
+                    or event.fio2_after != .21):
+                raise ValueError("GI_ASSISTED_EXPLICIT_WITHDRAWAL_REQUIRED")
+            seen.add(identity)
+            built.append(replace(active[0], stop_minute=event.minute,
+                                 post_stop_fio2=withdrawal["post_stop_fio2"]))
+            active = None
+            continue
         niv = event.kind == "niv"
         operation = receipt.get("operation") if niv else "start"
         mode_key = "mode" if niv else "ventilator_mode"
@@ -4556,7 +4583,7 @@ def gi_assisted_contributors(mirrored, delivered_by_order, withdrawals_by_order)
             if replacing:
                 built.append(active[0])
             active = (AssistedVentilation(identity, event.minute, fio2 / 100, **values),
-                      receipt[mode_key], "NIV" if niv else "INVASIVE")
+                      receipt[mode_key], "NIV" if niv else "INVASIVE", gi_assisted_receipt_key(event.kind, action))
         elif operation == "stop":
             withdrawal = withdrawals_by_order.get(identity)
             if (active is None or active[2] != "NIV" or not isinstance(withdrawal, dict)

@@ -31,6 +31,9 @@ def execute(state, parsed, *, collector, release_due_orders, before_minute=None,
     if recorded:
         return recorded
     from laboratory_route import support
+    if core_minute is not None and core_minute.assisted_delivery:
+        support.require_unaffected_airway(state)
+        support.refuse_unrepresented_airway_orders(parsed)
     if core_minute is not None and core_minute.assisted_delivery and support.has_invasive_adjustment(state, parsed):
         actions, error = support.validate_assisted_adjustment(state, parsed)
     else:
@@ -77,7 +80,10 @@ def execute(state, parsed, *, collector, release_due_orders, before_minute=None,
         else:
             if a["type"] == "examination":
                 examined_regions.append(a.get("region"))
-            summaries.append(_order(candidate, a))
+            if a["type"] == "extubation" and core_minute is not None and core_minute.assisted_delivery:
+                summaries.append(support.withdraw_invasive(candidate, a))
+            else:
+                summaries.append(_order(candidate, a))
     treatment_delay = max((s["duration_min"] for s in summaries), default=0)
     examination_delay = clinical_time.examination_minutes(examined_regions) if examined_regions else 0
     # Parallel, not summed: a nurse gives the drug while the resident examines,

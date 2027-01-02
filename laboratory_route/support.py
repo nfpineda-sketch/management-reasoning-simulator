@@ -125,7 +125,7 @@ def controlled_ventilation_candidate(*, rate_per_min, delivered_tidal_volume_ml,
 
 def has_invasive_adjustment(state, parsed):
     """Recognize only the reader's classes, never reparse the resident's text."""
-    return any(a.get("type") == "ventilator_adjustment" or
+    return any(a.get("type") in {"ventilator_adjustment", "extubation"} or
                (a.get("type") == "respiratory_adjustment" and
                 state.get("family_state", {}).get("invasive"))
                for a in parsed.get("actions", []) if isinstance(a, dict))
@@ -151,6 +151,21 @@ def validate_assisted_adjustment(state, parsed):
     reassess = [a for a in actions if a.get("type") == "reassessment"]
     if len(adjustments) != 1 or len(reassess) > 1 or len(adjustments) + len(reassess) != len(actions):
         return None, "GI assisted adjustment requires a separate, unambiguous settings order."
+    if adjustments[0].get("type") == "extubation":
+        a = adjustments[0]
+        # Only a directly declared post-withdrawal setting. This is an
+        # experimental execution boundary, not a readiness assessment.
+        if (a.get("post_stop_fio2") != 0.21 or a.get("device") != "Room air"
+                or not reassess or not reassess[0].get("delay_min")):
+            return None, "GI extubation requires explicit room air and a timed reassessment."
+        from family_engine import airway_pharmacology
+        import analgesia
+        f = state["family_state"]
+        if (airway_pharmacology.sedated_now(f) or airway_pharmacology.paralysed(f)
+                or f.get("sedation_bp_drop") or any(analgesia.sedation(state))):
+            return None, "GI extubation with unresolved pharmacology is not represented."
+        checked, error = _validate(state, {"actions": reassess})
+        return (None, error) if error else ([a, *checked], None)
     a, error = complete_active_order(state, adjustments[0])
     if error:
         return None, error
@@ -192,3 +207,132 @@ def normalize_assisted_bundle(state, parsed):
     if error:
         raise CollectionRefused(error)
     return {**parsed, "actions": normalized}
+
+
+def withdraw_invasive(state, action):
+    """Log the executed withdrawal; the runner alone changes breathing."""
+    from copy import deepcopy
+    f, tr = state["family_state"], state["treatments"]
+    if (not f.get("invasive") or action.get("post_stop_fio2") != 0.21
+            or action.get("device") != "Room air"):
+        raise CollectionRefused("GI_INVASIVE_WITHDRAWAL_REQUIRES_EXPLICIT_SOURCE_AND_SETTING")
+    f.update(invasive=False, niv=False, bag_mask=False, oxygen_fio2=action["post_stop_fio2"], oxygen_device=action["device"])
+    # The previous visible-effort fatigue clock has no validated meaning
+    # after externally delivered breaths. Do not resume its stale counter.
+    f["common_core_airway_withdrawal_at"] = state["sim_time"]
+    f.pop("high_load_min", None)
+    f.pop("respiratory_load", None)
+    tr.update(invasive_ventilation=False, niv=False, bag_mask=False, oxygen=False,
+              oxygen_device=action["device"], oxygen_flow_lpm=0)
+    for key in tuple(tr):
+        if key.startswith("ventilator_"):
+            del tr[key]
+    for key in ("ventilator_adjustment", "intubation", "niv", "oxygen"):
+        tr.get("active_orders", {}).pop(key, None)
+    tr.setdefault("order_history", []).append(deepcopy(action))
+    return {"type": "extubation", "label": "Invasive ventilation withdrawn to room air",
+            "post_stop_fio2": action["post_stop_fio2"], "device": action["device"],
+            "duration_min": 0}
+
+
+def parse_explicit_withdrawal(text):
+    """One declared command for the experimental ordinary route only.
+
+    A full match is intentional: do not reinterpret plans, questions,
+    conditional instructions, or a bundle that contains another treatment.
+    The ordinary reasoning gate and ledger remain responsible for execution.
+    """
+    import re
+    match = re.fullmatch(r"\s*Extubate to room air\.\s*Reassess in ([1-9][0-9]*) minutes?\.\s*", text, re.I)
+    if not match:
+        return None
+    delay = int(match[1])
+    if delay > 120:
+        return None
+    return {"actions": [{"type": "extubation", "post_stop_fio2": .21, "device": "Room air"},
+                        {"type": "reassessment", "delay_min": delay}],
+            "raw_text": text, "clarification": None,
+            "recognized_future_actions": [], "future_details": []}
+
+
+AIRWAY_PHARMACOLOGY_KINDS = frozenset({"procedural_sedation", "neuromuscular_blockade", "sedation_infusion"})
+
+
+def require_unaffected_airway(state):
+    """Retire the inherited airway clock only on the represented subdomain.
+
+    Never allow an existing legacy effect to disappear because a new reader
+    was selected. Drug dynamics are not covered by delivered-breath witnesses.
+    """
+    import analgesia
+    f = state["family_state"]
+    if (f.get("sedation_at") is not None or f.get("paralysis_until") is not None
+            or f.get("sedation_infusion") or f.get("sedation_bp_drop")
+            or f.get("ketamine_mg") or any(analgesia.sedation(state))):
+        raise CollectionRefused("GI_CORE_AIRWAY_PHARMACOLOGY_WITNESS_REQUIRED")
+
+
+def refuse_unrepresented_airway_orders(parsed):
+    for action in parsed.get("actions", ()):
+        if action.get("type") in AIRWAY_PHARMACOLOGY_KINDS:
+            raise CollectionRefused("GI_CORE_AIRWAY_PHARMACOLOGY_NOT_REPRESENTED:" + action["type"])
+
+
+def airway_effect_observation(mirrored, witnesses_by_order, minute, *, delivered_support):
+    """Experimental receipt-owned effect history, NOT drug kinetics or authority.
+
+    Each witness declares an *observed* post-receipt onset and resolution, in
+    encounter minutes. No duration, dose-response, pressure effect, analgesia
+    or spontaneous breathing is inferred. A missing resolution remains open.
+    In particular, absence of movement cannot prove unconsciousness.
+    """
+    if type(minute) is not int or minute < 0:
+        raise CollectionRefused("GI_AIRWAY_EFFECT_MINUTE_INVALID")
+    axes = {"hypnosis": [], "motor_block": [], "analgesia": []}
+    seen = set()
+    for event in mirrored:
+        if event.kind not in AIRWAY_PHARMACOLOGY_KINDS or event.minute > minute:
+            continue
+        identity = event.ledger_order_id
+        witness = witnesses_by_order.get(identity)
+        receipt, action = event.receipt, event.action
+        # A stop order is a logistical event, not evidence of recovery.
+        if (event.kind == "sedation_infusion" and action.get("operation") == "stop"):
+            if not identity or identity in seen or receipt.get("type") != event.kind or not receipt.get("label"):
+                raise CollectionRefused("GI_AIRWAY_EFFECT_SETTLED_RECEIPT_REQUIRED")
+            seen.add(identity)
+            continue
+        permitted = ({"motor_block"} if event.kind == "neuromuscular_blockade" else
+                     {"hypnosis"} if event.kind == "procedural_sedation" else
+                     {"hypnosis", "analgesia"})
+        if (not identity or identity in seen or receipt.get("type") != event.kind
+                or not receipt.get("label") or not action.get("agent")
+                or not isinstance(witness, dict)
+                or set(witness) != {"axis", "observed_onset_min", "observed_resolution_min"}
+                or witness["axis"] not in permitted):
+            raise CollectionRefused("GI_AIRWAY_EFFECT_SETTLED_RECEIPT_AND_WITNESS_REQUIRED")
+        start, stop = witness["observed_onset_min"], witness["observed_resolution_min"]
+        if (type(start) is not int or start < event.minute
+                or (stop is not None and (type(stop) is not int or stop <= start))):
+            raise CollectionRefused("GI_AIRWAY_EFFECT_OBSERVATION_BOUNDARY_INVALID")
+        seen.add(identity)
+        status = "NOT_YET_OBSERVED" if minute < start else (
+            "OBSERVED_RESOLVED" if stop is not None and minute >= stop else "OBSERVED_ACTIVE")
+        axes[witness["axis"]].append({"order_id": identity, "status": status,
+                                      "observed_onset_min": start, "observed_resolution_min": stop})
+    active = {axis: any(row["status"] == "OBSERVED_ACTIVE" for row in rows)
+              for axis, rows in axes.items()}
+    return {
+        "minute": minute, "effects": axes, "active": active,
+        "consciousness_assessment": ("OBSCURED_BY_HYPNOSIS" if active["hypnosis"] else
+                                    "MOTOR_RESPONSE_UNASSESSABLE_AWARENESS_UNKNOWN" if active["motor_block"]
+                                    else "NO_ACTIVE_DECLARED_HYPNOSIS_OR_BLOCK"),
+        "pain_assessment": ("BEHAVIORAL_RESPONSE_UNASSESSABLE" if active["motor_block"] or active["hypnosis"]
+                            else "NOT_INFERRED_FROM_AIRWAY_EFFECTS"),
+        "ventilation": ("EXPLICIT_DELIVERED_SUPPORT" if delivered_support is not None else
+                        "SPONTANEOUS_DURING_BLOCK_UNREPRESENTED" if active["motor_block"] else
+                        "NO_DELIVERED_SUPPORT_DECLARED"),
+        "hemodynamic_effect": None, "spontaneous_drive_effect": None,
+        "clinical_validation": False,
+        "runtime_authority": False,
+    }

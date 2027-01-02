@@ -82,6 +82,8 @@ def surface(state, readings):
     if delivered is not None:
         # Delivered breaths are modeled, spontaneous patient effort is not.
         wob = 'Not modeled during assisted ventilation'
+    elif "common_core_airway_withdrawal_at" in f:
+        wob = 'Visible effort after withdrawal not modeled'
     else:
         baseline_wob = str(base.get('work_of_breathing', 'Normal'))
         f['respiratory_load'] = float(effort)
