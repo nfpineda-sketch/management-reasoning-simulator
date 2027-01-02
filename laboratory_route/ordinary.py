@@ -15,11 +15,13 @@ from laboratory_route.encounter import DevelopmentEncounter
 
 FLAG = "MRS_GI_ORDINARY_DEVELOPMENT"
 CONGESTION_FLAG = "MRS_GI_CONGESTION_WITNESS"
+ASSISTED_FLAG = "MRS_GI_ASSISTED_DELIVERY"
+ASSISTED_REPLAY_VERSION = "GI_RECEIPT_REPLAY_V4_ASSISTED"
 MARK = "common_core_gi_development"
 SESSION = "_gi_ordinary_core_route"
 VERSION = "GI_ORDINARY_DEVELOPMENT_V1"
 CHECKPOINT = "common_core_gi_replay"
-REPLAY_VERSION = "GI_RECEIPT_REPLAY_V2"
+REPLAY_VERSION = "GI_RECEIPT_REPLAY_V4"
 # The page may append its own order/trace metadata outside the engine. These
 # are the engine's transaction-owned regions, not UI state.
 REGIONS = ("engine_family", "sim_time", "case_id", "variant_id", "family_state",
@@ -55,14 +57,41 @@ def _regions(state):
     return {k: state.get(k) for k in REGIONS}
 
 
-def _new_route(state, identity, witness):
+def assisted_configuration(state):
+    """Only server-authored, case-scoped development witnesses can enter.
+
+    An order, browser form, checkpoint or device prescription cannot populate
+    this configuration. Missing declarations never infer delivered breaths.
+    """
+    raw = os.environ.get(ASSISTED_FLAG)
+    if raw is None:
+        return None
+    try:
+        cases = json.loads(raw)
+        if not isinstance(cases, dict):
+            raise ValueError("expected case mapping")
+        case = state["encounter_spec"]["variant_id"]
+        declaration = cases.get(case)
+        if declaration is not None and (not isinstance(declaration, dict)
+                or set(declaration) != {"delivered", "withdrawals"}
+                or not all(isinstance(v, dict) for v in declaration.values())):
+            raise ValueError("expected delivered and withdrawals mappings")
+        return deepcopy(declaration)
+    except (ValueError, TypeError, KeyError) as exc:
+        raise CollectionRefused("GI_ORDINARY_ASSISTED_CONFIGURATION_INVALID") from exc
+
+
+def _new_route(state, identity, witness, assisted=None):
     case = state["encounter_spec"]["variant_id"]
     current = DevelopmentEncounter(case, generation=identity, bound_tone=True,
                                    core_source_control=True, require_certified=True,
                                    core_hb_minute=True, core_gas_panel=True,
-                                   application_state=state, congestion_witness=witness, venous_witness="AUTHORED_PAIR_LINEAR")
+                                   application_state=state, congestion_witness=witness, venous_witness="AUTHORED_PAIR_LINEAR",
+                                   assisted_delivery=assisted)
     current._ordinary_replay = {
-        "version": REPLAY_VERSION, "generation": identity, "witness": witness,
+        "version": ASSISTED_REPLAY_VERSION if assisted is not None else REPLAY_VERSION,
+        "generation": identity, "witness": witness,
+        **({"assisted_delivery": deepcopy(assisted)} if assisted is not None else {}),
         "arrival": json.loads(_canonical(state)),
         "lineage": list(current._lineage),
         "adapter": current.shadow.runner.adapter.version,
@@ -88,12 +117,12 @@ def _perform(current, event):
     raise CollectionRefused("GI_ORDINARY_REPLAY_EVENT_INVALID")
 
 
-def _restore(state, identity, witness):
+def _restore(state, identity, witness, assisted=None):
     # Only committed event receipts are replayed through the identical port.
     # No pickle, no client code, no second physiology, no legacy replay.
     saved = state.get(CHECKPOINT)
     try:
-        if (not isinstance(saved, dict) or saved.get("version") != REPLAY_VERSION
+        if (not isinstance(saved, dict) or saved.get("version") != (ASSISTED_REPLAY_VERSION if assisted is not None else REPLAY_VERSION)
                 or saved.get("generation") != identity or saved.get("witness") != witness
                 or not isinstance(saved.get("turns"), list) or not saved["turns"]):
             raise CollectionRefused("GI_ORDINARY_CANNOT_REOPEN_TREATED_OR_RESUMED_ATTEMPT")
@@ -101,7 +130,7 @@ def _restore(state, identity, witness):
         if (arrival.get("sim_time") != 0 or MARK in arrival or CHECKPOINT in arrival
                 or arrival.get("engine_family") != "gi_bleed"):
             raise CollectionRefused("GI_ORDINARY_REPLAY_ARRIVAL_INVALID")
-        current = _new_route(arrival, identity, witness)
+        current = _new_route(arrival, identity, witness, assisted)
         fresh = current._ordinary_replay
         if any(_canonical(fresh[k]) != _canonical(saved[k]) for k in fresh if k != "turns"):
             raise CollectionRefused("GI_ORDINARY_REPLAY_LINEAGE_OR_CONFIGURATION_CHANGED")
@@ -132,17 +161,20 @@ def route(state, live, *, generation, account, on_cloud=False, in_secrets=False)
     witness = os.environ.get(CONGESTION_FLAG, "REFERENCE")
     if witness not in ("REFERENCE", "LOW_RESERVE", "LOW_RESERVE_EARLY_KNEE"):
         raise CollectionRefused("GI_ORDINARY_CONGESTION_WITNESS_INVALID")
+    assisted = assisted_configuration(state)
+    if current is not None and current._ordinary_replay.get("assisted_delivery") != assisted:
+        raise CollectionRefused("GI_ORDINARY_ASSISTED_WITNESS_CHANGED")
     if current is not None and current.congestion_witness != witness:
         raise CollectionRefused("GI_ORDINARY_CONGESTION_WITNESS_CHANGED")
     if current is None:
         if marker is not None:
             if marker != {"version": VERSION, "generation": identity}:
                 raise CollectionRefused("GI_ORDINARY_ATTEMPT_MARKER_MISMATCH")
-            current = _restore(state, identity, witness)
+            current = _restore(state, identity, witness, assisted)
         elif state.get("sim_time") != 0 or CHECKPOINT in state:
             raise CollectionRefused("GI_ORDINARY_CANNOT_REOPEN_TREATED_OR_RESUMED_ATTEMPT")
         else:
-            current = _new_route(state, identity, witness)
+            current = _new_route(state, identity, witness, assisted)
         # Install nothing until the complete replay and final state match.
         live[SESSION] = current
     elif marker != {"version": VERSION, "generation": identity}:

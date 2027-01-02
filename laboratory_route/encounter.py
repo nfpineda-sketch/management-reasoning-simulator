@@ -358,6 +358,12 @@ class DevelopmentEncounter:
                     _require([order_ledger.strip_tags(a) for a in tagged] == parsed["actions"],
                              "GI_ASSISTED_TAGGED_ACTIONS_DO_NOT_MATCH")
                     parsed = {**parsed, "actions": deepcopy(tagged)}
+                    from laboratory_route import support
+                    if support.has_invasive_adjustment(working.state, parsed):
+                        normalized, error = support.validate_assisted_adjustment(working.state, parsed)
+                        _require(not error, error)
+                        tagged = normalized
+                        parsed = {**parsed, "actions": normalized}
                 result = executor(working.state, parsed)
                 session.observe(source_before, working.state, parsed, result, tagged, submission)
                 entry = {"entry_type": "application_bundle", "decision_time_min": start,
@@ -367,8 +373,15 @@ class DevelopmentEncounter:
                 working.entries.append(entry)
             elif activity is None:
                 working._development_bundle_executor = executor
+                if core_minute is not None and core_minute.assisted_delivery:
+                    from laboratory_route import support
+                    working._development_normalize_bundle = support.normalize_assisted_bundle
+                    working._development_bundle_splitter = partial(support.split_assisted_bundle, enabled=True)
                 entry = working.order(text)
                 del working._development_bundle_executor
+                if core_minute is not None and core_minute.assisted_delivery:
+                    del working._development_normalize_bundle
+                    del working._development_bundle_splitter
             else:
                 label, duration = activity
                 result = successor.advance_activity(

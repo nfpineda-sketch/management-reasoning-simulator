@@ -331,8 +331,12 @@ class Encounter:
             return ({"executed": False, "clarification": None, "action_summaries": [], "elapsed_min": 0,
                      "plans_only": True}, None, [])
         waiting = weight_based_doses.resolve(parsed, state)
+        normalize = getattr(self, "_development_normalize_bundle", None)
+        if assisted and normalize is not None:
+            parsed = normalize(state, parsed)
         if observation_consistency.arrest_minute(state) is None:
-            split = order_pipeline.split_bundle(state, parsed, text=text, weight_waiting=waiting)
+            splitter = getattr(self, "_development_bundle_splitter", order_pipeline.split_bundle)
+            split = splitter(state, parsed, text=text, weight_waiting=waiting)
             if split["held"] or split["unreadable"] or split["refused"]:
                 run = split["run"]
                 held = [action for action, *_ in split["held"]]

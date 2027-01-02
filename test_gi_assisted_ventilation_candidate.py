@@ -209,3 +209,210 @@ def test_preview_only_strict_minute_route_uses_delivered_support(monkeypatch):
     assert e.state["sim_time"] > stop_at
     assert stop["orders"][0]["executed_at_min"] == stop_at
     assert "assisted_delivery" not in stop["development_core_surface"][-1]["fields"]
+
+
+@pytest.mark.parametrize("case", GiHaemorrhageAdapter.cases)
+def test_invasive_start_and_adjustment_through_strict_port(case, monkeypatch):
+    import runtime_shadow_evidence as ev
+    import pilot_acceptance
+    from laboratory_route.encounter import DevelopmentEncounter
+    from clinical_core.ventilation_support import FIELDS
+
+    if ev.core_lineage_verdict()["status"] != "CERTIFIED":
+        pytest.skip("requires the explicit A9 certification-preview test plugin")
+    monkeypatch.setattr(pilot_acceptance, "gi_development_lineage", ev.core_lineage_verdict)
+    init = witness()
+    adjusted = witness(delivered_rate=12, supported_gradient_mmhg=6)
+    delivery = {"delivered": {"t0:0": {k: getattr(init, k) for k in FIELDS},
+                             "t1:0": {k: getattr(adjusted, k) for k in FIELDS}},
+                "withdrawals": {}}
+    e = DevelopmentEncounter(case, bound_tone=True, core_source_control=True,
+                             require_certified=True, core_hb_minute=True, core_gas_panel=True,
+                             assisted_delivery=delivery)
+    start = e.order("Intubate VC/AC FiO2 60% PEEP 5 Vt 450 mL rate 16. Reassess in 5 minutes.")
+    assert start["orders"][0]["fate"] == "EXECUTED"
+    assert e.state["observable"]["respiratory_support"] == "Invasive ventilation"
+    assert e.state["observable"]["respiratory_rate"] == 16
+    assert e.state["observable"]["work_of_breathing"] == "Not modeled during assisted ventilation"
+    assert start["development_core_surface"][-1]["fields"]["assisted_delivery"]["source_key"] == "intervention:t0:0"
+    prior = [r.state_digest for r in e.shadow.runner.results]
+    second = e.order("Adjust the ventilator to VC/AC FiO2 50%, PEEP 5, Vt 450 mL, rate 12. Reassess in 2 minutes.")
+    assert second["orders"][0]["fate"] == "EXECUTED"
+    assert e.state["observable"]["respiratory_rate"] == 12
+    assert e.state["observable"]["respiratory_support"] == "Invasive ventilation"
+    assert second["development_core_surface"][-1]["fields"]["assisted_delivery"]["source_key"] == "intervention:t1:0"
+    assert [r.state_digest for r in e.shadow.runner.results][:len(prior)] == prior
+    scenario = e.shadow.runner.replay_input().to_dict()["scenario"]
+    course = run(*scenario_from_dict(scenario))
+    assert course.states[-1].fio2 == .5
+    assert course.states[-1].assisted_support.relative_venous_return == .75
+
+
+def test_ordinary_assisted_receipts_replay_and_reject_changed_witness(monkeypatch):
+    import json
+    from copy import deepcopy
+    import runtime_shadow_evidence as ev
+    import pilot_acceptance
+    from laboratory_route import ordinary, successor
+    from laboratory_route.collection import CollectionRefused
+    from family_parser import parse_family_actions
+    from order_ledger import strip_tags
+    from clinical_core.ventilation_support import FIELDS
+    from test_gi_ordinary_development import setup
+
+    if ev.core_lineage_verdict()["status"] != "CERTIFIED":
+        pytest.skip("requires the explicit A9 certification-preview test plugin")
+    monkeypatch.setattr(pilot_acceptance, "gi_development_lineage", ev.core_lineage_verdict)
+    setup(monkeypatch)
+    def old(*args, **kwargs):
+        raise AssertionError("the legacy minute/surface ran")
+    monkeypatch.setattr(successor, "_minute", old)
+    monkeypatch.setattr(successor, "_surface", old)
+    case = "gi_bleed_57m"
+    values = {k: getattr(witness(), k) for k in FIELDS}
+    configuration = {case: {"delivered": {"t0:0": values, "t1:0": {**values, "delivered_rate": 12}},
+                            "withdrawals": {}}}
+    monkeypatch.setenv(ordinary.ASSISTED_FLAG, json.dumps(configuration))
+    state = pilot_acceptance.Encounter(case).state
+    live = {}
+    config = {"account": True, "generation": "invasive-attempt"}
+    def order_on(state, live, text, n):
+        parsed = parse_family_actions(text)
+        tagged = [{**a, "_order_id": f"t{n}:{i}"} for i, a in enumerate(parsed["actions"])]
+        return ordinary.execute(state, live, {**parsed, "actions": [strip_tags(a) for a in tagged]},
+                                tagged, **config)
+    start = order_on(state, live, "Intubate VC/AC FiO2 60% PEEP 5 Vt 450 mL rate 16. Reassess in 5 minutes.", 0)
+    assert start["executed"]
+    assert state["observable"]["respiratory_support"] == "Invasive ventilation"
+    adjust = order_on(state, live, "Adjust the ventilator to VC/AC FiO2 50%, PEEP 5, Vt 450 mL, rate 12. Reassess in 2 minutes.", 1)
+    assert adjust["executed"]
+    assert state["observable"]["respiratory_rate"] == 12
+    assert state[ordinary.CHECKPOINT]["version"] == ordinary.ASSISTED_REPLAY_VERSION
+    assert "tissue_perfusion" not in state["hidden"]
+    assert state["hidden"].get("pulmonary_congestion") is None
+    assert state["hidden"]["core_lung_water_coordinate"] is not None
+    restored = json.loads(json.dumps(state))
+    ordinary.activity(restored, {}, "Examination", 1, **config)
+    ordinary.activity(state, live, "Examination", 1, **config)
+    assert ordinary._regions(restored) == ordinary._regions(state)
+    before = deepcopy(state)
+    configuration[case]["delivered"]["t1:0"]["delivered_rate"] = 13
+    monkeypatch.setenv(ordinary.ASSISTED_FLAG, json.dumps(configuration))
+    with pytest.raises(CollectionRefused, match="ASSISTED_WITNESS_CHANGED"):
+        ordinary.activity(state, live, "Examination", 1, **config)
+    assert state == before
+
+
+def test_invasive_witness_and_sedation_refuse_instead_of_fabricating_physiology(monkeypatch):
+    from copy import deepcopy
+    import runtime_shadow_evidence as ev
+    import pilot_acceptance
+    from laboratory_route.encounter import DevelopmentEncounter
+    from laboratory_route.collection import CollectionRefused
+    from clinical_core.ventilation_support import FIELDS
+
+    if ev.core_lineage_verdict()["status"] != "CERTIFIED":
+        pytest.skip("requires the explicit A9 certification-preview test plugin")
+    monkeypatch.setattr(pilot_acceptance, "gi_development_lineage", ev.core_lineage_verdict)
+    def enter(delivered):
+        return DevelopmentEncounter("gi_bleed_57m", bound_tone=True, core_source_control=True,
+                                    require_certified=True, core_hb_minute=True, core_gas_panel=True,
+                                    assisted_delivery={"delivered": delivered, "withdrawals": {}})
+    e = enter({})
+    prior = deepcopy(e.state)
+    with pytest.raises(CollectionRefused, match="CORE_SESSION_HAS_UNRESOLVED_GAPS"):
+        e.order("Intubate VC/AC FiO2 60% PEEP 5 Vt 450 mL rate 16. Reassess in 5 minutes.")
+    assert e.state == prior
+    # Even with a complete delivered witness, sedation is not an awake CNS
+    # trajectory. The surface refuses it instead of issuing a mental status.
+    from laboratory_route.surface import surface, core_readings
+    e = enter({"t0:0": {k: getattr(witness(), k) for k in FIELDS}})
+    e.order("Intubate VC/AC FiO2 60% PEEP 5 Vt 450 mL rate 16. Reassess in 5 minutes.")
+    trial = deepcopy(e.state)
+    trial["family_state"]["sedation_at"] = trial["family_state"]["elapsed"]
+    from laboratory_route.minute_port import display_reading
+    scenario = e.shadow.runner.replay_input().to_dict()["scenario"]
+    course = run(*scenario_from_dict(scenario))
+    current = course.states[-1]
+    readings = display_reading(course.derived()[-1].to_dict(), current, e.shadow.runner.anchors,
+                               e.shadow.runner.profile, None)
+    with pytest.raises(CollectionRefused, match="RESPIRATORY_SEDATION_UNRESOLVED"):
+        surface(trial, readings)
+
+
+def test_authored_exact_settings_bind_real_unknown_ledger_id(monkeypatch, tmp_path):
+    """Real Streamlit learner page, random ledger ids, no prescription-derived witness."""
+    import json
+    from clinical_core.ventilation_support import FIELDS
+    from family_parser import parse_family_actions
+    from active_order_context import complete_active_order
+    from runtime_shadow_families import gi_assisted_receipt_key
+    from test_gi_ordinary_development import setup
+    from test_doses_by_solution_and_by_weight import start, submit
+    from laboratory_route import ordinary, successor
+    import pilot_acceptance
+    import runtime_shadow_evidence as ev
+
+    if ev.core_lineage_verdict()["status"] != "CERTIFIED":
+        pytest.skip("requires the explicit A9 certification-preview test plugin")
+    monkeypatch.setattr(pilot_acceptance, "gi_development_lineage", ev.core_lineage_verdict)
+    setup(monkeypatch)
+    case = "gi_bleed_57m"
+    text = "Intubate VC/AC FiO2 60% PEEP 5 Vt 450 mL rate 16. Reassess in 5 minutes."
+    raw = parse_family_actions(text)["actions"][0]
+    initial = pilot_acceptance.Encounter(case).state
+    action, error = complete_active_order(initial, raw)
+    assert not error
+    key = gi_assisted_receipt_key("intubation", action)
+    adjustment_text = "Adjust the ventilator to VC/AC FiO2 50%, PEEP 5, Vt 450 mL, rate 12."
+    # All changed settings are explicit. The exact authored key is not a
+    # delivery calculation, and cannot match a different prescription.
+    raw_adjustment = parse_family_actions(adjustment_text)["actions"][0]
+    adjust_key = gi_assisted_receipt_key("ventilator_adjustment", raw_adjustment)
+    values = {k: getattr(witness(), k) for k in FIELDS}
+    monkeypatch.setenv(ordinary.ASSISTED_FLAG, json.dumps({case: {
+        "delivered": {key: values, adjust_key: {**values, "delivered_rate": 12}}, "withdrawals": {}}}))
+    def old(*args, **kwargs):
+        raise AssertionError("the retired physiology ran")
+    monkeypatch.setattr(successor, "_minute", old)
+    monkeypatch.setattr(successor, "_surface", old)
+    app = start(tmp_path, monkeypatch, case, "R2-05")
+    # Explicit reasoning may be needed by the actual encounter gate.
+    submit(app, "My working model is that ongoing hemorrhage drives shock. My priority is airway support. "
+                "Intubate VC/AC FiO2 60% PEEP 5 Vt 450 mL rate 16. "
+                "I expect oxygenation to improve. Reassess blood pressure and oxygenation in 5 minutes.")
+    state = app.session_state["state"]
+    assert state.get(ordinary.MARK), [w.value for w in app.warning]
+    assert state["observable"]["respiratory_support"] == "Invasive ventilation"
+    assert state["observable"]["respiratory_rate"] == 16
+    assert state["hidden"].get("tissue_perfusion") is None
+    evidence = app.session_state["management_trace"][-1]["common_core_development_v1"]
+    source = evidence["surface"][-1]["fields"]["assisted_delivery"]["source_key"]
+    assert source.startswith("intervention:") and source != "intervention:" + key
+    submit(app, "My working model is that ongoing hemorrhage drives shock. My priority is ventilation. "
+                + adjustment_text + " I expect ventilation to change. Reassess respiratory rate in 5 minutes.")
+    state = app.session_state["state"]
+    assert state["observable"]["respiratory_rate"] == 12, [w.value for w in app.warning]
+    next_evidence = app.session_state["management_trace"][-1]["common_core_development_v1"]
+    next_source = next_evidence["surface"][-1]["fields"]["assisted_delivery"]["source_key"]
+    assert next_source != source and next_source.startswith("intervention:")
+
+
+def test_exact_authored_witness_refuses_a_different_receipt_or_conflict():
+    from runtime_shadow import MirroredAction
+    from runtime_shadow_families import gi_assisted_contributors, gi_assisted_receipt_key
+    from clinical_core.ventilation_support import FIELDS
+    action = {"type": "intubation", "ventilator_mode": "VC/AC", "fio2_percent": 60,
+              "peep_cmh2o": 5, "rate_per_min": 16, "tidal_volume_ml": 450}
+    receipt = {**action, "label": "Intubation completed"}
+    event = MirroredAction("mirror", 0, "intubation", action, receipt, .6, "actual", "submission")
+    values = {k: getattr(witness(), k) for k in FIELDS}
+    key = gi_assisted_receipt_key("intubation", action)
+    declared = {key: values}
+    assert gi_assisted_contributors([event], declared, {})[0].id == "actual"
+    changed = replace(event, action={**action, "rate_per_min": 20},
+                      receipt={**receipt, "rate_per_min": 20})
+    with pytest.raises(ValueError, match="EXPLICIT_DELIVERED_WITNESS"):
+        gi_assisted_contributors([changed], declared, {})
+    with pytest.raises(ValueError, match="CONFLICTING_DELIVERED_WITNESSES"):
+        gi_assisted_contributors([event], {**declared, "actual": {**values, "delivered_rate": 20}}, {})

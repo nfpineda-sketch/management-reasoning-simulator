@@ -4476,51 +4476,95 @@ def assisted_ventilation_from_receipts(start_entry, active_order, delivered, *, 
                                stop_minute=stop, post_stop_fio2=post_stop_fio2)
 
 
-def gi_assisted_contributors(mirrored, delivered_by_order, withdrawals_by_order):
-    """Map settled NIV receipts in the existing runner, not a second physiology.
+GI_ASSISTED_ORDERS = frozenset({"niv", "intubation", "ventilator_adjustment"})
 
-    Witnesses are explicit and keyed by the actual ledger identities. No device
-    setting or final state supplies delivered breaths or pressure gradients.
-    An unrepresented or ambiguous assisted order refuses the whole mapping.
+
+def gi_assisted_receipt_key(kind, action):
+    """Stable exact settings key for a *declared synthetic* delivered witness.
+
+    The key is only a lookup, not a model of device output. Actual receipts
+    still carry the real ledger id; unexpected settings have no witness.
+    """
+    import hashlib, json
+    fields = ("mode", "operation", "ventilator_mode", "fio2_percent", "peep_cmh2o",
+              "ipap_cmh2o", "epap_cmh2o", "tidal_volume_ml", "tidal_ml_per_kg",
+              "tidal_weight_basis", "weight_kg", "rate_per_min", "flow_l_per_min")
+    # Normalized numeric equality is independent of 16 vs 16.0.
+    values = {k: float(action[k]) if isinstance(action.get(k), (int, float))
+              and not isinstance(action[k], bool) else action.get(k) for k in fields}
+    payload = json.dumps({"kind": kind, "settings": values}, sort_keys=True,
+                         separators=(",", ":"), allow_nan=False)
+    return "receipt:" + hashlib.sha256(payload.encode()).hexdigest()
+
+
+def gi_assisted_contributors(mirrored, delivered_by_order, withdrawals_by_order):
+    """Map settled assisted receipts with explicit delivered witnesses.
+
+    An invasive adjustment replaces the *whole* active setting event at its
+    own boundary. The previous contributor emits no further settings. A NIV
+    withdrawal belongs to its own active source. The mode is logistical;
+    delivered breathing and filling use the same common-core primitive.
     """
     from clinical_core.interventions.assisted_ventilation import AssistedVentilation
     from clinical_core.ventilation_support import FIELDS
+    from dataclasses import replace
 
     built, active = [], None
     seen = set()
     for event in mirrored:
-        if event.kind in ("intubation", "ventilator_adjustment", "bag_mask"):
+        if event.kind in ("bag_mask", "ventilator_disconnect", "extubation"):
             raise ValueError("GI_ASSISTED_MODE_NOT_REPRESENTED")
-        if event.kind != "niv":
+        if event.kind not in GI_ASSISTED_ORDERS:
             if active is not None and event.kind == "oxygen":
                 raise ValueError("GI_ASSISTED_OXYGEN_CHANGE_REQUIRES_NEW_DELIVERED_WITNESS")
             continue
         identity = event.ledger_order_id
         receipt, action = event.receipt, event.action
-        operation = receipt.get("operation")
-        if (not identity or identity in seen or receipt.get("type") != "niv"
-                or not receipt.get("label") or operation != action.get("operation")
+        niv = event.kind == "niv"
+        operation = receipt.get("operation") if niv else "start"
+        mode_key = "mode" if niv else "ventilator_mode"
+        if (not identity or identity in seen or receipt.get("type") != event.kind
+                or not receipt.get("label") or not receipt.get(mode_key)
+                or receipt[mode_key] != action.get(mode_key)
+                or (niv and operation != action.get("operation"))
                 or type(event.minute) is not int):
             raise ValueError("GI_ASSISTED_SETTLED_RECEIPT_REQUIRED")
         seen.add(identity)
         if operation == "start":
             values = delivered_by_order.get(identity)
+            # Server-authored exact settings witness allows a real UI order
+            # whose ledger id did not exist when the case was authored.
+            # Never choose between conflicting declarations.
+            authored = delivered_by_order.get(gi_assisted_receipt_key(event.kind, action))
+            if values is not None and authored is not None and values != authored:
+                raise ValueError("GI_ASSISTED_CONFLICTING_DELIVERED_WITNESSES")
+            if values is None:
+                values = authored
             fio2 = receipt.get("fio2_percent")
-            if (active is not None or values is None or set(values) != set(FIELDS)
+            replacing = active is not None
+            if (event.kind == "ventilator_adjustment" and
+                    (not replacing or active[2] != "INVASIVE")):
+                raise ValueError("GI_ASSISTED_ADJUSTMENT_REQUIRES_ACTIVE_INVASIVE_SOURCE")
+            if replacing and (event.minute <= active[0].start_minute
+                    or niv or (event.kind == "intubation" and active[2] != "NIV")):
+                raise ValueError("GI_ASSISTED_AMBIGUOUS_REPLACEMENT")
+            if (not isinstance(values, dict) or set(values) != set(FIELDS)
                     or type(fio2) not in (float, int) or action.get("fio2_percent") != fio2
-                    or action.get("fio2_assumed") or "assumed" in str(receipt["label"]).lower()):
+                    or action.get("fio2_assumed") or "assumed" in str(receipt["label"]).lower()
+                    or (not niv and receipt.get("peep_cmh2o") != action.get("peep_cmh2o"))):
                 raise ValueError("GI_ASSISTED_EXPLICIT_DELIVERED_WITNESS_REQUIRED")
+            if replacing:
+                built.append(active[0])
             active = (AssistedVentilation(identity, event.minute, fio2 / 100, **values),
-                      receipt.get("mode"))
+                      receipt[mode_key], "NIV" if niv else "INVASIVE")
         elif operation == "stop":
             withdrawal = withdrawals_by_order.get(identity)
-            if (active is None or not isinstance(withdrawal, dict)
+            if (active is None or active[2] != "NIV" or not isinstance(withdrawal, dict)
                     or set(withdrawal) != {"target_order_id", "post_stop_fio2"}
                     or withdrawal["target_order_id"] != active[0].id
-                    or receipt.get("mode") != active[1]
+                    or receipt[mode_key] != active[1]
                     or withdrawal["post_stop_fio2"] != event.fio2_after):
                 raise ValueError("GI_ASSISTED_EXPLICIT_WITHDRAWAL_REQUIRED")
-            from dataclasses import replace
             built.append(replace(active[0], stop_minute=event.minute,
                                  post_stop_fio2=withdrawal["post_stop_fio2"]))
             active = None
@@ -4537,7 +4581,7 @@ class GiAssistedDevelopment:
 
     def interventions(self, mirrored, state=None):
         supported = gi_assisted_contributors(mirrored, self.delivered_by_order, self.withdrawals_by_order)
-        built, gaps = super().interventions(tuple(event for event in mirrored if event.kind != "niv"), state)
+        built, gaps = super().interventions(tuple(event for event in mirrored if event.kind not in GI_ASSISTED_ORDERS), state)
         return (*built, *supported), gaps
 
 

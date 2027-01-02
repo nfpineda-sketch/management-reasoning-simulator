@@ -60,7 +60,7 @@ class CoreHbMinutePort:
         self.assisted_delivery = getattr(session.runner.adapter, "assisted_delivery_declared", False)
 
     def _course(self, candidate, parsed, summaries, requested_until):
-        if not self.assisted_delivery or support.ventilation_coordinates(candidate)["support"] not in ("NIV", "SPONTANEOUS"):
+        if not self.assisted_delivery or support.ventilation_coordinates(candidate)["support"] not in ("NIV", "INVASIVE", "SPONTANEOUS"):
             support.require_spontaneous(candidate, session=self.session, summaries=summaries)
         minute = candidate["sim_time"]
         family = candidate["family_state"]
@@ -104,7 +104,8 @@ class CoreHbMinutePort:
         before, after = course.states[now:now + 2]
         if self.assisted_delivery:
             active = getattr(after, "assisted_support", None) is not None
-            if active != bool(candidate["family_state"].get("niv")):
+            family = candidate["family_state"]
+            if active != bool(family.get("niv") or family.get("invasive")):
                 raise collection.CollectionRefused("GI_ASSISTED_DELIVERED_BOUNDARY_MISMATCH")
         # Consecutive consumed minutes must themselves agree, even before
         # the full end-of-turn reconciliation.
@@ -169,8 +170,12 @@ class CoreHbMinutePort:
             raise collection.CollectionRefused("GI_CORE_SURFACE_CHANGED")
         if (candidate["hidden"].get("core_oxygen_delivery_relative_to_arrival") != reading["delivery_rel"]
                 or candidate["hidden"].get("core_output_relative_to_arrival") != reading["output_rel"]
-                or "oxygen_delivery" in candidate["hidden"]):
+                or "oxygen_delivery" in candidate["hidden"] or "tissue_perfusion" in candidate["hidden"]):
             raise collection.CollectionRefused("GI_CORE_DELIVERY_PROXY_NOT_RETIRED")
+        if ("pulmonary_congestion" in candidate["hidden"]
+                or candidate["hidden"].get("core_lung_water_coordinate") != current.L
+                or candidate["hidden"].get("core_gas_exchange_impairment") != current.G):
+            raise collection.CollectionRefused("GI_CORE_CONGESTION_PROXY_NOT_RETIRED")
         self.surface_readings.append({"minute": now, "state_digest": digest,
                                       "fields": reading, "source": "COMMON_CORE_DEVELOPMENT"})
 

@@ -30,7 +30,11 @@ def execute(state, parsed, *, collector, release_due_orders, before_minute=None,
     recorded = None if arrested else recorded_only(parsed)
     if recorded:
         return recorded
-    actions, error = _validate(state, parsed)
+    from laboratory_route import support
+    if core_minute is not None and core_minute.assisted_delivery and support.has_invasive_adjustment(state, parsed):
+        actions, error = support.validate_assisted_adjustment(state, parsed)
+    else:
+        actions, error = _validate(state, parsed)
     if error:
         return _failure(error)
     if arrested:

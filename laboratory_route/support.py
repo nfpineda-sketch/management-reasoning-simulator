@@ -121,3 +121,74 @@ def controlled_ventilation_candidate(*, rate_per_min, delivered_tidal_volume_ml,
     return {"alveolar_l_min": alveolar, "relative_ventilation": relative,
             "paco2_mm_hg": reference_paco2_mm_hg / relative,
             "status": "SYNTHETIC_FIXED_DEMAND_CANDIDATE_NOT_RUNTIME_AUTHORITY"}
+
+
+def has_invasive_adjustment(state, parsed):
+    """Recognize only the reader's classes, never reparse the resident's text."""
+    return any(a.get("type") == "ventilator_adjustment" or
+               (a.get("type") == "respiratory_adjustment" and
+                state.get("family_state", {}).get("invasive"))
+               for a in parsed.get("actions", []) if isinstance(a, dict))
+
+
+def validate_assisted_adjustment(state, parsed):
+    """Narrow successor to the sealed validator for an active GI ventilator.
+
+    The sealed validator excludes this class in every non-asthma bank case.
+    Reuse its actual setting bounds and active-order completion, but do not
+    pretend the patient has asthma. Mixed treatment or investigation bundles
+    are not supported by this successor; refuse before any effect.
+    """
+    from active_order_context import complete_active_order
+    from family_engine import _number, _validate
+
+    actions = parsed.get("actions") or []
+    if (state.get("engine_family") != "gi_bleed" or
+            not state.get("family_state", {}).get("invasive") or parsed.get("clarification") or
+            any(not isinstance(a, dict) or a.get("after_result") for a in actions)):
+        return None, "GI assisted adjustment requires an active invasive source."
+    adjustments = [a for a in actions if has_invasive_adjustment(state, {"actions": [a]})]
+    reassess = [a for a in actions if a.get("type") == "reassessment"]
+    if len(adjustments) != 1 or len(reassess) > 1 or len(adjustments) + len(reassess) != len(actions):
+        return None, "GI assisted adjustment requires a separate, unambiguous settings order."
+    a, error = complete_active_order(state, adjustments[0])
+    if error:
+        return None, error
+    if (a.get("type") != "ventilator_adjustment" or not a.get("ventilator_mode")
+            or not _number(a.get("fio2_percent"), 21, 100)
+            or not _number(a.get("peep_cmh2o"), 0, 20)
+            or any(a.get(key) is not None and not _number(a[key], lo, hi) for key, lo, hi in
+                   (("tidal_volume_ml", 200, 900), ("tidal_ml_per_kg", 3, 12),
+                    ("rate_per_min", 4, 35), ("flow_l_per_min", 20, 120)))):
+        return None, "GI assisted adjustment requires valid explicit ventilator settings."
+    checked = []
+    if reassess:
+        checked, error = _validate(state, {"actions": reassess})
+        if error:
+            return None, error
+    return [a, *checked], None
+
+
+def split_assisted_bundle(state, parsed, *, text="", weight_waiting=(), enabled=False):
+    """Preserve the sealed splitting pipeline except the narrow declared successor."""
+    import order_pipeline
+    if not enabled or not has_invasive_adjustment(state, parsed):
+        return order_pipeline.split_bundle(state, parsed, text=text, weight_waiting=weight_waiting)
+    # No in-bundle delay/held orders or weight resolution can be bypassed.
+    if weight_waiting:
+        raise CollectionRefused("GI_ASSISTED_ADJUSTMENT_WEIGHT_UNRESOLVED")
+    _, error = validate_assisted_adjustment(state, parsed)
+    if error:
+        raise CollectionRefused(error)
+    return {"run": list(parsed["actions"]), "held": [], "refused": [],
+            "unreadable": [], "question": None}
+
+
+def normalize_assisted_bundle(state, parsed):
+    """Resolve active settings once, keeping the reader's ledger identity."""
+    if not has_invasive_adjustment(state, parsed):
+        return parsed
+    normalized, error = validate_assisted_adjustment(state, parsed)
+    if error:
+        raise CollectionRefused(error)
+    return {**parsed, "actions": normalized}

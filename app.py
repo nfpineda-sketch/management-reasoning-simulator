@@ -9521,8 +9521,24 @@ def execute_bundle(parsed):
             # Phase 0 (0B): independent orders run; only dependency groups wait with the item
             # that cannot run yet. The whole bundle no longer waits for one item.
             import order_pipeline
-            split = order_pipeline.split_bundle(state, parsed, text=str(parsed.get("raw_text") or ""),
-                                                weight_waiting=waiting)
+            if _gi_ordinary_requested(state):
+                from laboratory_route import ordinary, support
+                from laboratory_route.collection import CollectionRefused
+                try:
+                    ordinary.require_configuration(
+                        **{k: v for k, v in _gi_ordinary_configuration().items() if k != "generation"})
+                    split = support.split_assisted_bundle(
+                        state, parsed, text=str(parsed.get("raw_text") or ""), weight_waiting=waiting,
+                        enabled=ordinary.assisted_configuration(state) is not None)
+                except CollectionRefused as error:
+                    st.warning("Experimental GI encounter paused: " + str(error))
+                    return {"executed": False, "elapsed_min": 0, "action_summaries": [],
+                            "clarification": "Experimental physiology refused this turn; no time or treatment committed.",
+                            "common_core_development": {"status": "REFUSED_NOT_COMMITTED", "reason": str(error),
+                                                        "clinical_validation": False}}
+            else:
+                split = order_pipeline.split_bundle(state, parsed, text=str(parsed.get("raw_text") or ""),
+                                                    weight_waiting=waiting)
             if split["held"] or split["unreadable"] or split["refused"]:
                 run = split["run"]
                 held_actions = [a for a, *_ in split["held"]]
@@ -11365,15 +11381,18 @@ def _render_staff_tools():
                     3
                 ),
                 "overfill_burden": round(h.get("overfill_burden", 0.0), 3),
-                "pulmonary_congestion": round(h.get("pulmonary_congestion", 0.0), 3),
-                "pulmonary_clinical_signal": round(pulmonary_clinical_signal(st.session_state.state), 3),
+                **({} if "core_lung_water_coordinate" in h else {
+                    "pulmonary_congestion": round(h.get("pulmonary_congestion", 0.0), 3),
+                    "pulmonary_clinical_signal": round(pulmonary_clinical_signal(st.session_state.state), 3)}),
                 "respiratory_failure_severity": round(h.get("respiratory_failure_severity", 0.0), 3),
                 "total_beta_blockade": round(total_beta_blockade(st.session_state.state), 3),
                 "beta_av_nodal_effect": round(beta_av_nodal_effect(st.session_state.state), 3),
                 "beta_myocardial_depression": round(beta_myocardial_depression(st.session_state.state), 3),
                 "af_substrate": round(af_substrate(st.session_state.state), 3),
                 "fluid_clock_integration": "single-pass",
-                "tissue_perfusion": round(h["tissue_perfusion"], 3),
+                **({"core_output_relative_to_arrival": round(h["core_output_relative_to_arrival"], 3)}
+                   if "core_output_relative_to_arrival" in h
+                   else {"tissue_perfusion": round(h["tissue_perfusion"], 3)}),
                 "sympathetic_drive": round(h["sympathetic_drive"], 3),
                 "af_recurrence_pressure": round(h.get("af_recurrence_pressure", 0.0), 3),
                 "sinus_stability": round(h.get("sinus_stability", 0.0), 3),
@@ -11388,7 +11407,10 @@ def _render_staff_tools():
                 "amiodarone_depot": round(h.get("amiodarone_depot", 0.0), 3),
                 "procedural_sedation_effect": round(h.get("procedural_sedation_effect", 0.0), 3),
                 "procedural_sedation_minutes": round(h.get("procedural_sedation_minutes", 0.0), 1),
-                "pulmonary_congestion": round(h["pulmonary_congestion"], 3),
+                **({"core_lung_water_coordinate": round(h["core_lung_water_coordinate"], 3),
+                    "core_gas_exchange_impairment": round(h["core_gas_exchange_impairment"], 3)}
+                   if "core_lung_water_coordinate" in h
+                   else {"pulmonary_congestion": round(h.get("pulmonary_congestion", 0.0), 3)}),
                 "effective_map": round(h.get("effective_map", 0.0), 2),
                 "pressure_support_state": round(h.get("pressure_support_state", 0.0), 3),
                 "vascular_support": round(h.get("vascular_support", 0.0), 3),

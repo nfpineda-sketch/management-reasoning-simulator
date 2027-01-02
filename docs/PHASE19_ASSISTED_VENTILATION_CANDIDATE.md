@@ -96,3 +96,49 @@ UNSET; no se transfiere esa autoridad. Los pines del registro ahora nombran
 presión V15 y perfusión V3. Se registra FD-A9-01 como el mandato auténtico de
 este tramo (sin atribuir aprobación clínica). La última prueba de sucesión
 recorre todos los predecesores en vez de detenerse en la versión 1.
+
+## Integración de las dos ramas y ventilación invasiva (2027-01-02)
+
+Se incorpora la rama de sustitución de laboratorio `04dbe12d` como segundo
+padre. El indicador heredado `pulmonary_congestion` deja de escribirse y se
+publican L y G por sus nombres; asimismo se retira la fórmula CRT→
+`tissue_perfusion`, que no era una cantidad del núcleo. La lectura de salida
+relativa y la entrega relativa ya existen en la misma reconciliación. El
+trabajo respiratorio bajo soporte no se inventa y su reloj heredado permanece
+retirado durante soporte. Los cálculos no GI inalcanzables dejan la superficie.
+
+La intubación y el ajuste posterior se conectan con el mismo contribuidor
+de A9, con recibo ejecutado, identidad y FiO2 comprobados. La sustitución
+de un evento completo no envía la retirada de otro en el mismo minuto.
+La selección de entregas requiere valores explícitos por identidad de orden;
+la prescripción de VT, frecuencia y PEEP nunca se usa como testigo.
+La regla sellada no admitía ajuste del ventilador fuera de asma: el sucesor
+acotado existe sólo en la ruta asistida de GI, exige ventilación invasiva activa
+y rechaza mezclas con otros tratamientos. El lector y el motor sellados
+permanecen intactos. No se reemplaza la agrupación de las demás órdenes.
+
+La ruta ordinaria de desarrollo obtiene la declaración de un mapa JSON del
+servidor local, `MRS_GI_ASSISTED_DELIVERY`, indexado por variante, y no de
+los datos escritos por el residente. El mapa conserva entregas/retiradas por
+identidad de ledger, no es un catálogo de magnitudes aprobadas. Para la
+interacción real, la entrega también puede estar declarada por una huella
+exacta de los ajustes completados: se busca un testigo escrito de antemano,
+no se calcula a partir de esos ajustes. El recibo real conserva su identidad
+aleatoria; si los testigos por recibo e identidad contradicen, se rechaza. El encuentro
+usa un checkpoint V4 (también para la retirada del proxy de perfusión);
+con testigo fija esa declaración completa: el replay
+rechaza modificación o pérdida de la configuración. Sin testigo no se
+habilita ningún soporte. La ruta mantiene el rechazo de piloto, nube y vista
+previa; la prueba sustituye únicamente la aceptación certificada mediante una
+fixture local. El caso de prueba es sintético, no un protocolo de ventilación.
+Sin parámetros verificables el turno no se compromete. El motor se niega a
+publicar consciencia cuando hay sedación/parálisis no representada.
+
+**Alcance:** dos casos GI con intubación y reajuste, y replay por la entrada
+ordinaria experimental; no se validó clínicamente ninguna magnitud. No
+representa extubación, desconexión, bolsa-mascarilla, sedación/parálisis,
+reclutamiento ni respiración espontánea acoplada. Persisten los dominios
+heredados no transferidos (dolor, temperatura, diuresis, esfuerzo espontáneo,
+otros estudios y desenlaces terminales). A9 sigue CANDIDATE, la compuerta real
+rechaza la autoridad y demo-estable/piloto quedan intactos. No se declara
+GI cerrada ni autoridad ordinaria general transferida.

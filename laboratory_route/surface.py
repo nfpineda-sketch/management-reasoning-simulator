@@ -9,7 +9,7 @@ from laboratory_route.collection import CollectionRefused
 from pilot_acceptance import gi_development_read
 
 from family_engine import (
-    _case, _clamp, airway_pharmacology, antipyretics, transfusion_overload, work_of_breathing,
+    _case, airway_pharmacology, antipyretics, transfusion_overload, work_of_breathing,
 )
 
 
@@ -45,7 +45,8 @@ def surface(state, readings):
     if f.get("arrest_at") is not None or f.get("vf_at") is not None or f.get("surface_arrest"):
         raise CollectionRefused("GI_CORE_SURFACE_TERMINAL_MISMATCH")
     delivered = readings.get("assisted_delivery")
-    if f.get("invasive") or f.get("bag_mask") or bool(f.get("niv")) != bool(delivered):
+    if (f.get("bag_mask") or (f.get("invasive") and f.get("niv"))
+            or bool(f.get("niv") or f.get("invasive")) != bool(delivered)):
         raise CollectionRefused("GI_CORE_SURFACE_VENTILATION_UNRESOLVED")
     if (readings.get("overload_coordinates", {}).get("legacy_overload_authority") is not False
             and transfusion_overload(state) > 0):
@@ -57,8 +58,6 @@ def surface(state, readings):
     base = f['baseline']
     o = state.setdefault('observable', {})
     circulation = max(1.0, f['circulation'] - inotrope_support.burden_relief(f)) if f['circulation'] > 1 else f['circulation']
-    lung = f['lung']
-    effort = 1.0
     sbp = readings['sbp']
     dbp = readings['dbp']
     hr = readings['monitor_rate_bpm']
@@ -69,7 +68,8 @@ def surface(state, readings):
     effort = 1 + (circulation - 1)
     import analgesia
     sedation_steps, rr_cost = analgesia.sedation(state)
-    if rr_cost > 0 or sedation_steps:
+    if (rr_cost > 0 or sedation_steps or airway_pharmacology.sedated_now(f)
+            or airway_pharmacology.paralysed(f)):
         raise CollectionRefused("GI_CORE_SURFACE_RESPIRATORY_SEDATION_UNRESOLVED")
     crt = readings['crt_s']
     perfusion = 'preserved' if crt < 2.6 else 'mildly impaired' if crt < 3.5 else 'impaired' if crt < 5.5 else 'severely impaired' if crt < 7 else 'critical'
@@ -82,18 +82,10 @@ def surface(state, readings):
     if delivered is not None:
         # Delivered breaths are modeled, spontaneous patient effort is not.
         wob = 'Not modeled during assisted ventilation'
-    elif f['invasive']:
-        _, wob = airway_pharmacology.mental_and_effort(f)
-    elif family == 'opioid':
-        spontaneous_rr = 14 - (14 - float(base.get('respiratory_rate', 6))) * max(0, f['opioid'] - f['naloxone'])
-        wob = 'Reduced' if spontaneous_rr < 10 else 'Normal'
     else:
         baseline_wob = str(base.get('work_of_breathing', 'Normal'))
         f['respiratory_load'] = float(effort)
         wob = work_of_breathing.describe(family, baseline_wob, effort, f, support)
-        if family == 'pulmonary_edema' and effort < 1 and (not work_of_breathing.exhausted(f, support)):
-            index = work_of_breathing.load_index(baseline_wob)
-            wob = work_of_breathing.LEVELS[int(_clamp(round(index * effort), 0, 4))]
     o['temperature_c'] = antipyretics.temperature(f, float(base.get('temperature_c') or 37))
     pain_score = max(0.0, analgesia.pain(state) - antipyretics.relief(f))
     o['pain_score'] = round(pain_score, 1)
@@ -105,6 +97,13 @@ def surface(state, readings):
     baseline_skin = _case(state).get('visual_profile', {}).get('baseline', {}).get('skin_color')
     if baseline_skin in {'mild pallor', 'pallor'} and f['hemoglobin'] < 9:
         o['visual'] = {'skin_color': baseline_skin}
-    state['hidden'].update(tissue_perfusion=_clamp(1 - (crt - 2) / 8, 0.05, 1), effective_map=o['map'], pulmonary_congestion=_clamp(lung * 0.65, 0, 1) if family == 'pulmonary_edema' else 0, terminal_collapse=False)
+    # The CRT-to-unitless-perfusion proxy was not a common-core quantity.
+    # The exact output and delivery coordinates already have distinct names.
+    state['hidden'].pop('tissue_perfusion', None)
+    state['hidden'].update(effective_map=o['map'], terminal_collapse=False)
+    state['hidden'].pop('pulmonary_congestion', None)
+    coordinates = readings['overload_coordinates']
+    state['hidden'].update(core_lung_water_coordinate=coordinates['lung_water'],
+                           core_gas_exchange_impairment=coordinates['gas_exchange_impairment'])
     state['hidden'].pop('oxygen_delivery', None)
     state['hidden'].update(core_oxygen_delivery_relative_to_arrival=readings['delivery_rel'], core_output_relative_to_arrival=readings['output_rel'])
