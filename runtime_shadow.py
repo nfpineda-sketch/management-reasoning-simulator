@@ -1424,6 +1424,17 @@ def gi_development_session(state, *, generation, bound_tone, compare_legacy=True
     return session
 
 
+def gi_development_read(kind, *args):
+    """Closed read-only dispatch for the GI laboratory bridge."""
+    import runtime_shadow_families
+    readers = {name: getattr(runtime_shadow_families, name) for name in (
+        "legacy_load_from_core_volume", "consciousness_reading", "arterial_gas_minute",
+        "venous_gas_minute", "assisted_oxygen_probe")}
+    if kind not in readers:
+        raise ValueError("GI_DEVELOPMENT_READER_NOT_DECLARED")
+    return readers[kind](*args)
+
+
 def gi_development_lineage() -> dict:
     """The real certified lineage needed by the routed application experiment."""
     import runtime_shadow_evidence as evidence

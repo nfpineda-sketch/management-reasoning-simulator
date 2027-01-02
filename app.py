@@ -11026,18 +11026,23 @@ def _render_latest_diagnostics():
                 st.write(
                     f'pH {vbg.get("ph"):.2f} · pCO₂ {vbg.get("pco2_mm_hg")} mmHg · '
                     f'HCO₃ {vbg.get("bicarbonate_mmol_l")} mmol/L · '
-                    f'Base excess {vbg.get("base_excess_mmol_l"):+g} mmol/L · '
-                    f'Lactate {vbg.get("lactate_mmol_l"):.1f} mmol/L'
+                    + (f'Base excess {vbg["base_excess_mmol_l"]:+g} mmol/L · '
+                       if vbg.get("base_excess_mmol_l") is not None else 'Base excess not determined · ')
+                    + (f'Lactate {vbg["lactate_mmol_l"]:.1f} mmol/L'
+                       if vbg.get("lactate_mmol_l") is not None else 'Lactate not determined')
                 )
             abg = diagnostics.get("abg")
             if abg:
                 st.markdown(_patient_diagnostic_heading("ABG", abg))
                 st.write(
                     f'pH {abg.get("ph"):.2f} · PaCO₂ {abg.get("paco2_mm_hg")} mmHg · '
-                    f'PaO₂ {abg.get("pao2_mm_hg")} mmHg · HCO₃ '
-                    f'{abg.get("bicarbonate_mmol_l")} mmol/L · Base excess '
-                    f'{abg.get("base_excess_mmol_l"):+g} mmol/L · FiO₂ '
-                    f'{abg.get("fio2_percent"):g}% · P/F ratio {abg.get("pf_ratio")}'
+                    + (f'PaO₂ {abg["pao2_mm_hg"]} mmHg · ' if abg.get("pao2_mm_hg") is not None
+                       else 'PaO₂ not identifiable · ')
+                    + f'HCO₃ {abg.get("bicarbonate_mmol_l")} mmol/L · '
+                    + (f'Base excess {abg["base_excess_mmol_l"]:+g} mmol/L · '
+                       if abg.get("base_excess_mmol_l") is not None else 'Base excess not determined · ')
+                    + f'FiO₂ {abg.get("fio2_percent"):g}% · P/F ratio '
+                    + (str(abg["pf_ratio"]) if abg.get("pf_ratio") is not None else 'not identifiable')
                 )
             labs = diagnostics.get("basic_labs")
             if labs:

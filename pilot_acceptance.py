@@ -225,6 +225,11 @@ def gi_development_shadow(state, *, generation, bound_tone, compare_legacy=True,
         congestion_witness=congestion_witness)
 
 
+def gi_development_read(kind, *args):
+    import runtime_shadow
+    return runtime_shadow.gi_development_read(kind, *args)
+
+
 def gi_development_lineage():
     import runtime_shadow
     return runtime_shadow.gi_development_lineage()

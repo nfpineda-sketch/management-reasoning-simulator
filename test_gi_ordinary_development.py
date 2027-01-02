@@ -82,6 +82,14 @@ def test_ordinary_actual_resident_page(monkeypatch, tmp_path):
     state = app.session_state["state"]
     assert state.get(ordinary.MARK), [w.value for w in app.warning]
     assert "abg" in state["diagnostics"]
+    # The ordinary page, not just a headless collector, now acquires both
+    # sample types. The actual result is a named candidate and not PaCO2.
+    submit(app, "Send a venous blood gas. Reassess in 10 minutes.")
+    assert not app.exception
+    state = app.session_state["state"]
+    result = state["diagnostics"]["vbg"]
+    assert result["pco2_mm_hg"] > 0 and result["base_excess_mmol_l"] is None
+    assert "Experimental venous transport approximation" in result["report"]
     trace = app.session_state["management_trace"]
     assert trace[-1]["common_core_development_v1"]["surface"]
     assert "common_core_development_v1" in trace[-1]["trace_extensions"]

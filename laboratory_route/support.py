@@ -61,10 +61,10 @@ def require_spontaneous(state, *, session=None, summaries=()):
         if (session is not None and session.runner.minutes_done == minute and len(receipts) == 1
                 and not assumed
                 and receipts[0]["fio2_percent"] / 100 == evidence["fio2_setting"]):
-            from runtime_shadow_families import assisted_oxygen_probe
+            from pilot_acceptance import gi_development_read
             try:
                 scenario = session.runner.replay_input().to_dict()["scenario"]
-                evidence["fio2_core_probe"] = assisted_oxygen_probe(scenario, minute, evidence["fio2_setting"])
+                evidence["fio2_core_probe"] = gi_development_read("assisted_oxygen_probe", scenario, minute, evidence["fio2_setting"])
             except Exception as exc:
                 evidence["fio2_core_probe_refused"] = str(exc)
         raise SupportRefused("GI_CORE_SURFACE_VENTILATION_UNRESOLVED", evidence)

@@ -831,3 +831,26 @@ Assisted support is decomposed without inferring delivered breaths or venous pre
 A separate executable steady-state projection at the exact current core state takes explicit delivered rate, tidal volume, dead space, reference alveolar ventilation and reference PaCO2; it uses the common core's current metabolic demand, bicarbonate and gas relations. The independently supplied systemic filling pressure, right atrial pressure and venous resistance give a reference venous return, without any invented PEEP-to-atrial-pressure or venous-return-to-MAP map. Doubling delivered breath rate halves PaCO2 and raises pH without changing the reference return; increasing right atrial pressure in the synthetic fixture halves the reference return with unchanged gas and blood volume. This establishes independent inputs, not dynamic ventilation or a clinical calibration. Remaining: a common imposed-ventilation/pressure/airway mechanism, CO2 time response, recruitment, sedation, venous specimen transport, qualitative findings and clinical review. No second live physiology or fabricated treatment receipt is used.
 
 Verification of this block: 64 focused tests plus the independent 240-minute source test passed, with the cost generator matching the existing document and active lineage PHASE2_AMENDMENT_8 CERTIFIED / historical index []. No integral certification of this commit is asserted.
+
+### GI venous specimen candidate (2027-01-02)
+
+The local ordinary development route now declares `AUTHORED_PAIR_LINEAR` explicitly in the encounter and replay checkpoint. The old strict profile without the witness still refuses VBG. The specimen-only field is venous `pco2_mm_hg`, not the sealed arterial laboratory field. No old field or historical record is changed. The authored arterial and venous pH and PCO2 define the reference pressure/bicarbonate gaps. The common core's output and metabolic demand define the relative ratio of CO2 production to flow, under fixed regional blood-flow fraction, respiratory quotient and local linear CO2 content-to-pressure/buffering assumptions. HCO3 and pH are mutually consistent by the existing carbonic relation. The same minute's lactate is read from the core. PvO2, SvO2, actual sampling site, base excess, Haldane effect and CO2 storage are not identified. This is a deliberately limited approximation, not a clinical or peripheral-to-mixed-venous equivalence; the assumptions and origin travel with each sample. See https://pmc.ncbi.nlm.nih.gov/articles/PMC10219326/ for the content-gap relationship and limitations of the pressure surrogate. No new patient magnitude was selected.
+
+Both cases acquire, defer availability and freeze the samples before treatment, with exact replay digests. The prior sample is unchanged after later blood delivery; the relative gradient widens with lower flow and narrows when the flow recovers. The actual Streamlit learner page acquired both arterial and venous gas and recovered the serialized attempt. Eight focused tests passed, with the old arterial tests and the previous VBG refusal included. Earlier development checkpoints lacking the new witness do not silently change profiles on restoration. Optional unavailable gas fields are explicitly rendered rather than formatted as numeric values. No treatment or general application configuration is activated, and the certified core is unchanged.
+
+### Declared bridge and retirement of legacy rhythm authority
+
+The ordinary application integration had left three isolation assertions red:
+the lab reached the common core through a direct family-shadow import and an
+older guard counted only the faculty entrance. The five required read-only
+functions now use the existing pilot-acceptance/shadow crossing, with a
+closed list of permitted operations. The isolation guard still cuts the
+declared crossings and requires the common core to be unreachable through any
+other route; the two actual guarded entrants are named.
+
+The ordinary GI development surface now consumes the common core rhythm and
+rate, not the authored or mutable legacy rhythm. The existing sinus rate
+labels are only presentation. A non-sinus code or incompatible legacy
+override refuses rather than fabricating a normal sinus rhythm; the
+published surface is reconciled against the same minute's replay. The sealed
+family engine, historical records and clinical approval are unchanged.

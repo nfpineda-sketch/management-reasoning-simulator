@@ -7,14 +7,14 @@ consumed state must match the final settled episode before commit.
 """
 from copy import deepcopy
 import math
-from runtime_shadow_families import legacy_load_from_core_volume
+from pilot_acceptance import gi_development_read
 
 from laboratory_route import collection, minute_hb, surface, support
 
 
 def circulation_reading(state):
     v = state.V
-    value = legacy_load_from_core_volume(v)
+    value = gi_development_read("legacy_load_from_core_volume", v)
     if value is None or not math.isfinite(value):
         raise collection.CollectionRefused("GI_CORE_VOLUME_READING_UNAVAILABLE")
     return {"volume_ml_eq": v, "circulation": value}

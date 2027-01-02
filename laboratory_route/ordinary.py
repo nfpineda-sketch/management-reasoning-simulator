@@ -60,12 +60,13 @@ def _new_route(state, identity, witness):
     current = DevelopmentEncounter(case, generation=identity, bound_tone=True,
                                    core_source_control=True, require_certified=True,
                                    core_hb_minute=True, core_gas_panel=True,
-                                   application_state=state, congestion_witness=witness)
+                                   application_state=state, congestion_witness=witness, venous_witness="AUTHORED_PAIR_LINEAR")
     current._ordinary_replay = {
         "version": REPLAY_VERSION, "generation": identity, "witness": witness,
         "arrival": json.loads(_canonical(state)),
         "lineage": list(current._lineage),
-        "adapter": current.shadow.runner.adapter.version, "turns": [],
+        "adapter": current.shadow.runner.adapter.version,
+        "venous_witness": "AUTHORED_PAIR_LINEAR", "turns": [],
     }
     return current
 

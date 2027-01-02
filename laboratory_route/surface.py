@@ -6,7 +6,7 @@ and then repainted. The pulse/arrest mismatch refuses the development route.
 import math
 
 from laboratory_route.collection import CollectionRefused
-from runtime_shadow_families import consciousness_reading
+from pilot_acceptance import gi_development_read
 
 from family_engine import (
     _case, _clamp, airway_pharmacology, antipyretics, transfusion_overload, work_of_breathing,
@@ -14,7 +14,7 @@ from family_engine import (
 
 
 OBSERVABLE_FIELDS = {"sbp": "sbp", "dbp": "dbp", "map": "map", "crt": "crt_s",
-                     "hr": "monitor_rate_bpm", "respiratory_rate": "respiratory_rate", "spo2": "spo2", "mental_status": "mental_status", "glucose_mg_dl": "glucose_mg_dl"}
+                     "hr": "monitor_rate_bpm", "respiratory_rate": "respiratory_rate", "spo2": "spo2", "mental_status": "mental_status", "glucose_mg_dl": "glucose_mg_dl", "rhythm": "rhythm"}
 
 
 def core_readings(derived):
@@ -26,10 +26,15 @@ def core_readings(derived):
         raise CollectionRefused("GI_CORE_SURFACE_INPUT_UNAVAILABLE")
     if result["monitor_rate_bpm"] != result["pulse_rate_bpm"]:
         raise CollectionRefused("GI_CORE_SURFACE_RATE_DISSOCIATION_UNRESOLVED")
-    mental = consciousness_reading(derived)
+    mental = gi_development_read("consciousness_reading", derived)
     if mental is None:
         raise CollectionRefused("GI_CORE_CONSCIOUSNESS_LEVEL_UNAVAILABLE")
     result.update(mental)
+    if derived.get("rhythm") != "sinus":
+        raise CollectionRefused("GI_CORE_SURFACE_RHYTHM_UNSUPPORTED")
+    rate = result["monitor_rate_bpm"]
+    result["rhythm"] = ("Sinus tachycardia" if rate > 100 else
+                        "Sinus bradycardia" if rate < 60 else "Sinus rhythm")
     return result
 
 
@@ -89,11 +94,9 @@ def surface(state, readings):
     pain_score = max(0.0, analgesia.pain(state) - antipyretics.relief(f))
     o['pain_score'] = round(pain_score, 1)
     o['discomfort'] = analgesia.descriptor(pain_score)
-    o.update(sbp=sbp, dbp=dbp, map=readings['map'], hr=hr, spo2=spo2, respiratory_rate=rr, work_of_breathing=wob, mental_status=mental, crt=crt, peripheral_perfusion=perfusion, glucose_mg_dl=readings['glucose_mg_dl'], rhythm=str(base.get('rhythm', 'Sinus rhythm')), pulse_present=True, extremities=extremities)
-    if f.get('surface_rhythm'):
-        o['rhythm'] = f['surface_rhythm']
-    if str(base.get('rhythm', '')).lower().startswith('sinus') and (not f.get('surface_rhythm')) and (f.get('vf_at') is None) and (not f.get('surface_arrest')):
-        o['rhythm'] = 'Sinus tachycardia' if o['hr'] > 100 else 'Sinus bradycardia' if o['hr'] < 60 else 'Sinus rhythm'
+    o.update(sbp=sbp, dbp=dbp, map=readings['map'], hr=hr, spo2=spo2, respiratory_rate=rr, work_of_breathing=wob, mental_status=mental, crt=crt, peripheral_perfusion=perfusion, glucose_mg_dl=readings['glucose_mg_dl'], rhythm=readings['rhythm'], pulse_present=True, extremities=extremities)
+    if f.get('surface_rhythm') and f['surface_rhythm'] != readings['rhythm']:
+        raise CollectionRefused("GI_CORE_LEGACY_RHYTHM_CONFLICT")
     o['respiratory_support'] = 'Invasive ventilation' if f['invasive'] else 'NIV' if f['niv'] else 'Bag-mask ventilation' if f['bag_mask'] else f['oxygen_device']
     baseline_skin = _case(state).get('visual_profile', {}).get('baseline', {}).get('skin_color')
     if baseline_skin in {'mild pallor', 'pallor'} and f['hemoglobin'] < 9:
