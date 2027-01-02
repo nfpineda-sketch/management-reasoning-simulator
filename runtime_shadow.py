@@ -1436,7 +1436,7 @@ def gi_development_read(kind, *args):
     import runtime_shadow_families
     readers = {name: getattr(runtime_shadow_families, name) for name in (
         "legacy_load_from_core_volume", "consciousness_reading", "arterial_gas_minute",
-        "venous_gas_minute", "assisted_oxygen_probe")}
+        "venous_gas_minute", "assisted_oxygen_probe", "gi_respiratory_coordinates")}
     if kind not in readers:
         raise ValueError("GI_DEVELOPMENT_READER_NOT_DECLARED")
     return readers[kind](*args)

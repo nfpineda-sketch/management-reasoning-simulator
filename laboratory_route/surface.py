@@ -53,7 +53,7 @@ def surface(state, readings):
         raise CollectionRefused("GI_CORE_SURFACE_TRANSFUSION_OVERLOAD_UNRESOLVED")
     import analgesia, inotrope_support
     f, family = (state['family_state'], state['engine_family'])
-    if f.get('pain_baseline') is None:
+    if readings.get("respiratory_coordinates") is None and f.get('pain_baseline') is None:
         f['pain_baseline'] = analgesia.arrival_pain(state)
     base = f['baseline']
     o = state.setdefault('observable', {})
@@ -79,7 +79,17 @@ def surface(state, readings):
         perfusion = str(base.get('peripheral_perfusion', perfusion))
     else:
         extremities = 'Warm' if crt < 3 else 'Cool' if crt < 5.5 else 'Cold'
-    if delivered is not None:
+    coordinates = readings.get("respiratory_coordinates")
+    if coordinates is not None:
+        # One core reader for respiratory drive and efficacy. Neither
+        # measured drive nor imposed ventilation is measured muscle work.
+        f.pop("respiratory_load", None)
+        f.pop("high_load_min", None)
+        state["hidden"]["core_respiratory_coordinates"] = coordinates.copy()
+        wob = ("Not modeled during assisted ventilation" if delivered is not None else
+               "Visible effort after withdrawal not modeled" if "common_core_airway_withdrawal_at" in f else
+               "Visible effort not modeled")
+    elif delivered is not None:
         # Delivered breaths are modeled, spontaneous patient effort is not.
         wob = 'Not modeled during assisted ventilation'
     elif "common_core_airway_withdrawal_at" in f:
@@ -98,9 +108,20 @@ def surface(state, readings):
     if active.get("hypnosis") or active.get("motor_block"):
         o.pop("pain_score", None)
         o["discomfort"] = "Behavioral pain response unassessable"
+    elif drugs is not None and drugs.get("pain_report") is not None:
+        o["pain_score"] = drugs["pain_report"]
+        o["discomfort"] = analgesia.descriptor(o["pain_score"])
     elif active.get("analgesia"):
         o.pop("pain_score", None)
         o["discomfort"] = "Analgesic effect observed; intensity unmodeled"
+    elif drugs is not None and drugs.get("analgesia_history"):
+        o.pop("pain_score", None)
+        o["discomfort"] = "Pain not observed after treatment"
+    elif coordinates is not None:
+        # No newly observed report: do not recycle an arrival score or
+        # an inherited pain/antipyretic arithmetic as a patient report.
+        o.pop("pain_score", None)
+        o["discomfort"] = "Current pain not observed"
     else:
         pain_score = max(0.0, analgesia.pain(state) - antipyretics.relief(f))
         o['pain_score'] = round(pain_score, 1)
@@ -122,3 +143,22 @@ def surface(state, readings):
                            core_gas_exchange_impairment=coordinates['gas_exchange_impairment'])
     state['hidden'].pop('oxygen_delivery', None)
     state['hidden'].update(core_oxygen_delivery_relative_to_arrival=readings['delivery_rel'], core_output_relative_to_arrival=readings['output_rel'])
+
+
+def reconcile_explicit_surface(state, reading):
+    """Check the additional explicitly owned fields against the same reading."""
+    coords = reading.get("respiratory_coordinates")
+    if coords is None:
+        return
+    f, o = state["family_state"], state["observable"]
+    if (state["hidden"].get("core_respiratory_coordinates") != coords
+            or "respiratory_load" in f or "high_load_min" in f):
+        raise CollectionRefused("GI_CORE_RESPIRATORY_PROXY_NOT_RETIRED")
+    drugs = reading.get("airway_drug_effects")
+    if drugs is not None and f.get("common_core_airway_drug_reading") != drugs:
+        raise CollectionRefused("GI_CORE_AIRWAY_DRUG_SURFACE_CHANGED")
+    active = drugs["active"] if drugs is not None else {}
+    report = (drugs.get("pain_report") if drugs is not None
+              and not (active.get("hypnosis") or active.get("motor_block")) else None)
+    if (report is None and "pain_score" in o) or (report is not None and o.get("pain_score") != report):
+        raise CollectionRefused("GI_CORE_PAIN_REPORT_SURFACE_CHANGED")

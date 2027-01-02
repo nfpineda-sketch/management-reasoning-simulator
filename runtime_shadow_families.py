@@ -1827,6 +1827,8 @@ def _replay_trajectory(scenario: Mapping, minutes: int | None = None):
     from clinical_core import integration
     if any(item.get("type") == GI_AIRWAY_DRUG_TYPE for item in scenario.get("contributors", ())):
         airway_drug_contributor_type()
+    if any(item.get("type") == GI_AIRWAY_INFUSION_TYPE for item in scenario.get("contributors", ())):
+        airway_infusion_contributor_type()
     anchors, contributors, captured_minutes, profile = integration.scenario_from_dict(scenario)
     return integration.run(anchors, contributors,
                            captured_minutes if minutes is None else minutes, profile), anchors, profile
@@ -4620,15 +4622,23 @@ class GiAssistedDevelopment:
         return replace(base, vasodilatory_burden_to_tone_gain=1.0)
 
     def drug_witness(self, action, minute):
+        if action.get("type") == GI_AIRWAY_INFUSION_KIND:
+            return gi_infusion_spec(action, self.pharmacology_by_order)
         return gi_airway_drug_witness(action, self.pharmacology_by_order, start_minute=minute)
+
+    def infusion_transition(self, action, active):
+        spec = gi_infusion_spec(action, self.pharmacology_by_order)
+        return spec, gi_infusion_target(spec, active), gi_airway_drug_key(action)
 
     def interventions(self, mirrored, state=None):
         supported = gi_assisted_contributors(mirrored, self.delivered_by_order, self.withdrawals_by_order)
-        drug_kinds = GI_AIRWAY_DRUG_KINDS if self.pharmacology_by_order else frozenset()
+        drug_kinds = (GI_AIRWAY_DRUG_KINDS | {GI_AIRWAY_INFUSION_KIND}) if self.pharmacology_by_order else frozenset()
         drugs = gi_airway_drug_contributors(mirrored, self.pharmacology_by_order) if drug_kinds else ()
+        infusions = gi_infusion_contributors(mirrored, self.pharmacology_by_order) if drug_kinds else ()
+        gi_check_airway_effect_overlap((*drugs, *infusions))
         built, gaps = super().interventions(tuple(event for event in mirrored
                                       if event.kind not in GI_ASSISTED_ORDERS | drug_kinds), state)
-        return (*built, *supported, *drugs), gaps
+        return (*built, *supported, *drugs, *infusions), gaps
 
 
 def with_gi_assisted_delivery(adapter, delivered_by_order, withdrawals_by_order, pharmacology_by_order=None):
@@ -4639,13 +4649,18 @@ def with_gi_assisted_delivery(adapter, delivered_by_order, withdrawals_by_order,
     cls = type(f"{type(adapter).__name__}WithAssistedDelivery", (GiAssistedDevelopment, type(adapter)), {})
     made = copy(adapter)
     made.__class__ = cls
-    made.version = f"{adapter.version}+assisted_delivery/A9"
+    made.version = f"{adapter.version}+assisted_delivery/A9+respiratory_coordinates/V1"
     made.delivered_by_order = deepcopy(delivered_by_order)
     made.withdrawals_by_order = deepcopy(withdrawals_by_order)
     made.pharmacology_by_order = deepcopy(pharmacology_by_order or {})
     if made.pharmacology_by_order:
         made.version += "+airway_drug_witness/V1"
         airway_drug_contributor_type()
+        if any(isinstance(spec, dict) and isinstance(spec.get("action"), dict)
+               and spec["action"].get("type") == GI_AIRWAY_INFUSION_KIND
+               for spec in made.pharmacology_by_order.values()):
+            made.version += "+airway_infusions/V1"
+            airway_infusion_contributor_type()
     return made
 
 
@@ -4659,7 +4674,9 @@ GI_AIRWAY_DRUG_KINDS = frozenset({"procedural_sedation", "neuromuscular_blockade
 
 def gi_airway_drug_action(action):
     """The exact supported bolus identity, never a prescription suggestion."""
-    return {k: action.get(k) for k in ("type", "agent", "dose_mg", "route")}
+    fields = (("type", "agent", "operation", "rate", "units", "route")
+              if action.get("type") == GI_AIRWAY_INFUSION_KIND else ("type", "agent", "dose_mg", "route"))
+    return {k: action.get(k) for k in fields}
 
 
 def gi_airway_drug_key(action):
@@ -4779,3 +4796,215 @@ def gi_airway_drug_contributors(mirrored, by_order):
                     or (any(b.rows[-1]) and a.start_minute >= b.start_minute + len(b.rows))):
                 raise ValueError("GI_DRUG_OBSERVATION_HORIZON_EXHAUSTED")
     return tuple(writers)
+
+
+# A continuous infusion is an episode of actual settled transitions. Each
+# segment contains observations only for its declared horizon, never inferred
+# kinetics, and remains on the same core source across rate changes and stop.
+GI_AIRWAY_INFUSION_TYPE = "gi_explicit_airway_infusion_witness_v1"
+GI_AIRWAY_INFUSION_KIND = "sedation_infusion"
+
+
+def gi_infusion_rows(rows):
+    import math
+    if not isinstance(rows, (list, tuple)) or not rows:
+        raise ValueError("GI_INFUSION_OBSERVATIONS_REQUIRED")
+    for row in rows:
+        if not isinstance(row, (list, tuple)) or len(row) != 6:
+            raise ValueError("GI_INFUSION_INCOMPLETE_OBSERVATION")
+        score = row[5]
+        if score is not None and (type(score) not in (int, float) or not math.isfinite(score)
+                                  or not 0 <= score <= 10 or row[2] or row[3]):
+            raise ValueError("GI_INFUSION_PAIN_REPORT_NOT_ASSESSABLE")
+    checked = airway_drug_contributor_type()("validation", 0, "synthetic",
+        "procedural_sedation", [row[:5] for row in rows]).rows
+    return tuple((*coordinates, None if row[5] is None else float(row[5]))
+                 for coordinates, row in zip(checked, rows))
+
+
+def gi_infusion_spec(action, by_order):
+    identity = action.get("_order_id")
+    exact = gi_airway_drug_key(action)
+    direct, authored = by_order.get(identity), by_order.get(exact)
+    if direct is not None and authored is not None and direct != authored:
+        raise ValueError("GI_DRUG_CONFLICTING_WITNESSES")
+    declaration = authored if direct is None else direct
+    spec = gi_airway_drug_action(action)
+    op, rate, units = spec["operation"], spec["rate"], spec["units"]
+    # Only absolute mass/time, not weight or a conversion to inferred effect.
+    if (not identity or spec["type"] != GI_AIRWAY_INFUSION_KIND or not spec["agent"]
+            or spec["route"] != "IV" or op not in ("start", "adjust", "stop")
+            or (op == "stop" and (rate is not None or units is not None))
+            or (op != "stop" and (type(rate) not in (int, float)
+                                  or not 0 < rate < float("inf") or units not in ("mg/min", "mg/h")))
+            or action.get("after_result") or any(action.get(k) is not None for k in
+                ("weight_kg", "weight_basis", "administration_duration_min", "delivery"))
+            or not isinstance(declaration, dict)
+            or set(declaration) != {"action", "rows", "target_order_id"}
+            or declaration["action"] != spec
+            or (op == "start" and declaration["target_order_id"] is not None)
+            or (op != "start" and (not isinstance(declaration["target_order_id"], str)
+                                  or not declaration["target_order_id"]))):
+        raise ValueError("GI_INFUSION_EXACT_TRANSITION_WITNESS_REQUIRED")
+    return {"action": spec, "rows": gi_infusion_rows(declaration["rows"]),
+            "target_order_id": declaration["target_order_id"]}
+
+
+def airway_infusion_contributor_type():
+    from clinical_core.integration import Contributor, Contribution, register
+    from clinical_core.provenance import SourceKind, AvailabilityChange, VasodilationChange
+
+    @register
+    @dataclass(frozen=True)
+    class ExplicitAirwayInfusion(Contributor):
+        kind = SourceKind.INTERVENTION
+        type_name = GI_AIRWAY_INFUSION_TYPE
+        id: str
+        start_minute: int
+        agent: str
+        segments: tuple
+
+        def __post_init__(self):
+            if (not isinstance(self.id, str) or not self.id or type(self.start_minute) is not int
+                    or self.start_minute < 0 or not isinstance(self.agent, str) or not self.agent
+                    or not isinstance(self.segments, (tuple, list)) or not self.segments):
+                raise ValueError("GI_INFUSION_INVALID_EPISODE")
+            checked = []
+            for segment in self.segments:
+                if not isinstance(segment, (tuple, list)) or len(segment) != 6:
+                    raise ValueError("GI_INFUSION_INVALID_SEGMENT")
+                identity, minute, operation, rate, units, rows = segment
+                if (not isinstance(identity, str) or not identity or type(minute) is not int
+                        or minute < 0 or identity in {s[0] for s in checked}
+                        or (operation == "stop" and (rate is not None or units is not None))
+                        or (operation != "stop" and (type(rate) not in (float, int)
+                            or not 0 < rate < float("inf") or units not in ("mg/min", "mg/h")))):
+                    raise ValueError("GI_INFUSION_INVALID_SEGMENT")
+                if not checked:
+                    if (identity, minute, operation) != (self.id, self.start_minute, "start"):
+                        raise ValueError("GI_INFUSION_MISSING_START")
+                else:
+                    previous = checked[-1]
+                    if (operation not in ("adjust", "stop") or previous[2] == "stop"
+                            or not previous[1] < minute <= previous[1] + len(previous[5])):
+                        raise ValueError("GI_INFUSION_TRANSITION_OUTSIDE_OBSERVED_PREFIX")
+                checked.append((identity, minute, operation, rate, units, gi_infusion_rows(rows)))
+            object.__setattr__(self, "segments", tuple(checked))
+
+        def segment_at(self, minute):
+            return next((segment for segment in reversed(self.segments) if segment[1] < minute), None)
+
+        @property
+        def last_observed_minute(self):
+            return self.segments[-1][1] + len(self.segments[-1][5])
+
+        def observation_at(self, minute):
+            segment = self.segment_at(minute)
+            if segment is None:
+                return (0.0, 0.0, False, False, False, None)
+            offset = minute - segment[1]
+            rows = segment[5]
+            if offset <= len(rows):
+                return rows[offset - 1]
+            # No inferred steady state while running. A stopped episode
+            # with observed resolution has no remaining effect; a pain
+            # report is NEVER carried forward after its own minute.
+            if segment[2] == "stop" and not any(rows[-1][:5]):
+                return (0.0, 0.0, False, False, False, None)
+            raise ValueError("GI_INFUSION_OBSERVATION_HORIZON_EXHAUSTED")
+
+        def observed_at(self, minute):
+            return self.observation_at(minute)[:5]
+
+        def analgesia_observed_through(self, minute):
+            for index, segment in enumerate(self.segments):
+                end = self.segments[index + 1][1] if index + 1 < len(self.segments) else minute
+                consumed = max(0, min(minute, end) - segment[1])
+                if any(row[4] for row in segment[5][:consumed]):
+                    return True
+            return False
+
+        def contribute(self, state, minute, signals, anchors, profile):
+            before, after = self.observed_at(minute - 1), self.observed_at(minute)
+            drive, tone = before[0] - after[0], after[1] - before[1]
+            # The episode source is stable even after a new transition.
+            return Contribution(
+                availability=(AvailabilityChange(drive, self.source, minute,
+                                                  "explicit infusion central drive witness"),) if drive else (),
+                vasodilation=(VasodilationChange(tone, self.source, minute,
+                                                "explicit infusion vascular tone load witness"),) if tone else ())
+
+    return ExplicitAirwayInfusion
+
+
+def gi_infusion_target(spec, active):
+    if spec["action"]["operation"] == "start":
+        if active is not None:
+            raise ValueError("GI_INFUSION_ALREADY_RUNNING")
+        return None
+    if active is None or spec["target_order_id"] not in (active["order_id"], active["exact_key"]):
+        raise ValueError("GI_INFUSION_TRANSITION_TARGET_MISMATCH")
+    return active["order_id"]
+
+
+def gi_infusion_contributors(mirrored, by_order):
+    episodes, active, seen = {}, {}, set()
+    for event in mirrored:
+        if event.kind != GI_AIRWAY_INFUSION_KIND:
+            continue
+        action = {**event.action, "_order_id": event.ledger_order_id}
+        spec = gi_infusion_spec(action, by_order)
+        identity = event.ledger_order_id
+        agent = spec["action"]["agent"]
+        receipt = event.receipt
+        old = active.get(agent)
+        target = gi_infusion_target(spec, old)
+        op = spec["action"]["operation"]
+        episode = identity if op == "start" else old["episode_id"]
+        if (identity in seen or receipt.get("source") != "COMMON_CORE_EXPLICIT_AIRWAY_WITNESS"
+                or gi_airway_drug_action(receipt) != spec["action"]
+                or not receipt.get("label") or "target_order_id" not in receipt
+                or receipt["target_order_id"] != target or receipt.get("episode_id") != episode):
+            raise ValueError("GI_INFUSION_SETTLED_RECEIPT_REQUIRED")
+        seen.add(identity)
+        segment = (identity, event.minute, op, spec["action"]["rate"], spec["action"]["units"], spec["rows"])
+        episodes.setdefault(episode, (agent, []))[1].append(segment)
+        if op == "stop":
+            del active[agent]
+        else:
+            active[agent] = {"episode_id": episode, "order_id": identity, "exact_key": gi_airway_drug_key(action)}
+    if not episodes:
+        return ()
+    cls = airway_infusion_contributor_type()
+    return tuple(cls(identity, segments[0][1], agent, tuple(segments))
+                 for identity, (agent, segments) in episodes.items())
+
+
+def gi_check_airway_effect_overlap(writers):
+    # Reject simultaneous declared effects on one coordinate. Future rows
+    # are not administered actions, and an unknown tail cannot be assumed
+    # zero: the contributor itself refuses any minute past that horizon.
+    def last(writer):
+        return (writer.last_observed_minute if writer.type_name == GI_AIRWAY_INFUSION_TYPE
+                else writer.start_minute + len(writer.rows))
+    for index, a in enumerate(writers):
+        for b in writers[index + 1:]:
+            for minute in range(max(a.start_minute, b.start_minute) + 1, min(last(a), last(b)) + 1):
+                if any(x and y for x, y in zip(a.observed_at(minute), b.observed_at(minute))):
+                    raise ValueError("GI_DRUG_OVERLAPPING_EFFECT_NOT_REPRESENTED")
+
+
+def gi_respiratory_coordinates(state, anchors, profile):
+    """Expose the core's existing ventilation/drive, not an inferred effort scale."""
+    from clinical_core.derived import respiration, respiratory_drive_composition
+    gas = respiration(state, anchors, profile)
+    drive = respiratory_drive_composition(state, anchors, profile)
+    return {"source": "COMMON_CORE_RESPIRATORY_COMPOSITION",
+            "intrinsic_rate": drive.baseline_rr, "acid_drive": drive.acid_drive,
+            "hypoxaemic_drive": drive.hypoxaemic_drive, "distress_drive": drive.distress_drive,
+            "central_availability": drive.availability,
+            "spontaneous_rate_equivalent": drive.expressed_rr,
+            "delivered_respiratory_rate": gas.respiratory_rate if state.assisted_support is not None else None,
+            "effective_alveolar_ventilation_relative_to_need": gas.ventilation,
+            "paco2_mm_hg": gas.paco2, "visible_effort": None, "fatigue": None,
+            "mechanical_work": None}

@@ -27,7 +27,7 @@ def glucose_reading(state):
     return value
 
 
-def display_reading(derived, state, anchors, profile, congestion_witness=None):
+def display_reading(derived, state, anchors, profile, congestion_witness=None, *, explicit_airway=False):
     reading = surface.core_readings(derived)
     reading["glucose_mg_dl"] = int(round(glucose_reading(state)))
     reading["overload_coordinates"] = support.overload_coordinates(state, anchors, profile, congestion_witness)
@@ -36,6 +36,8 @@ def display_reading(derived, state, anchors, profile, congestion_witness=None):
         reading["assisted_delivery"] = {**delivered.to_dict(), "alveolar_l_min": delivered.alveolar_l_min,
                                         "relative_venous_return": delivered.relative_venous_return,
                                         "clinical_validation": False}
+    if explicit_airway:
+        reading["respiratory_coordinates"] = gi_development_read("gi_respiratory_coordinates", state, anchors, profile)
     return reading
 
 
@@ -120,7 +122,9 @@ class CoreHbMinutePort:
             family = candidate["family_state"]
             if active != bool(family.get("niv") or family.get("invasive")):
                 raise collection.CollectionRefused("GI_ASSISTED_DELIVERED_BOUNDARY_MISMATCH")
-        support.drug_course_reading(course, after)
+        drugs = support.drug_course_reading(course, after)
+        if self.assisted_delivery:
+            support.reconcile_infusion_delivery(candidate, drugs)
         # Consecutive consumed minutes must themselves agree, even before
         # the full end-of-turn reconciliation.
         if self.readings and self.readings[-1]["end_digest"] != before.digest():
@@ -166,7 +170,7 @@ class CoreHbMinutePort:
         current = self.course.states[now]
         reading = display_reading(self.derived[now].to_dict(), current,
                                   self.session.runner.anchors, self.session.runner.profile,
-                                  self.congestion_witness)
+                                  self.congestion_witness, explicit_airway=self.assisted_delivery)
         with_drug_reading(reading, self.course, current)
         support.require_supported_overload(candidate, reading["overload_coordinates"])
         volume = circulation_reading(current)
@@ -181,6 +185,7 @@ class CoreHbMinutePort:
             candidate["family_state"]["common_core_congestion"] = deepcopy(reading["overload_coordinates"])
         if retired_clock(candidate) != clock:
             raise collection.CollectionRefused("GI_CORE_RETIRED_RECOVERY_CLOCK_CHANGED")
+        surface.reconcile_explicit_surface(candidate, reading)
         expected = {k: reading[v] for k, v in surface.OBSERVABLE_FIELDS.items()}
         if any(candidate["observable"].get(k) != v for k, v in expected.items()):
             raise collection.CollectionRefused("GI_CORE_SURFACE_CHANGED")
@@ -203,11 +208,14 @@ class CoreHbMinutePort:
                 final_state = final_course.states[minute]
                 expected = display_reading(derived_surface[minute].to_dict(), final_state,
                                            self.session.runner.anchors, self.session.runner.profile,
-                                           self.congestion_witness)
+                                           self.congestion_witness, explicit_airway=self.assisted_delivery)
                 with_drug_reading(expected, final_course, final_state)
                 if (final_state.digest() != receipt["state_digest"] or expected != receipt["fields"]):
                     raise collection.CollectionRefused("GI_CORE_SURFACE_DISAGREES_WITH_REPLAY")
             final = self.surface_readings[-1]["fields"]
+            surface.reconcile_explicit_surface(state, final)
+            if self.assisted_delivery:
+                support.reconcile_infusion_delivery(state, final.get("airway_drug_effects"))
             if any(state["observable"].get(k) != final[v] for k, v in surface.OBSERVABLE_FIELDS.items()):
                 raise collection.CollectionRefused("GI_CORE_SURFACE_CHANGED")
             if (state["hidden"].get("core_oxygen_delivery_relative_to_arrival") != final["delivery_rel"]

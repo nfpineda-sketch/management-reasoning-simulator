@@ -99,7 +99,7 @@ def advance(state, *, start_hb, end_hb, end_circulation, end_glucose, core_conge
         f.setdefault("procedure_events", []).append(
             {"type": "procedure", "label": airway_event, "time_min": int(state.get("sim_time", 0)) + 1, "duration_min": 0})
     # One more minute of carrying the load the last surface measured.
-    if not core_assisted and not (explicit_airway_boundary and "common_core_airway_withdrawal_at" in f):
+    if not core_assisted and not explicit_airway_boundary:
         work_of_breathing.count_minute(f, bool(f.get("invasive") or f.get("niv") or f.get("bag_mask")))
     import analgesia
     # The explicit airway port refuses residual legacy opioid load, relief

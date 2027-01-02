@@ -813,3 +813,225 @@ def test_drug_capability_without_receipt_is_inert_and_effects_reach_core(case, m
     from runtime_shadow_families import replay_trajectory, GI_AIRWAY_DRUG_TYPE
     monkeypatch.delitem(integration._REGISTRY, GI_AIRWAY_DRUG_TYPE)
     assert replay_trajectory(scenario)[0].digest() == actual.digest()
+
+
+def test_infusion_transition_owns_effects_and_horizon(monkeypatch):
+    from runtime_shadow import MirroredAction
+    from runtime_shadow_families import (gi_airway_drug_action, gi_airway_drug_key,
+                                         gi_infusion_contributors)
+    def action(op, rate):
+        return {"type": "sedation_infusion", "agent": "synthetic", "route": "IV",
+                "operation": op, "rate": rate, "units": "mg/h" if rate is not None else None}
+    start, adjust, stop = action("start", 1), action("adjust", 2), action("stop", None)
+    def declaration(a, rows, target):
+        return {"action": gi_airway_drug_action(a), "rows": rows, "target_order_id": target}
+    probes = {gi_airway_drug_key(start): declaration(start, [[.125, 0, False, False, True, 2],
+                        [.25, 0, False, False, True, 1]], None),
+              gi_airway_drug_key(adjust): declaration(adjust, [[.5, 0, False, False, True, 1]],
+                        gi_airway_drug_key(start)),
+              gi_airway_drug_key(stop): declaration(stop, [[.25, 0, False, False, True, 2],
+                        [0, 0, False, False, False, 4]], gi_airway_drug_key(adjust))}
+    def event(a, identity, minute, target):
+        return MirroredAction("mirror-" + identity, minute, a["type"], a,
+            {**a, "type": "sedation_infusion", "label": "settled",
+             "source": "COMMON_CORE_EXPLICIT_AIRWAY_WITNESS", "target_order_id": target,
+             "episode_id": "s"}, None, identity)
+    started = event(start, "s", 0, None)
+    changed = event(adjust, "a", 2, "s")
+    stopped = event(stop, "z", 3, "a")
+    early, = gi_infusion_contributors([started], probes)
+    with pytest.raises(ValueError, match="HORIZON_EXHAUSTED"):
+        early.observed_at(3)
+    full, = gi_infusion_contributors([started, changed, stopped], probes)
+    assert full.source == early.source
+    assert [full.observed_at(i) for i in range(3)] == [early.observed_at(i) for i in range(3)]
+    assert full.observed_at(3)[0] == .5
+    assert full.observed_at(4)[0] == .25  # stopping is not recovery
+    assert full.observation_at(5) == (0, 0, False, False, False, 4)
+    assert full.observation_at(6) == (0, 0, False, False, False, None)
+    from clinical_core import integration
+    from runtime_shadow_families import (replay_trajectory, GI_AIRWAY_INFUSION_TYPE,
+                                          with_gi_assisted_delivery)
+    adapter = with_gi_assisted_delivery(with_acid_base(GiHaemorrhageAdapter()), {}, {}, probes)
+    anchors = adapter.anchors("gi_bleed_57m", COMMITTED)
+    writers = (*adapter.writers("gi_bleed_57m", COMMITTED), full)
+    profile = adapter.profile(COMMITTED)
+    course = run(anchors, writers, 6, profile)
+    scenario = scenario_to_dict(anchors, writers, 6, profile)
+    monkeypatch.delitem(integration._REGISTRY, GI_AIRWAY_INFUSION_TYPE)
+    assert replay_trajectory(scenario)[0].digest() == course.digest()
+    for history in ([changed], [started, event(adjust, "a", 2, "other")],
+                    [started, event(adjust, "a", 3, "s")], [started, started]):
+        with pytest.raises(ValueError):
+            gi_infusion_contributors(history, probes)
+    wrong = {**probes, gi_airway_drug_key(adjust): declaration(adjust,
+                [[.5, 0, True, False, True, 1]], "s")}
+    with pytest.raises(ValueError, match="PAIN_REPORT_NOT_ASSESSABLE"):
+        gi_infusion_contributors([started, changed], wrong)
+
+
+@pytest.mark.parametrize("case", GiHaemorrhageAdapter.cases)
+def test_infusion_actual_orders_residual_analgesia_and_core_respiratory_reader(case, monkeypatch):
+    import json
+    from copy import deepcopy
+    import runtime_shadow_evidence as ev
+    import pilot_acceptance
+    from clinical_core.ventilation_support import FIELDS
+    from family_parser import parse_family_actions
+    from order_ledger import strip_tags
+    from runtime_shadow_families import gi_airway_drug_action
+    from laboratory_route import ordinary, successor, support
+    from laboratory_route.collection import CollectionRefused
+    from test_gi_ordinary_development import setup
+    import work_of_breathing, analgesia
+    if ev.core_lineage_verdict()["status"] != "CERTIFIED":
+        pytest.skip("requires explicit A9 certification-preview test plugin")
+    monkeypatch.setattr(pilot_acceptance, "gi_development_lineage", ev.core_lineage_verdict)
+    setup(monkeypatch)
+    # These are test inputs only; the observations are synthetic and do not
+    # describe actual pharmacology of the named agent or its clinical doses.
+    texts = ["Start fentanyl 50 mcg/h IV. Reassess in 1 minute.",
+             "Adjust fentanyl to 25 mcg/h IV. Reassess in 1 minute.",
+             "Stop fentanyl. Reassess in 1 minute."]
+    parsed = [parse_family_actions(t) for t in texts]
+    actions = [p["actions"][0] for p in parsed]
+    assert [a["operation"] for a in actions] == ["start", "adjust", "stop"]
+    rows = [[[.125, .125, False, False, True, 2], [.125, .125, False, False, True, 2]],
+            [[.25, .125, False, False, True, 1]],
+            [[.125, .0625, False, False, True, None], [0, 0, False, False, False, 3]]]
+    declarations = {f"t{i+1}:0": {"action": gi_airway_drug_action(a), "rows": rows[i],
+                                  "target_order_id": None if i == 0 else f"t{i}:0"}
+                    for i, a in enumerate(actions)}
+    monkeypatch.setenv(ordinary.ASSISTED_FLAG, json.dumps({case: {
+        "delivered": {"t0:0": {k: getattr(witness(), k) for k in FIELDS}},
+        "withdrawals": {"t4:0": {"target_order_id": "t0:0", "post_stop_fio2": .21}},
+        "pharmacology": declarations}}))
+    old = successor._order
+    def no_legacy_drug(s, a):
+        assert a["type"] != "sedation_infusion"
+        return old(s, a)
+    def forbidden(*args, **kwargs):
+        raise AssertionError("retired clock/reader called")
+    monkeypatch.setattr(successor, "_order", no_legacy_drug)
+    monkeypatch.setattr(work_of_breathing, "count_minute", forbidden)
+    monkeypatch.setattr(work_of_breathing, "describe", forbidden)
+    monkeypatch.setattr(analgesia, "step", forbidden)
+    state, live = pilot_acceptance.Encounter(case).state, {}
+    config = {"account": True, "generation": "infusion-witness-test"}
+    def order(p, n):
+        tagged = [{**a, "_order_id": f"t{n}:{i}"} for i, a in enumerate(p["actions"])]
+        return ordinary.execute(state, live, {**p, "actions": [strip_tags(a) for a in tagged]}, tagged, **config)
+    start = order(parse_family_actions("Intubate VC/AC FiO2 60% PEEP 5 Vt 450 mL rate 16. Reassess in 1 minute."), 0)
+    assert start["executed"]
+    assert order(parsed[0], 1)["executed"]
+    f = state["family_state"]
+    assert f["common_core_active_infusions"]["fentanyl"]["order_id"] == "t1:0"
+    assert state["observable"]["pain_score"] == 2
+    assert f["common_core_airway_drug_reading"]["central_availability"] == .875
+    spontaneous = state["hidden"]["core_respiratory_coordinates"]["spontaneous_rate_equivalent"]
+    assert state["hidden"]["core_respiratory_coordinates"]["delivered_respiratory_rate"] == 16
+    assert state["hidden"]["core_respiratory_coordinates"]["mechanical_work"] is None
+    # The generic legacy infusion resolver must not touch a different drug.
+    with pytest.raises(CollectionRefused, match="NAME_EXPLICITLY_REQUIRED"):
+        support.split_assisted_bundle(state, parse_family_actions("Stop fentanyl infusion. Reassess in 1 minute."),
+                                       enabled=True)
+    before = deepcopy(state)
+    assert order(parsed[1], 2)["executed"]
+    f = state["family_state"]
+    assert f["common_core_active_infusions"]["fentanyl"]["episode_id"] == "t1:0"
+    effect = f["common_core_airway_drug_reading"]["effects"][0]
+    assert effect["order_id"] == "t1:0" and effect["transition_order_id"] == "t2:0"
+    assert f["common_core_airway_drug_reading"]["central_availability"] == .75
+    assert state["observable"]["pain_score"] == 1
+    assert state["hidden"]["core_respiratory_coordinates"]["spontaneous_rate_equivalent"] < spontaneous
+    assert state["observable"]["respiratory_rate"] == 16
+    assert order(parsed[2], 3)["executed"]
+    f = state["family_state"]
+    assert not f["common_core_active_infusions"] and not state["treatments"]["sedation_infusion"]
+    assert f["common_core_airway_drug_reading"]["active"]["analgesia"]
+    assert f["common_core_airway_drug_reading"]["central_availability"] == .875
+    assert "pain_score" not in state["observable"]
+    assert not f.get("sedation_infusion") and not f.get("morphine_mg")
+    stop = {"actions": [{"type": "extubation", "post_stop_fio2": .21, "device": "Room air"},
+                        {"type": "reassessment", "delay_min": 1}]}
+    result = order(stop, 4)
+    assert result["executed"] and state["observable"]["respiratory_support"] == "Room air"
+    reading = state["hidden"]["core_respiratory_coordinates"]
+    assert reading["central_availability"] == 1 and reading["delivered_respiratory_rate"] is None
+    assert reading["spontaneous_rate_equivalent"] == state["observable"]["respiratory_rate"]
+    assert state["observable"]["pain_score"] == 3
+    assert state["observable"]["work_of_breathing"] == "Visible effort after withdrawal not modeled"
+    assert "high_load_min" not in state["family_state"]
+    restored = json.loads(json.dumps(state))
+    ordinary.activity(restored, {}, "Examination", 1, **config)
+    ordinary.activity(state, live, "Examination", 1, **config)
+    assert ordinary._regions(restored) == ordinary._regions(state)
+    assert "pain_score" not in state["observable"]
+    assert state["observable"]["discomfort"] == "Pain not observed after treatment"
+    receipts = state["treatments"]["common_core_infusion_receipts"]
+    assert [r["target_order_id"] for r in receipts] == [None, "t1:0", "t2:0"]
+    assert before["family_state"]["common_core_active_infusions"]["fentanyl"]["order_id"] == "t1:0"
+
+
+def test_infusion_exact_keys_execute_through_real_learner_ui(monkeypatch, tmp_path):
+    import json
+    import pilot_acceptance
+    import runtime_shadow_evidence as ev
+    from clinical_core.ventilation_support import FIELDS
+    from family_parser import parse_family_actions
+    from active_order_context import complete_active_order
+    from runtime_shadow_families import gi_assisted_receipt_key, gi_airway_drug_key, gi_airway_drug_action
+    from test_gi_ordinary_development import setup
+    from test_doses_by_solution_and_by_weight import start, submit
+    from laboratory_route import ordinary, successor
+    if ev.core_lineage_verdict()["status"] != "CERTIFIED":
+        pytest.skip("requires explicit A9 certification-preview test plugin")
+    monkeypatch.setattr(pilot_acceptance, "gi_development_lineage", ev.core_lineage_verdict)
+    setup(monkeypatch)
+    case = "gi_bleed_57m"
+    start_text = "Intubate VC/AC FiO2 60% PEEP 5 Vt 450 mL rate 16."
+    initial = pilot_acceptance.Encounter(case).state
+    action, error = complete_active_order(initial, parse_family_actions(start_text)["actions"][0])
+    assert not error
+    start_key = gi_assisted_receipt_key("intubation", action)
+    texts = ["Start fentanyl 50 mcg/h IV.", "Adjust fentanyl to 25 mcg/h IV.", "Stop fentanyl."]
+    actions = [parse_family_actions(t)["actions"][0] for t in texts]
+    keys = [gi_airway_drug_key(a) for a in actions]
+    rows = [[[.125, 0, False, False, True, 2]], [[.25, 0, False, False, True, 1]],
+            [[.125, 0, False, False, True, None], [0, 0, False, False, False, 3]]]
+    declarations = {k: {"action": gi_airway_drug_action(a), "rows": rows[i],
+                        "target_order_id": keys[i-1] if i else None}
+                    for i, (k, a) in enumerate(zip(keys, actions))}
+    monkeypatch.setenv(ordinary.ASSISTED_FLAG, json.dumps({case: {
+        "delivered": {start_key: {k: getattr(witness(), k) for k in FIELDS}},
+        "withdrawals": {}, "pharmacology": declarations}}))
+    original = successor._order
+    def no_legacy_drug(state, a):
+        assert a["type"] != "sedation_infusion"
+        return original(state, a)
+    monkeypatch.setattr(successor, "_order", no_legacy_drug)
+    app = start(tmp_path, monkeypatch, case, "R2-05")
+    submit(app, "My working model is hemorrhage causing shock. My priority is airway support. "
+                + start_text + " I expect oxygenation to improve. Reassess oxygenation in 1 minute.")
+    assert app.session_state["state"].get(ordinary.MARK), [w.value for w in app.warning]
+    identities = []
+    for i, t in enumerate(texts):
+        submit(app, "My working model is hemorrhage causing shock. My priority is analgesia. "
+                    + t + " I expect pain relief. Reassess blood pressure in 1 minute.")
+        state = app.session_state["state"]
+        receipts = state["treatments"].get("common_core_infusion_receipts", [])
+        assert len(receipts) == i + 1, [w.value for w in app.warning]
+        identities.append(receipts[-1]["order_id"])
+        assert identities[-1] != keys[i]
+        assert receipts[-1]["target_order_id"] == (identities[i-1] if i else None)
+        assert state["observable"]["respiratory_rate"] == 16
+        effect = state["family_state"]["common_core_airway_drug_reading"]
+        assert effect["active"]["analgesia"]
+        if i < 2:
+            assert state["observable"]["pain_score"] == 2-i
+        else:
+            assert "pain_score" not in state["observable"]
+            assert not state["family_state"]["common_core_active_infusions"]
+            assert effect["central_availability"] == .875
+        evidence = app.session_state["management_trace"][-1]["common_core_development_v1"]
+        assert evidence["surface"][-1]["fields"]["airway_drug_effects"] == effect

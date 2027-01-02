@@ -165,6 +165,8 @@ def validate_assisted_adjustment(state, parsed):
                 or f.get("sedation_bp_drop") or any(analgesia.sedation(state))):
             return None, "GI extubation with unresolved pharmacology is not represented."
         effects = f.get("common_core_airway_drug_reading", {}).get("active", {})
+        if f.get("common_core_active_infusions"):
+            return None, "GI withdrawal while an infusion is running is not represented."
         if effects.get("motor_block") or effects.get("hypnosis"):
             return None, "GI withdrawal while motor or hypnotic effects are observed is not represented."
         checked, error = _validate(state, {"actions": reassess})
@@ -190,6 +192,11 @@ def validate_assisted_adjustment(state, parsed):
 def split_assisted_bundle(state, parsed, *, text="", weight_waiting=(), enabled=False):
     """Preserve the sealed splitting pipeline except the narrow declared successor."""
     import order_pipeline
+    if (enabled and state.get("family_state", {}).get("common_core_active_infusions")
+            and any(a.get("type") == "infusion_adjustment" for a in parsed.get("actions", []))):
+        # The sealed generic adjustment resolver knows the legacy pressors,
+        # not this separate delivered infusion. Never stop a different drug.
+        raise CollectionRefused("GI_INFUSION_NAME_EXPLICITLY_REQUIRED")
     if not enabled or not has_invasive_adjustment(state, parsed):
         return order_pipeline.split_bundle(state, parsed, text=text, weight_waiting=weight_waiting)
     # No in-bundle delay/held orders or weight resolution can be bypassed.
@@ -354,13 +361,16 @@ def airway_effect_observation(mirrored, witnesses_by_order, minute, *, delivered
 
 
 def validate_candidate_drug_bundle(state, parsed, adapter):
-    """Separate supported boluses only, with the normal validator and ledger.
+    """Separate supported boluses/infusion transitions, with the normal validator and ledger.
 
     A witnessed effect is neither a dose model nor an indication to give it.
-    Restrict to already established invasive support, IV bolus, no delayed or
+    Restrict to established invasive support, IV delivery, no delayed or
     simultaneous medication, fixed authored observations, and reassessment.
     """
     actions = parsed.get("actions", [])
+    if (state.get("family_state", {}).get("common_core_active_infusions")
+            and any(a.get("type") == "infusion_adjustment" for a in actions)):
+        raise CollectionRefused("GI_INFUSION_NAME_EXPLICITLY_REQUIRED")
     # Legacy opioid analgesia also carries a preload effect and can have
     # central effects below a categorical sedation threshold; neither may
     # silently coexist with this pharmacodynamic witness port.
@@ -379,6 +389,9 @@ def validate_candidate_drug_bundle(state, parsed, adapter):
     if line_model(state["family_state"]):
         raise CollectionRefused("GI_DRUG_ACCESS_MODEL_NOT_REPRESENTED")
     try:
+        if drug[0]["type"] == "sedation_infusion":
+            active = state["family_state"].get("common_core_active_infusions", {}).get(drug[0].get("agent"))
+            return adapter.infusion_transition(drug[0], active)
         return adapter.drug_witness(drug[0], state["sim_time"])
     except (ValueError, TypeError) as exc:
         raise CollectionRefused(str(exc)) from exc
@@ -387,6 +400,8 @@ def validate_candidate_drug_bundle(state, parsed, adapter):
 def execute_candidate_drug(state, action, adapter):
     """Settle only logistics. No inherited drug effect or offset clock runs."""
     from copy import deepcopy
+    if action["type"] == "sedation_infusion":
+        return execute_candidate_infusion(state, action, adapter)
     try:
         writer = adapter.drug_witness(action, state["sim_time"])
     except (ValueError, TypeError) as exc:
@@ -402,6 +417,35 @@ def execute_candidate_drug(state, action, adapter):
     return summary
 
 
+def execute_candidate_infusion(state, action, adapter):
+    """A settled delivery-state transition, with no invented drug kinetics."""
+    from copy import deepcopy
+    family, tr = state["family_state"], state["treatments"]
+    running = family.setdefault("common_core_active_infusions", {})
+    agent = action["agent"]
+    previous = running.get(agent)
+    try:
+        spec, target, exact = adapter.infusion_transition(action, previous)
+    except (ValueError, TypeError) as exc:
+        raise CollectionRefused(str(exc)) from exc
+    identity = action["_order_id"]
+    op = action["operation"]
+    episode = identity if previous is None else previous["episode_id"]
+    if op == "stop":
+        del running[agent]
+    else:
+        running[agent] = {"order_id": identity, "episode_id": episode, "exact_key": exact,
+                          "rate": spec["action"]["rate"], "units": spec["action"]["units"]}
+    summary = {**spec["action"], "target_order_id": target, "episode_id": episode,
+               "label": f"{agent}: witnessed infusion {op} receipt (experimental)",
+               "source": "COMMON_CORE_EXPLICIT_AIRWAY_WITNESS", "duration_min": 0}
+    tr.setdefault("common_core_infusion_receipts", []).append(
+        {**summary, "order_id": identity, "time_min": state["sim_time"]})
+    tr.setdefault("order_history", []).append(deepcopy(action))
+    tr["sedation_infusion"] = bool(running)
+    return summary
+
+
 def drug_course_reading(course, state):
     """Read the actual replayed core state and its source-owned observations.
 
@@ -409,20 +453,56 @@ def drug_course_reading(course, state):
     The core's minute records, not this surface, propagate drive and filling.
     """
     writers = [c for c in course.contributors
-               if getattr(c, "type_name", None) == "gi_explicit_airway_drug_witness_v1"
+               if getattr(c, "type_name", None) in ("gi_explicit_airway_drug_witness_v1",
+                                                       "gi_explicit_airway_infusion_witness_v1")
                and c.start_minute < state.minute]
     if not writers:
         return None
-    rows = []
+    rows, reports, analgesia_history = [], [], False
     for writer in writers:
         values = writer.observed_at(state.minute)
-        rows.append({"order_id": writer.id, "agent": writer.agent,
-                     "central_drive_loss": values[0], "vascular_tone_load": values[1],
-                     "hypnosis": values[2], "motor_block": values[3], "analgesia": values[4]})
+        reading = {"order_id": writer.id, "agent": writer.agent,
+                   "central_drive_loss": values[0], "vascular_tone_load": values[1],
+                   "hypnosis": values[2], "motor_block": values[3], "analgesia": values[4]}
+        if writer.type_name == "gi_explicit_airway_infusion_witness_v1":
+            transition = writer.segment_at(state.minute)
+            score = writer.observation_at(state.minute)[5]
+            if score is not None:
+                reports.append(score)
+            reading.update(transition_order_id=transition[0], operation=transition[2],
+                           infusion_running=transition[2] != "stop", pain_report=score,
+                           rate=transition[3], units=transition[4],
+                           venous_preload_effect=None)
+            # Only consumed rows count, never a future observation.
+            analgesia_history |= writer.analgesia_observed_through(state.minute)
+        else:
+            analgesia_history |= any(row[4] for row in writer.rows[:state.minute - writer.start_minute])
+        rows.append(reading)
     flags = {key: any(row[key] for row in rows) for key in ("hypnosis", "motor_block", "analgesia")}
     if flags["motor_block"] and state.assisted_support is None:
         raise CollectionRefused("GI_DRUG_SPONTANEOUS_BREATHING_DURING_BLOCK_UNREPRESENTED")
-    return {"source": "COMMON_CORE_EXPLICIT_AIRWAY_WITNESS", "effects": rows,
-            "active": flags, "central_availability": state.aux.central_availability,
-            "vasodilatory_burden": state.aux.vasodilatory_burden,
-            "clinical_validation": False, "readiness_for_extubation": None}
+    if len(reports) > 1:
+        raise CollectionRefused("GI_DRUG_MULTIPLE_PAIN_REPORTS_NOT_REPRESENTED")
+    if reports and (flags["hypnosis"] or flags["motor_block"]):
+        raise CollectionRefused("GI_DRUG_PAIN_REPORT_NOT_ASSESSABLE")
+    result = {"source": "COMMON_CORE_EXPLICIT_AIRWAY_WITNESS", "effects": rows,
+              "active": flags, "central_availability": state.aux.central_availability,
+              "vasodilatory_burden": state.aux.vasodilatory_burden,
+              "clinical_validation": False, "readiness_for_extubation": None}
+    if any("infusion_running" in row for row in rows) or analgesia_history:
+        result.update(pain_report=reports[0] if reports else None, analgesia_history=analgesia_history)
+    return result
+
+
+def reconcile_infusion_delivery(candidate, reading):
+    """Clinical logistics and actual core-replayed delivery must agree."""
+    keys = ("order_id", "episode_id", "rate", "units")
+    logged = candidate["family_state"].get("common_core_active_infusions", {})
+    expected = {row["agent"]: {"order_id": row["transition_order_id"],
+                              "episode_id": row["order_id"],
+                              "rate": row["rate"], "units": row["units"]}
+                for row in (reading or {}).get("effects", []) if row.get("infusion_running")}
+    if {agent: {k: data.get(k) for k in keys} for agent, data in logged.items()} != expected:
+        raise CollectionRefused("GI_INFUSION_DELIVERED_BOUNDARY_MISMATCH")
+    if bool(logged) != bool(candidate["treatments"].get("sedation_infusion")):
+        raise CollectionRefused("GI_INFUSION_DELIVERED_BOUNDARY_MISMATCH")
