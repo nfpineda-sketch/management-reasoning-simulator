@@ -40,6 +40,17 @@ fuente con ningún vocabulario.
 los otros dos (`3B-M-H` y `3B-F-H`) son «sin tratamiento por dos horas» y no tratan nunca. Es decir: o se trata
 al minuto 0, o no se trata.
 
+**Y sin embargo las dos existen en el árbol.** El estudio del control de la fuente produce **cinco desenlaces por
+paciente** —hemostasia lograda, parcial, fallida, resangrado y resangrado con rehemostasia—, diez trayectorias con
+su calendario por minuto sobre las que ya corren los once invariantes de coherencia. Medido: cubren
+`SOURCE_CONTROL` **10 / 10** y `LATE_TREATMENT` **10 / 10**, porque el control llega al **minuto 35** y el
+resangrado al **80**. Cuesta unos seis segundos leerlas enteras, así que no hay razón de eficiencia para no
+mirarlas.
+
+Por eso el requisito **R1 se cumple** —las siete situaciones ocurren en trayectorias reales— y el hueco del
+paquete docente conserva su nombre propio y separado. Son dos cosas distintas, y confundirlas borraría el
+hallazgo: que una situación exista en el árbol no la pone delante de quien revisa.
+
 Lo que eso cuesta, dicho sin rodeos: **la revisión docente que se prepare sobre este conjunto no puede
 pronunciarse** sobre el control de la fuente —la intervención que decide el desenlace de una hemorragia
 digestiva— ni sobre la consecuencia del retraso. No es que el simulador no los tenga: el control de la fuente es
@@ -63,7 +74,7 @@ frontera común. Queda declarado en `COUPLED_CRITERIA` y fijado por una prueba.
 | `R4_THE_ENCOUNTERS_ARE_COMPLETE` | **no** | las veinte terminan en la frontera de desarrollo, antes del control definitivo de la fuente | census(), campo `boundary` de cada trayectoria |
 | `R5_NO_SITUATION_REPEATS_ANOTHERS_COURSE` | **no** | 4 trayectorias registran el curso de otra | census(), campo `same_course_as`, declarado por el segundo sucesor |
 
-**Veredicto: la familia NO está cerrada** (0 de 5 requisitos cumplidos).
+**Veredicto: la familia NO está cerrada** (1 de 5 requisitos cumplidos: R1).
 
 **El que ata es `R2_EVERY_SITUATION_IS_GOVERNED_BY_THE_CORE`.** R1 y R5 ya se cumplen y R3 depende de las dos pruebas causales que una concesión concede; R2 es el único requisito que ninguna decisión sobre GI resuelve por sí sola, porque exige que el núcleo gobierne campos que hoy ni siquiera viajan desde la sala.
 

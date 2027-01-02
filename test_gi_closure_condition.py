@@ -58,7 +58,7 @@ def test_c2_la_cobertura_se_mide_y_no_se_declara():
         assert censo["coverage"][clave], clave
 
 
-def test_c3_las_dos_situaciones_que_faltan_son_las_medidas_hoy():
+def test_c3_las_dos_situaciones_que_faltan_al_paquete_docente_son_las_medidas_hoy():
     """Hallazgo material: el conjunto preparado para revisión docente no contiene ninguna trayectoria que pida
     control definitivo de la fuente, ni ninguna cuyo primer tratamiento llegue tarde. Si algún día las contiene,
     esta prueba debe cambiarse A LA VEZ que el conjunto, y no antes."""
@@ -68,9 +68,37 @@ def test_c3_las_dos_situaciones_que_faltan_son_las_medidas_hoy():
     assert censo["coverage"]["LATE_TREATMENT"] == ()
 
 
+def test_c4_esas_dos_si_ocurren_en_los_desenlaces_del_control_de_la_fuente():
+    """Y por eso R1 se cumple mientras el paquete docente sigue incompleto: el material existe, comprobado con
+    los once invariantes, y está fuera del paquete."""
+    sc = g.source_control_census()
+    assert sc["trajectories"] == 10
+    assert len(sc["coverage"]["SOURCE_CONTROL"]) == 10
+    assert len(sc["coverage"]["LATE_TREATMENT"]) == 10
+    assert sc["in_the_faculty_review_set"] is False
+
+
+def test_c5_las_dos_formas_de_registro_tienen_cada_una_su_lector():
+    """Mezclarlas en un solo lector habría obligado a inventar una línea de tiempo donde sólo hay un calendario."""
+    import inspect
+    del_conjunto = inspect.getsource(g.situations_of)
+    del_desenlace = inspect.getsource(g.situations_of_an_outcome)
+    assert '"timeline"' not in del_desenlace and '"markers"' not in del_desenlace
+    assert "controlled_at" not in del_conjunto
+    assert set(g.situations_of_an_outcome([])) == set(g.SITUATION_KEYS)
+
+
+def test_c6_el_hueco_del_paquete_docente_no_se_confunde_con_el_requisito():
+    hueco = g.closure_verdict()["situations_missing_from_the_faculty_review_set"]
+    assert set(hueco["which_ones"]) == {"LATE_TREATMENT", "SOURCE_CONTROL"}
+    assert hueco["where_they_do_occur"] == g.SOURCE_CONTROL_STUDY
+    assert len(hueco["why_this_is_not_the_same_as_R1"]) > 120
+
+
 def test_d1_la_familia_no_esta_cerrada_y_cada_requisito_trae_su_medicion():
     veredicto = g.closure_verdict()
     assert veredicto["closed"] is False
+    assert veredicto["requirements_open"], "si no queda ninguno abierto, «no cerrada» sería incoherente"
     assert set(veredicto["requirements"]) == {clave for clave, _ in g.CLOSURE_REQUIREMENTS}
     for clave, fila in veredicto["requirements"].items():
         assert isinstance(fila["met"], bool), clave

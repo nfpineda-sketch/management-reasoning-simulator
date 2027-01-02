@@ -159,6 +159,78 @@ def situations_of(item: Mapping[str, Any]) -> dict[str, bool]:
     }
 
 
+#: El conjunto de revisión de 3B no es el único material de GI del árbol. El estudio del control de la fuente
+#: produce cinco desenlaces por paciente —diez trayectorias— con su calendario por minuto, y sobre ellas ya
+#: corren los once invariantes de coherencia. Tienen **otra forma**: no llevan línea de tiempo ni marcadores,
+#: sino el minuto en que la hemostasia se logra, se pierde y se recupera. Leerlas exige su propio clasificador,
+#: y por eso se declaran aparte en vez de mezclarlas en el mismo lector.
+SOURCE_CONTROL_STUDY = "test_gi_source_control_closure"
+
+
+def situations_of_an_outcome(minutes: Sequence[Mapping]) -> dict[str, bool]:
+    """Qué situaciones ocurren en UN desenlace del control de la fuente, sobre su calendario por minuto."""
+    controlled = next((m["controlled_at"] for m in minutes if m.get("controlled_at")), None)
+    rebleeding = next((m["rebleeding_from_minute"] for m in minutes if m.get("rebleeding_from_minute")), None)
+    repeat = next((m["repeat_haemostasis_at_minute"] for m in minutes if m.get("repeat_haemostasis_at_minute")), None)
+    maps = tuple(float(m["map"]) for m in minutes if isinstance(m.get("map"), (int, float)))
+    lactate = tuple(float(m["lactate"]) for m in minutes if isinstance(m.get("lactate"), (int, float)))
+
+    recovery = False
+    if controlled and len(maps) >= 3:
+        after = maps[min(int(controlled), len(maps) - 1):]
+        if after:
+            floor = min(after)
+            recovery = (max(after[after.index(floor):]) - floor) >= 5.0
+
+    return {
+        "DETERIORATION": bool((len(maps) >= 2 and maps[-1] < maps[0]) or (len(lactate) >= 2 and lactate[-1] > lactate[0])),
+        "RECOVERY": recovery,
+        # Una hemostasia parcial, o una que se pierde, es tratamiento parcial en el sentido del punto 19:
+        # la medida se aplicó y no resolvió el problema.
+        "PARTIAL_TREATMENT": bool(rebleeding) or bool(repeat),
+        "LATE_TREATMENT": bool(controlled and int(controlled) > 0),
+        # Estos desenlaces no llevan reanimación: su única intervención es el control de la fuente.
+        "COMBINED_TREATMENT": bool(controlled and repeat),
+        "SOURCE_CONTROL": bool(controlled),
+        "UNFAVOURABLE_OUTCOMES": bool(rebleeding and not repeat),
+    }
+
+
+def source_control_census() -> dict[str, Any]:
+    """Los cinco desenlaces por paciente, clasificados con las mismas siete situaciones.
+
+    Cuesta unos seis segundos en total, medido: no hay razón de eficiencia para no mirarlos.
+    """
+    import test_gi_source_control_closure as source
+
+    per_outcome: dict[str, Any] = {}
+    for case_id in ("gi_bleed_57m", "gi_bleed_72f"):
+        for name in source.OUTCOME_NAMES:
+            minutes = source.series(case_id, name)["minutes"]
+            per_outcome[f"{case_id}:{name}"] = {
+                "situations": situations_of_an_outcome(minutes),
+                "controlled_at": next((m["controlled_at"] for m in minutes if m.get("controlled_at")), None),
+                "rebleeding_from_minute": next(
+                    (m["rebleeding_from_minute"] for m in minutes if m.get("rebleeding_from_minute")), None),
+            }
+    coverage = {
+        key: tuple(sorted(k for k, v in per_outcome.items() if v["situations"][key]))
+        for key in SITUATION_KEYS
+    }
+    return {
+        "study": SOURCE_CONTROL_STUDY,
+        "trajectories": len(per_outcome),
+        "per_outcome": per_outcome,
+        "coverage": coverage,
+        "in_the_faculty_review_set": False,
+        "why_it_matters": (
+            "Estas diez trayectorias existen, están comprobadas con los once invariantes y cubren justamente las "
+            "dos situaciones que al conjunto de revisión le faltan. No es que el simulador no tenga control de la "
+            "fuente: es que el paquete que las personas docentes verían no lo incluye."
+        ),
+    }
+
+
 def census() -> dict[str, Any]:
     """Las veinte trayectorias, clasificadas, y qué situación cubre cuántas."""
     record = _load()
@@ -201,14 +273,20 @@ def closure_verdict() -> dict[str, Any]:
     gi_domains = {n: f for n, f in scores.items() if n.startswith("gi_")}
     governed = im.the_eight()["encounter_fields"]["with_the_layer_installed_measured_elsewhere"]
     repeats = tuple(s for s, f in c["per_scenario"].items() if f["repeats_the_course_of"])
+    sc = source_control_census()
+    todavia_sin_cubrir = tuple(k for k in c["uncovered"] if not sc["coverage"][k])
     partial = tuple(s for s, f in c["per_scenario"].items() if f["steps_that_did_not_happen"])
 
     requirements = {
         "R1_THE_SEVEN_SITUATIONS_ARE_COVERED": {
-            "met": not c["uncovered"],
-            "measured": f"{len(c['covered'])} de {len(SITUATION_KEYS)} situaciones cubiertas",
-            "missing": c["uncovered"],
-            "provenance": "census(), sobre el conjunto sellado de la etapa 3B",
+            "met": not todavia_sin_cubrir,
+            "measured": (
+                f"{len(SITUATION_KEYS) - len(todavia_sin_cubrir)} de {len(SITUATION_KEYS)} situaciones ocurren en "
+                f"trayectorias reales: {len(c['covered'])} en el conjunto de revisión de 3B y las dos que le "
+                f"faltaban, en los diez desenlaces del control de la fuente"
+            ),
+            "missing": todavia_sin_cubrir,
+            "provenance": "census() y source_control_census(), dos formas de registro con su propio lector",
         },
         "R2_EVERY_SITUATION_IS_GOVERNED_BY_THE_CORE": {
             "met": False,
@@ -242,6 +320,17 @@ def closure_verdict() -> dict[str, Any]:
         "requirements_open": tuple(k for k, v in requirements.items() if not v["met"]),
         "requirements": requirements,
         "partial_treatment_scenarios": partial,
+        "situations_missing_from_the_faculty_review_set": {
+            "which_ones": c["uncovered"],
+            "count": f"{len(c['covered'])} de {len(SITUATION_KEYS)} en el paquete que las personas docentes verían",
+            "where_they_do_occur": SOURCE_CONTROL_STUDY,
+            "why_this_is_not_the_same_as_R1": (
+                "Que una situación ocurra en el árbol y que esté en el paquete de revisión son dos cosas. R1 "
+                "pregunta lo primero y se cumple; esto mide lo segundo y no se cumple. Una revisión docente sobre "
+                "el conjunto de 3B no podría pronunciarse sobre el control de la fuente ni sobre la consecuencia "
+                "del retraso, aunque ambas estén representadas y comprobadas en otra parte del árbol."
+            ),
+        },
         "what_this_does_not_establish": WHAT_THIS_DOES_NOT_ESTABLISH,
         "the_binding_one": "R2_EVERY_SITUATION_IS_GOVERNED_BY_THE_CORE",
         "why_it_binds": (

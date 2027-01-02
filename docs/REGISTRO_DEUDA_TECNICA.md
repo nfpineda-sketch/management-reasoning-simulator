@@ -20887,12 +20887,22 @@ la fuente —la intervención que decide el desenlace de una hemorragia digestiv
 retraso. No es que el simulador no los tenga: el control de la fuente es alcanzable en la página viva por la
 interconsulta de gastroenterología, y así lo registró la traza de manejo. Es que **este conjunto no los ejerce**.
 
+**Segunda medición, que refina el hallazgo en el sentido correcto.** Las dos situaciones que faltan **sí existen
+en el árbol**: el estudio del control de la fuente produce cinco desenlaces por paciente —diez trayectorias con su
+calendario por minuto, ya comprobadas con los once invariantes— que cubren `SOURCE_CONTROL` 10/10 y
+`LATE_TREATMENT` 10/10, con el control al minuto 35 y el resangrado al 80. Leerlas enteras cuesta unos seis
+segundos. Así que **R1 se cumple** y el hueco del paquete docente queda con nombre propio y separado
+(`situations_missing_from_the_faculty_review_set`): que una situación exista en el árbol no la pone delante de
+quien revisa, y confundir las dos cosas borraría el hallazgo. Las dos formas de registro tienen **cada una su
+lector**, y una prueba comprueba que no se mezclan: el del conjunto no lee `controlled_at` y el del desenlace no
+inventa una línea de tiempo donde sólo hay un calendario.
+
 **Limitación de la medición misma, declarada y no escondida.** `UNFAVOURABLE_OUTCOMES` da 20/20 porque su criterio
 es «termina en la frontera sin control de la fuente»: la **misma ausencia** que deja `SOURCE_CONTROL` en cero pone
 esa cifra en veinte. La cifra es cierta y poco informativa a la vez, y no son veinte desenlaces distintos sino una
 frontera común. Queda en `COUPLED_CRITERIA` y fijado por una prueba.
 
-**Veredicto:** la familia **no está cerrada**, con 0 de 5 requisitos cumplidos. El que ata es
+**Veredicto:** la familia **no está cerrada**, con 1 de 5 requisitos cumplidos (R1). El que ata es
 `R2_EVERY_SITUATION_IS_GOVERNED_BY_THE_CORE`: R1 y R5 se resuelven completando el conjunto, y R3 depende de las dos
 pruebas causales que una concesión concede, pero R2 exige que el núcleo gobierne campos que hoy **ni siquiera
 viajan desde la sala**.
