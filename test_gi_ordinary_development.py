@@ -140,6 +140,12 @@ def test_ordinary_actual_resident_page(monkeypatch, tmp_path):
     assert restored.specimens == app.session_state[ordinary.SESSION].specimens
     assert ordinary.activity(durable, cold, "Examination", 1, **config)["elapsed_min"] == 1
     assert durable["sim_time"] == state["sim_time"] + 1
+    submit(app, "Measure temperature. Reassess in 1 minute.")
+    assert not app.exception
+    reading = app.session_state["state"]["diagnostics"]["temperature"]
+    assert reading["temperature_c"] is None
+    assert "not modeled" in reading["report"]
+    assert app.session_state["management_trace"][-1]["common_core_development_v1"]["frozen_scope"]["denominator"] == 24
 
 
 def test_ordinary_resident_crosses_source_control_boundary(monkeypatch, tmp_path):
@@ -181,6 +187,16 @@ def test_ordinary_resident_crosses_source_control_boundary(monkeypatch, tmp_path
     assert app.session_state["state"]["sim_time"] == 240
     trace = app.session_state["management_trace"]
     assert any(e.get("common_core_development_v1", {}).get("source_control") for e in trace)
+    # R4 includes the actual application's close and review transition,
+    # not just reaching the time horizon in a simulated course.
+    widget(app.button, "Complete Encounter & Begin Review").click().run()
+    assert not app.exception
+    if not app.session_state["encounter_ended"]:
+        widget(app.button, "Finish now").click().run()
+    assert not app.exception
+    assert app.session_state["encounter_ended"]
+    frozen = app.session_state["encounter_closed_trace"]
+    assert any(e.get("common_core_development_v1", {}).get("source_control") for e in frozen)
 
 
 def test_oxygen_plateau_is_honest_on_the_resident_page_and_in_review(monkeypatch, tmp_path):

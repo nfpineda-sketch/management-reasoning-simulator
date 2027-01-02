@@ -9,13 +9,12 @@ from laboratory_route.collection import CollectionRefused
 
 
 def validate_orders(state, actions, adapter):
-    models = getattr(adapter, "organ_parameters", None) or {}
-    if "renal" in models:
-        if state["family_state"].get("furosemide_doses") or any(a.get("type") == "diuretic" for a in actions):
-            raise CollectionRefused("GI_CORE_RENAL_DIURETIC_EFFECT_NOT_DECLARED")
-    if "thermal" in models:
-        if state["family_state"].get("antipyretic_doses") or any(a.get("type") == "antipyretic" for a in actions):
-            raise CollectionRefused("GI_CORE_THERMAL_MEDICATION_EFFECT_NOT_DECLARED")
+    # No diuretic or antipyretic effect is implemented by these models.
+    # A declaration of renal/thermal dynamics is not a medication witness.
+    if state["family_state"].get("furosemide_doses") or any(a.get("type") == "diuretic" for a in actions):
+        raise CollectionRefused("GI_CORE_RENAL_DIURETIC_EFFECT_NOT_DECLARED")
+    if state["family_state"].get("antipyretic_doses") or any(a.get("type") == "antipyretic" for a in actions):
+        raise CollectionRefused("GI_CORE_THERMAL_MEDICATION_EFFECT_NOT_DECLARED")
 
 
 def advance(state, before, after):
@@ -69,3 +68,36 @@ def reconcile(state, reading):
         raise CollectionRefused("GI_CORE_TEMPERATURE_SURFACE_CHANGED")
     if "renal" in reading and state["family_state"].get("urine_ml", 0.) != reading["renal"]["produced_ml"]:
         raise CollectionRefused("GI_CORE_URINE_PRODUCTION_CHANGED")
+
+
+def unmodeled_surface(state, reading):
+    """Represent missing optional organ readings honestly, not by legacy calculation.
+
+    A prior authored temperature is an observation at arrival, not a thermal
+    course. Unknown production is not anuria or zero fluid loss.
+    """
+    models = reading.get("organ_models") or {}
+    o = state["observable"]
+    hidden = state["hidden"]
+    if "thermal" not in models:
+        arrival = state["family_state"]["baseline"].get("temperature_c")
+        hidden["gi_temperature_observation"] = {
+            "status": "AUTHORED_ARRIVAL_ONLY", "temperature_c": arrival,
+            "observed_at_min": 0, "current_temperature_modeled": False,
+        }
+        o["temperature_c"] = arrival if int(state["sim_time"]) == 0 else None
+    if "renal" not in models:
+        hidden["gi_urine_production"] = {"status": "NOT_MODELED", "produced_ml": None}
+
+
+def reconcile_unmodeled(state, reading):
+    models = reading.get("organ_models") or {}
+    if "thermal" not in models:
+        observation = state["hidden"].get("gi_temperature_observation", {})
+        arrival = state["family_state"]["baseline"].get("temperature_c")
+        if (observation != {"status": "AUTHORED_ARRIVAL_ONLY", "temperature_c": arrival,
+                            "observed_at_min": 0, "current_temperature_modeled": False}
+                or state["observable"].get("temperature_c") != (arrival if state["sim_time"] == 0 else None)):
+            raise CollectionRefused("GI_CORE_FROZEN_TEMPERATURE_FALLBACK")
+    if "renal" not in models and state["hidden"].get("gi_urine_production") != {"status": "NOT_MODELED", "produced_ml": None}:
+        raise CollectionRefused("GI_CORE_FROZEN_URINE_FALLBACK")

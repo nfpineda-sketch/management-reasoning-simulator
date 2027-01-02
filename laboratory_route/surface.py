@@ -102,7 +102,10 @@ def surface(state, readings):
     if organ_models is not None:
         from laboratory_route import organ
         organ.surface(state, organ_models)
-    if organ_models is None or "thermal" not in organ_models:
+    if coordinates is not None:
+        from laboratory_route import organ
+        organ.unmodeled_surface(state, readings)
+    elif organ_models is None or "thermal" not in organ_models:
         o['temperature_c'] = antipyretics.temperature(f, float(base.get('temperature_c') or 37))
     drugs = readings.get("airway_drug_effects")
     if drugs is not None:
@@ -161,6 +164,8 @@ def reconcile_explicit_surface(state, reading):
     coords = reading.get("respiratory_coordinates")
     if coords is None:
         return
+    from laboratory_route import organ
+    organ.reconcile_unmodeled(state, reading)
     f, o = state["family_state"], state["observable"]
     if (state["hidden"].get("core_respiratory_coordinates") != coords
             or "respiratory_load" in f or "high_load_min" in f):

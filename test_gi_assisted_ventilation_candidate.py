@@ -1217,3 +1217,9 @@ def test_organ_model_real_learner_surface_and_observation(monkeypatch, tmp_path)
     evidence = app.session_state["management_trace"][-1]["common_core_development_v1"]
     assert evidence["surface"][-1]["fields"]["organ_models"] == records
     assert any("mL of urine collected" in e.get("label", "") for e in app.session_state["management_trace"][-1]["action_summaries"])
+    # Temperature is a specimen of the exact modeled minute, not a
+    # rereading of the arrival or a later surface. Test the real UI.
+    temperature_before = state["observable"]["temperature_c"]
+    submit(app, "Measure temperature. Reassess in 1 minute.")
+    result = app.session_state["state"]["diagnostics"]["temperature"]
+    assert result["temperature_c"] == temperature_before

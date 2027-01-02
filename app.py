@@ -9309,6 +9309,8 @@ def format_diagnostic_summary(summary):
             f'glucose {r.get("glucose_mg_dl")} mg/dL, CRP {r.get("crp_mg_l")} mg/L.'
         )
     if dtype == "temperature":
+        if r.get("temperature_c") is None:
+            return str(r.get("report") or "Current temperature not determined.")
         return f'Temperature: {r.get("temperature_c"):.1f} °C.'
     if dtype == "poc_glucose":
         return f'Point-of-care glucose: {r.get("glucose_mg_dl")} mg/dL.'

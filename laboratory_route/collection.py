@@ -220,6 +220,29 @@ def collect(state: dict, diagnostic: str, duration: int, *, session: Any,
     the unmodified route marks the panel legacy. Venous gas requires a separately
     declared paired transport witness, not an arterial value relabeled as venous.
     """
+    if (state.get("engine_family") == "gi_bleed" and diagnostic == "temperature"
+            and session is not None and getattr(session.runner.adapter, "assisted_delivery_declared", False)):
+        minute, core_state, _, digest = _exact_minute(state, session, generation)
+        model = getattr(session.runner.adapter, "organ_parameters", None) or {}
+        if "thermal" not in model:
+            # A repeat measurement cannot turn the arrival into a new result.
+            value = state["family_state"]["baseline"].get("temperature_c") if minute == 0 else None
+        else:
+            thermal = (core_state.internal_for("disease_module:gi_declared_organ_models").get("thermal") or {})
+            value = model["thermal"]["arrival_c"] if minute == 0 else thermal.get("temperature_c")
+            if not isinstance(value, (float, int)):
+                raise CollectionRefused("GI_CORE_THERMAL_OBSERVATION_UNAVAILABLE")
+            value = round(value, 1)
+        result = {"temperature_c": value, "collected_at_min": minute, "time_min": minute,
+                  "report": ("Current temperature not modeled in this development encounter"
+                             if value is None else f"Temperature {value:g} °C")}
+        state["diagnostics"][diagnostic] = deepcopy(result)
+        state["diagnostic_history"].append({"diagnostic_type": diagnostic, "result": deepcopy(result)})
+        return {"type": "diagnostic", "diagnostic_type": diagnostic, "result": result,
+                "duration_min": duration, "common_core_collection": {
+                    "status": ("CORE_DECLARED_THERMAL_MODEL" if "thermal" in model else
+                               "AUTHORED_ARRIVAL_ONLY" if minute == 0 else "NOT_MODELED"),
+                    "state_digest": digest}}
     if (state.get("engine_family") == "gi_bleed" and diagnostic == "pocus"
             and session is not None and not getattr(session, "_compare_legacy", True)):
         return core_pocus(state, duration, session, generation)

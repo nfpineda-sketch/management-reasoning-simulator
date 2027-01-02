@@ -16,7 +16,7 @@ from laboratory_route.encounter import DevelopmentEncounter
 FLAG = "MRS_GI_ORDINARY_DEVELOPMENT"
 CONGESTION_FLAG = "MRS_GI_CONGESTION_WITNESS"
 ASSISTED_FLAG = "MRS_GI_ASSISTED_DELIVERY"
-ASSISTED_REPLAY_VERSION = "GI_RECEIPT_REPLAY_V6_ASSISTED"
+ASSISTED_REPLAY_VERSION = "GI_RECEIPT_REPLAY_V7_FROZEN_SCOPE"
 MARK = "common_core_gi_development"
 SESSION = "_gi_ordinary_core_route"
 VERSION = "GI_ORDINARY_DEVELOPMENT_V1"
@@ -26,6 +26,20 @@ REPLAY_VERSION = "GI_RECEIPT_REPLAY_V4"
 # are the engine's transaction-owned regions, not UI state.
 REGIONS = ("engine_family", "sim_time", "case_id", "variant_id", "family_state",
            "observable", "hidden", "treatments", "diagnostics", "diagnostic_history", "encounter_spec")
+
+# Immutable scope for this development milestone: the original 19 state
+# observables plus the five original specimen fields. A logistical,
+# authored or unknown field stays in the denominator.
+FROZEN_OBSERVABLES = (
+    "sbp", "dbp", "map", "hr", "spo2", "respiratory_rate", "crt",
+    "temperature_c", "glucose_mg_dl", "pain_score", "respiratory_support",
+    "work_of_breathing", "extremities", "mental_status", "peripheral_perfusion",
+    "rhythm", "discomfort", "pulse_present", "visual",
+)
+FROZEN_LABORATORY = (
+    "hemoglobin.hemoglobin_g_dl", "lactate.lactate_mmol_l", "vbg.ph",
+    "vbg.pco2_mm_hg", "vbg.bicarbonate_mmol_l",
+)
 
 
 def requested(state):
@@ -64,8 +78,12 @@ def assisted_configuration(state):
     this configuration. Missing declarations never infer delivered breaths.
     """
     raw = os.environ.get(ASSISTED_FLAG)
+    # The ordinary development route always uses the explicit boundary.
+    # An empty witness enables no intervention or organ coefficient. It
+    # prevents a return to the inherited effort, pain and medication clocks.
+    empty = {"delivered": {}, "withdrawals": {}}
     if raw is None:
-        return None
+        return empty
     try:
         cases = json.loads(raw)
         if not isinstance(cases, dict):
@@ -81,7 +99,7 @@ def assisted_configuration(state):
             if thermal is not None and (thermal.get("arrival_c") != state["encounter_spec"]["clinical_case"]["observable"].get("temperature_c")
                     or (state.get("sim_time") == 0 and thermal.get("arrival_c") != state["observable"].get("temperature_c"))):
                 raise ValueError("thermal arrival does not match the authored patient")
-        return deepcopy(declaration)
+        return deepcopy(declaration) if declaration is not None else empty
     except (ValueError, TypeError, KeyError, AttributeError) as exc:
         raise CollectionRefused("GI_ORDINARY_ASSISTED_CONFIGURATION_INVALID") from exc
 
@@ -195,6 +213,64 @@ def route(state, live, *, generation, account, on_cloud=False, in_secrets=False)
     return current
 
 
+def frozen_scope_evidence(state, entry, specimens):
+    """Measured ownership, not a new authority grant or closure verdict.
+
+    Only values matching actual current surface/specimen receipts count as
+    direct core readings. In particular, a refusal/unknown is not a value.
+    The historical denominator never shrinks.
+    """
+    from laboratory_route.surface import OBSERVABLE_FIELDS
+
+    o = state["observable"]
+    minute = state["sim_time"]
+    proof = next((p for p in reversed(entry.get("development_core_surface", ()))
+                  if p.get("minute") == minute), None)
+    fields = proof["fields"] if proof else {}
+    rows = {k: {"status": "NOT_VERIFIED_THIS_TURN"} for k in FROZEN_OBSERVABLES}
+    for key, source in OBSERVABLE_FIELDS.items():
+        if source in fields and o.get(key) is not None and o.get(key) == fields[source]:
+            rows[key] = {"status": "DIRECT_CORE_RECEIPT", "state_digest": proof["state_digest"]}
+    # The existing port validates pulse before publishing. It still refuses
+    # a non-pulsatile state: do not present this as general rhythm support.
+    if proof and o.get("pulse_present") is True:
+        rows["pulse_present"] = {"status": "CORE_PULSE_GUARD_PRESENT_ONLY", "state_digest": proof["state_digest"]}
+    if proof:
+        for key in ("extremities", "peripheral_perfusion"):
+            rows[key] = {"status": "CORE_CRT_WITH_AUTHORED_ARRIVAL_MAPPING", "state_digest": proof["state_digest"]}
+    rows["respiratory_support"] = {"status": "EXECUTED_SUPPORT_LOGISTICS"}
+    rows["visual"] = {"status": "AUTHORED_OR_PARTIAL_VISUAL_MAPPING"}
+    for key in ("pain_score", "discomfort", "work_of_breathing"):
+        rows[key] = {"status": "OBSERVATION_NOT_INFERRED_FROM_CORE"}
+    thermal = (fields.get("organ_models") or {}).get("thermal")
+    if thermal and o.get("temperature_c") == round(thermal["temperature_c"], 1):
+        rows["temperature_c"] = {"status": "DIRECT_CORE_RECEIPT", "state_digest": proof["state_digest"]}
+    elif state.get("hidden", {}).get("gi_temperature_observation"):
+        rows["temperature_c"] = {"status": "AUTHORED_ARRIVAL_ONLY"}
+    # The result visible now must be the actual released specimen, not a
+    # late read of the patient's current value or an arrival investigation.
+    for composite in FROZEN_LABORATORY:
+        study, field = composite.split(".")
+        current = state.get("diagnostics", {}).get(study)
+        matches = [r for r in specimens.values()
+                   if r.get("diagnostic_type") == study and r.get("released_at_min") is not None
+                   and r.get("released_result") == current
+                   and current is not None and current.get(field) is not None
+                   and r["sample_result"].get(field) == current[field]]
+        if len(matches) == 1:
+            rows[composite] = {"status": "DIRECT_CORE_RECEIPT",
+                               "state_digest": matches[0]["collection"]["state_digest"],
+                               "specimen_id": matches[0]["specimen_id"]}
+        else:
+            rows[composite] = {"status": "NO_UNAMBIGUOUS_RELEASED_CORE_SPECIMEN"}
+    return {
+        "denominator": len(FROZEN_OBSERVABLES) + len(FROZEN_LABORATORY),
+        "verified_direct_core_receipts": sum(r["status"] == "DIRECT_CORE_RECEIPT" for r in rows.values()),
+        "fields": rows,
+        "clinical_validation": False,
+    }
+
+
 def publish(state, current, entry, event):
     checkpoint = deepcopy(current._ordinary_replay)
     checkpoint["turns"].append({"event": json.loads(_canonical(event)), "proof": _proof(current, entry)})
@@ -209,6 +285,7 @@ def publish(state, current, entry, event):
         "specimens": deepcopy(entry.get("development_laboratory", {})),
         "source_control": deepcopy(entry.get("development_source_control", [])),
         "arrival_model": deepcopy(current.arrival_model),
+        "frozen_scope": frozen_scope_evidence(committed, entry, current.specimens),
         "clinical_validation": False,
     }
     current.encounter.state[MARK] = deepcopy(committed[MARK])
