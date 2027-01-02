@@ -19674,6 +19674,18 @@ es lo que sí aporta una segunda lectura.
 
 ### `TD-2900` · La lista de los doce observables del apartado 28 sigue sin estar en el árbol, y esta medición se hizo sobre las ocho declaradas
 
+*[2027-01-02: **RESUELTA** por la segunda rama de su propio criterio de retiro. El mandato de continuidad nocturna
+del 2027-01-01 declara, literal: «Adopta las ocho piezas y siete dimensiones que el repositorio declara actualmente.
+No inventes doce componentes para satisfacer una cifra de un mandato anterior.» Eso es exactamente «una decisión
+docente declara que las ocho declaradas son la enumeración vigente», que esta entrada pedía como alternativa a que
+la lista de los doce entrara al árbol con su fuente. La adopción está declarada y fijada en
+`test_trace_enumeration.py` (6 pruebas): lee las dos enumeraciones de sus fuentes --`EIGHT_PIECES` y
+`DIMENSIONS`--, **no las copia**, exige que la adopción cite la decisión que la concede, y comprueba por el lado
+contrario que nadie haya «completado» la cifra inventando cuatro nombres. El cuerpo de abajo no se reescribe: lo
+que midió sigue siendo cierto, y su mérito fue precisamente **no** inventar doce nombres para parecer completa.
+Adoptar decide cómo se cuenta; no aprueba las piezas clínicamente ni educativamente, no las cablea a ninguna
+pantalla y no cambia lo que el residente ve.]*
+
 **ABIERTA (2027-01-01).** El encargo de esta línea pedía derivar del árbol «cuáles de los **doce** están
 efectivamente poblados». La premisa no se pudo verificar: el apartado 28 enumera doce cosas observables y **esa lista
 no está en el repositorio**. Lo que el árbol declara son las **ocho** piezas del mandato del 2026-12-30
