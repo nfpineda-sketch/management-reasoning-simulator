@@ -56,7 +56,7 @@ class CoreHbMinutePort:
                 preview.observe(self.before, candidate, parsed,
                                 {"executed": True, "action_summaries": summaries},
                                 parsed["actions"], self.submission)
-            _, _, known_derived, known_digest = collection._exact_minute(candidate, preview, self.generation)
+            _, _, known_derived, known_digest = collection._exact_minute(candidate, preview, self.generation, allow_unsettled=True)
             scenario = preview.runner.replay_input().to_dict()["scenario"]
             replay = preview.replay_primitive()
             # Reuse the same physiological solve while its *actual* input

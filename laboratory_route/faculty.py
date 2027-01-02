@@ -8,7 +8,7 @@ from copy import deepcopy
 from candidate_lab import LabRefused
 from candidate_lab.session import LabSession
 from laboratory_route import AVAILABILITY, SPECIMEN
-from laboratory_route.collection import CollectionRefused, OWNED
+from laboratory_route.collection import CollectionRefused, OWNED, classify_gaps
 from laboratory_route.encounter import DevelopmentEncounter
 
 
@@ -109,6 +109,7 @@ class FacultySession(LabSession):
             "hemoglobin_minutes": [deepcopy(reading) for turn in timeline
                                     for reading in turn.get("development_hb_minutes", ())],
             "hemoglobin_minute_source": "COMMON_CORE_DEVELOPMENT",
+            "observation_logistics": classify_gaps(self.enc.shadow)[0],
             "core_surface_minutes": [deepcopy(reading) for turn in timeline
                                      for reading in turn.get("development_core_surface", ())],
             "specimen_linked_pending": waiting,
@@ -171,6 +172,8 @@ def render(st, session):
                    "Result due/available": item["available_at_min"],
                    "Executed at": item["executed_at_min"], "Status": "EXECUTED"}
                   for item in released])
+    if evidence["observation_logistics"]:
+        st.caption("Monitoring was recorded as observation logistics, not a physiological intervention. The raw mapping gap is retained in the evidence.")
     if evidence["source_checks"]:
         st.table(evidence["source_checks"])
     if evidence["untransferred_gas_studies"]:

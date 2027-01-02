@@ -296,7 +296,7 @@ class DevelopmentEncounter:
                 preview.observe(source_before, candidate, parsed,
                                 {"executed": True, "action_summaries": summaries},
                                 parsed["actions"], f"t{working._turns - 1}")
-            check = source_control.decide(candidate, preview, self.generation)
+            check = source_control.decide(candidate, preview, self.generation, allow_unsettled=True)
             if self.core_hb_minute:
                 check["prior_state_hb"] = check.pop("legacy_hb")
                 check["prior_state_hb_source"] = "COMMON_CORE_DEVELOPMENT"
@@ -330,8 +330,9 @@ class DevelopmentEncounter:
                     "action_summaries": deepcopy(result["action_summaries"]),
                     "not_a_resident_order": True,
                 }
-            _require(not session.failures and not session.gaps,
-                     f"CORE_SESSION_HAS_UNRESOLVED_GAPS: {session.failures!r} {session.gaps!r}")
+            acknowledged, unresolved = collection.classify_gaps(session)
+            _require(not session.failures and not session.runner.failures and not unresolved,
+                     f"CORE_SESSION_HAS_UNRESOLVED_GAPS: {session.failures!r} {unresolved!r}")
             pending = {}
             for item in working.state["family_state"].get("pending_diagnostics") or []:
                 identity = _identifier(item["summary"])

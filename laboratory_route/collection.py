@@ -28,7 +28,61 @@ OWNED = {
 UNRESOLVED_GAS = frozenset({"abg", "vbg"})
 
 
-def _exact_minute(state: Mapping, session: Any, generation: Any):
+def classify_gaps(session, *, allow_unsettled=False):
+    """Retain raw mapping gaps; distinguish receipt-proven observation logistics.
+
+    The sealed monitoring order says that the monitor watches and treats
+    nothing. This is the only noncontributor acknowledged here. A matching
+    executed receipt and identity are mandatory; no physiological gap can
+    take this route. No mutation to either gap list or shadow is performed.
+    """
+    gaps = []
+    for item in (*session.gaps, *(getattr(getattr(session, "runner", None), "gaps", ()) or ())):
+        if item not in gaps:
+            gaps.append(item)
+    acknowledged, unresolved = [], []
+    mirrors = list(getattr(session, "mirrored", ()))
+    declared = []
+    for gap in gaps:
+        event = [m for m in mirrors if m.order_id == gap.get("order_id")]
+        if (gap.get("kind") != "monitoring"
+                or gap.get("why") != "no core intervention for this order type yet"
+                or len(event) != 1 or event[0].kind != "monitoring"):
+            unresolved.append(gap)
+        else:
+            declared.append(gap)
+    # The shadow deduplicates gaps by kind/reason. Check every receipt, not
+    # only the first monitoring order whose ID survived that deduplication.
+    if declared:
+        gap = declared[0]
+        from family_engine import _SUPPORT_ORDERS
+        name, done, minutes, note = _SUPPORT_ORDERS["monitoring"]
+        if note != "The monitor watches the patient and treats nothing.":
+            return [], [*unresolved, *declared]
+        for m in (event for event in mirrors if event.kind == "monitoring"):
+            settled_identity = bool(m.ledger_order_id) and m.action.get("_order_id") == m.ledger_order_id
+            provisional_identity = (allow_unsettled and m.ledger_order_id is None
+                                    and m.action.get("_order_id") is None
+                                    and m.order_id.endswith("-monitoring") and bool(m.submission_id))
+            operation = m.action.get("operation")
+            valid_label = (m.receipt.get("label") in (f"{name} {done}", f"{name} already in place; not repeated")
+                           if operation == "start" else m.receipt.get("label") == f"{name} removed")
+            if (m.action.get("type") != "monitoring" or m.receipt.get("type") != "monitoring"
+                    or not (settled_identity or provisional_identity) or operation not in ("start", "stop")
+                    or m.receipt.get("operation") != operation or not valid_label
+                    or type(m.receipt.get("duration_min")) is not int
+                    or m.receipt["duration_min"] not in (0, minutes)):
+                unresolved.append({**gap, "order_id": m.order_id,
+                                   "why": "monitoring receipt could not prove observation-only execution"})
+                continue
+            acknowledged.append({"raw_gap": dict(gap), "shadow_order_id": m.order_id,
+                                 "ledger_order_id": m.ledger_order_id,
+                                 "executed_at_min": m.minute, "receipt": dict(m.receipt),
+                                 "classification": "OBSERVATION_LOGISTICS_NO_PHYSIOLOGICAL_CONTRIBUTOR"})
+    return acknowledged, unresolved
+
+
+def _exact_minute(state: Mapping, session: Any, generation: Any, *, allow_unsettled=False):
     minute = state.get("sim_time")
     if type(minute) is not int or minute < 0:
         raise CollectionRefused("INVALID_COLLECTION_MINUTE")
@@ -36,7 +90,7 @@ def _exact_minute(state: Mapping, session: Any, generation: Any):
         raise CollectionRefused("NO_GI_CORE_SESSION")
     if not session.is_for(state, generation=generation):
         raise CollectionRefused("CORE_SESSION_BELONGS_TO_ANOTHER_ENCOUNTER")
-    if session.failures or session.gaps:
+    if session.failures or classify_gaps(session, allow_unsettled=allow_unsettled)[1]:
         raise CollectionRefused("CORE_SESSION_HAS_UNRESOLVED_GAPS")
     if not session.generation or generation is None:
         raise CollectionRefused("MISSING_ATTEMPT_IDENTITY")
@@ -66,7 +120,7 @@ def _exact_minute(state: Mapping, session: Any, generation: Any):
         raise
     except Exception as exc:
         raise CollectionRefused("CORE_REPLAY_UNAVAILABLE") from exc
-    if session.failures or session.gaps or runner.failures or runner.gaps:
+    if session.failures or runner.failures or classify_gaps(session, allow_unsettled=allow_unsettled)[1]:
         raise CollectionRefused("CORE_SESSION_HAS_UNRESOLVED_GAPS")
     if matches and (digest != matches[0].state_digest or derived != dict(matches[0].derived)):
         raise CollectionRefused("CORE_REPLAY_DISAGREES_WITH_RECORDED_MINUTE")

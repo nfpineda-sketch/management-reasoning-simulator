@@ -27,7 +27,7 @@ def due(state):
         call["time_min"] + g["endoscopy_after_consult_min"], f.get("endoscopy_retry_at", 0))
 
 
-def decide(state, session, generation):
+def decide(state, session, generation, *, allow_unsettled=False):
     """Call only at a due check, before the existing minute step.
 
     The rule examines current (not future) core physiology and the current
@@ -37,7 +37,7 @@ def decide(state, session, generation):
     """
     if not due(state):
         return None
-    minute, core, derived, digest = collection._exact_minute(state, session, generation)
+    minute, core, derived, digest = collection._exact_minute(state, session, generation, allow_unsettled=allow_unsettled)
     if not derived.get("pulse_present"):
         raise collection.CollectionRefused("SOURCE_CONTROL_NO_CORE_PULSE")
     sbp = derived["sbp"]

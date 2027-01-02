@@ -589,3 +589,35 @@ Una orden ordinaria de monitorización aún rehúsa por el hueco de mapeo
 `monitoring`; queda registrado aunque el código sellado declara que
 el monitor observa y no trata. No se elimina esa guarda para simular
 una integración completa.
+
+El recorrido largo del decimocuarto avance cerró **3/3** en CPython
+3.12.16: ambos encuentros de 240 minutos desde `app.py` y la actividad
+no prescriptiva. Cada archivo reconcilia 240 límites de Hb y 240
+superficies con las filas de su propio replay; quedan verificados los
+valores finales del estado del encuentro, no sólo los del monitor.
+La versión sellada del minuto y de la superficie se envenenó
+deliberadamente durante ambos recorridos. Los 44 tests focalizados
+cerraron verdes antes de ese recorrido.
+
+### Decimoquinto avance: monitorización como logística, no tratamiento
+
+El código sellado declara que el monitor observa y no trata; aun así el
+replay deja un hueco de mapeo por esa orden. En el modo docente, el
+clasificador conserva **los dos registros de huecos** (sesión y corredor)
+y permite avanzar exclusivamente cuando el hueco exacto se ata a un
+recibo real de monitorización cuyo tipo, operación, duración y texto
+coinciden con el contrato sellado. El prefijo temporal puede reconocer
+provisionalmente el mismo recibo, porque el ejecutor retira las etiquetas
+del libro de órdenes antes de ejecutarlo: la transacción final exige el
+identificador verdadero del libro. No se clasifica como fisiología, no
+se borra el hueco, no se aceptan órdenes fisiológicas no representadas.
+Se comprueban también las repeticiones que el censo de huecos deduplica.
+
+Dos controles con las llegadas del banco: colocar el monitor consume dos
+minutos y queda registrado; frente a una espera de dos minutos, los dos
+replays fisiológicos son idénticos. La recogida de sangre posterior
+funciona sin retirar el hueco. Un recibo ausente y un hueco de ventilación
+añadido se rehúsan. La pantalla real permite monitorizar y solicitar
+la muestra; muestra expresamente que observar no es tratar.
+Pruebas de estas tres rutas: **3/3**. Sin nueva magnitud, interfaz de
+paciente ordinario, concesión global, modificación de núcleo ni piloto.

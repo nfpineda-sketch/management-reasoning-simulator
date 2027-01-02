@@ -439,3 +439,38 @@ def test_core_surface_refuses_terminal_ambiguity_and_missing_values():
     state["family_state"]["arrest_at"] = 0
     with pytest.raises(CollectionRefused, match="GI_CORE_SURFACE_TERMINAL_MISMATCH"):
         surface.surface(state, surface.core_readings(d))
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_monitoring_is_recorded_logistics_not_a_missing_physiological_contributor(case):
+    from laboratory_route.collection import classify_gaps
+    a, b = [DevelopmentEncounter(case, require_certified=True, core_source_control=True,
+                                 core_hb_minute=True, bound_tone=True) for _ in range(2)]
+    turn = a.order("Place the patient on cardiac monitor.")
+    assert turn["executed"] and a.state["family_state"]["monitoring"]
+    assert a.state["sim_time"] == 2
+    b.order("Reassess in 2 minutes.")
+    assert a.shadow.digests() == b.shadow.digests()
+    assert a.shadow.runner.replay_input().to_dict()["scenario"] == b.shadow.runner.replay_input().to_dict()["scenario"]
+    assert len(a.shadow.gaps) == len(a.shadow.runner.gaps) == 1
+    known, unresolved = classify_gaps(a.shadow)
+    assert not unresolved and len(known) == 1
+    assert known[0]["classification"] == "OBSERVATION_LOGISTICS_NO_PHYSIOLOGICAL_CONTRIBUTOR"
+    assert known[0]["ledger_order_id"] == turn["orders"][0]["order_id"]
+    # Repeating the same action is a separate receipt even though the raw
+    # gap table deduplicates it.
+    a.order("Place the patient on cardiac monitor.")
+    known, unresolved = classify_gaps(a.shadow)
+    assert len(known) == 2 and not unresolved and len(a.shadow.gaps) == 1
+    # Subsequent sampling and minute evolution still work with the raw gap retained.
+    a.order("Send a hemoglobin. Reassess in 10 minutes.")
+    assert len(a.specimens) == 1
+    assert a.shadow.gaps
+    # An invented physiological gap or a missing execution receipt never passes.
+    from dataclasses import replace
+    mirror = next(m for m in a.shadow.mirrored if m.kind == "monitoring")
+    a.shadow.mirrored = [replace(m, receipt={}) if m == mirror else m for m in a.shadow.mirrored]
+    assert classify_gaps(a.shadow)[1]
+    a.shadow.gaps.append({"kind": "niv", "why": "no core intervention for this order type yet",
+                          "order_id": mirror.order_id})
+    assert len(classify_gaps(a.shadow)[1]) == 2

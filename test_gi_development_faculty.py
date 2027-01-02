@@ -312,3 +312,21 @@ def test_application_activity_uses_same_specimen_clock_without_creating_order(mo
     assert saved["development_gi_route"]["specimen_linked_execution"] == evidence["specimen_linked_execution"]
     assert len(saved["development_gi_route"]["decision_information"]) == count
     assert saved["minutes"][-1]["minute"] == 11
+
+
+def test_application_monitoring_preserves_gap_and_actual_logistics(monkeypatch, tmp_path):
+    app = _application(monkeypatch, tmp_path)
+    app.run()
+    assert not app.exception
+    app.radio[0].set_value("gi_bleed_57m")
+    app.button[0].click().run()
+    _send(app, "Place the patient on cardiac monitor.")
+    session = app.session_state["_candidate_lab_session"]
+    assert session.minute == 2 and not session.clock_problems()
+    assert session.enc.state["family_state"]["monitoring"]
+    proof, = session.route_evidence()["observation_logistics"]
+    assert proof["classification"] == "OBSERVATION_LOGISTICS_NO_PHYSIOLOGICAL_CONTRIBUTOR"
+    assert session.enc.shadow.gaps
+    assert any("observation logistics" in item.value for item in app.caption)
+    _send(app, "Send a hemoglobin. Reassess in 10 minutes.")
+    assert session.minute == 12 and len(session.enc.specimens) == 1

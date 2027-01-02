@@ -185,8 +185,8 @@ def test_unreconciled_preview_rolls_back_logistics_and_whole_turn(monkeypatch):
     entries = deepcopy(encounter.encounter.entries)
     real_decide = source_control.decide
 
-    def bad(*args):
-        proof = real_decide(*args)
+    def bad(*args, **kwargs):
+        proof = real_decide(*args, **kwargs)
         proof["core_state_digest"] = "not the actual core state"
         return proof
 
