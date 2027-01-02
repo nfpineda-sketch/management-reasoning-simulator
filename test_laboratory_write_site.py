@@ -67,8 +67,10 @@ def test_a2_the_legacy_laboratory_still_answers_exactly_what_it_answered(states)
         before = family_engine._diagnostic(deepcopy(state), "hemoglobin", 0)
         written = lab.write(state, {"hemoglobin_g_dl": 99.9}, provenance=PROVENANCE)
         after = family_engine._diagnostic(deepcopy(written), "hemoglobin", 0)
-        assert before.get("hemoglobin_g_dl") == after.get("hemoglobin_g_dl"), case
-        assert after.get("hemoglobin_g_dl") != 99.9, case
+        # _diagnostic returns a summary, not the result itself. Reading the
+        # top-level key compared None == None and never exercised the sentinel.
+        assert before["result"]["hemoglobin_g_dl"] == after["result"]["hemoglobin_g_dl"], case
+        assert after["result"]["hemoglobin_g_dl"] != 99.9, case
 
 
 def test_a3_the_write_does_not_mutate_what_it_receives(states):
