@@ -11388,7 +11388,10 @@ def _render_staff_tools():
                 "amiodarone_depot": round(h.get("amiodarone_depot", 0.0), 3),
                 "procedural_sedation_effect": round(h.get("procedural_sedation_effect", 0.0), 3),
                 "procedural_sedation_minutes": round(h.get("procedural_sedation_minutes", 0.0), 1),
-                "pulmonary_congestion": round(h["pulmonary_congestion"], 3),
+                **({"core_lung_water_coordinate": round(h["core_lung_water_coordinate"], 3),
+                    "core_gas_exchange_impairment": round(h["core_gas_exchange_impairment"], 3)}
+                   if "core_lung_water_coordinate" in h
+                   else {"pulmonary_congestion": round(h.get("pulmonary_congestion", 0.0), 3)}),
                 "effective_map": round(h.get("effective_map", 0.0), 2),
                 "pressure_support_state": round(h.get("pressure_support_state", 0.0), 3),
                 "vascular_support": round(h.get("vascular_support", 0.0), 3),

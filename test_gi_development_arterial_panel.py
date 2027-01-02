@@ -160,6 +160,9 @@ def test_hidden_delivery_comes_from_same_core_course_not_refill_proxy(case):
     assert "oxygen_delivery" not in hidden
     assert hidden["core_oxygen_delivery_relative_to_arrival"] == expected["delivery_rel"]
     assert hidden["core_output_relative_to_arrival"] == expected["output_rel"]
+    assert "pulmonary_congestion" not in hidden
+    assert hidden["core_lung_water_coordinate"] == course.states[-1].L
+    assert hidden["core_gas_exchange_impairment"] == course.states[-1].G
     # A genuine contrast: the old CRT/Hb proxy is not the same coordinate.
     o, f = e.state["observable"], e.state["family_state"]
     old = min(1.2, max(.02, (1 - (o["crt"] - 2) / 8) * o["spo2"] / 100 * f["hemoglobin"] / 12))

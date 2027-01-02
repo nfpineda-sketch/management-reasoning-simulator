@@ -101,6 +101,10 @@ def surface(state, readings):
     baseline_skin = _case(state).get('visual_profile', {}).get('baseline', {}).get('skin_color')
     if baseline_skin in {'mild pallor', 'pallor'} and f['hemoglobin'] < 9:
         o['visual'] = {'skin_color': baseline_skin}
-    state['hidden'].update(tissue_perfusion=_clamp(1 - (crt - 2) / 8, 0.05, 1), effective_map=o['map'], pulmonary_congestion=_clamp(lung * 0.65, 0, 1) if family == 'pulmonary_edema' else 0, terminal_collapse=False)
+    state['hidden'].update(tissue_perfusion=_clamp(1 - (crt - 2) / 8, 0.05, 1), effective_map=o['map'], terminal_collapse=False)
+    state['hidden'].pop('pulmonary_congestion', None)
+    coordinates = readings['overload_coordinates']
+    state['hidden'].update(core_lung_water_coordinate=coordinates['lung_water'],
+                           core_gas_exchange_impairment=coordinates['gas_exchange_impairment'])
     state['hidden'].pop('oxygen_delivery', None)
     state['hidden'].update(core_oxygen_delivery_relative_to_arrival=readings['delivery_rel'], core_output_relative_to_arrival=readings['output_rel'])

@@ -42,6 +42,9 @@ def test_raw_bundle_and_activity_never_call_old_minute(monkeypatch):
     assert "oxygen_delivery" not in state["hidden"]
     assert state["hidden"]["core_oxygen_delivery_relative_to_arrival"] == surface["delivery_rel"]
     assert state["hidden"]["core_output_relative_to_arrival"] == surface["output_rel"]
+    assert "pulmonary_congestion" not in state["hidden"]
+    assert state["hidden"]["core_lung_water_coordinate"] == surface["overload_coordinates"]["lung_water"]
+    assert state["hidden"]["core_gas_exchange_impairment"] == surface["overload_coordinates"]["gas_exchange_impairment"]
     assert state["observable"] == live[ordinary.SESSION].state["observable"]
     before = deepcopy(state)
     monkeypatch.delenv(ordinary.FLAG)
@@ -57,7 +60,7 @@ def test_raw_bundle_and_activity_never_call_old_minute(monkeypatch):
     with pytest.raises(CollectionRefused, match="CANNOT_REOPEN"):
         ordinary.activity(legacy_saved, {}, "Examination", 1, **config)
     old_version = deepcopy(state)
-    old_version[ordinary.CHECKPOINT]["version"] = "GI_RECEIPT_REPLAY_V1"
+    old_version[ordinary.CHECKPOINT]["version"] = "GI_RECEIPT_REPLAY_V2"
     with pytest.raises(CollectionRefused, match="CANNOT_REOPEN"):
         ordinary.activity(old_version, {}, "Examination", 1, **config)
     import json

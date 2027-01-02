@@ -866,3 +866,15 @@ measurement. The replay checkpoint version advances to V2 because the
 serialized physiological representation changed; older attempts refuse
 rather than silently replaying a different engine. Controls for both cases
 compare the actual replay against the old proxy and the on-page result.
+
+### Retiro del indicador oculto de congestión (2027-01-02)
+
+La ruta GI experimental ya no escribe `pulmonary_congestion` del heredado,
+que en GI devolvía cero aunque el núcleo llevara agua pulmonar y deterioro
+del intercambio. Escribe las dos coordenadas **sin convertirlas en unidades
+clínicas** (`core_lung_water_coordinate`, `core_gas_exchange_impairment`), con
+igualdad exacta al estado consumido. El panel de desarrollo nombra ambas, y
+no muestra un cero de otro motor. El checkpoint pasa a V3 porque el estado
+persistido cambió de representación; V2 se rechaza explícitamente, no se
+reinterpreta. No se cambió el núcleo A8 ni la demostración estable. Cuatro
+pruebas focalizadas sobre ruta ordinaria, dos casos y congestión pasan.

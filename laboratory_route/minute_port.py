@@ -159,6 +159,10 @@ class CoreHbMinutePort:
                 or candidate["hidden"].get("core_output_relative_to_arrival") != reading["output_rel"]
                 or "oxygen_delivery" in candidate["hidden"]):
             raise collection.CollectionRefused("GI_CORE_DELIVERY_PROXY_NOT_RETIRED")
+        if ("pulmonary_congestion" in candidate["hidden"]
+                or candidate["hidden"].get("core_lung_water_coordinate") != current.L
+                or candidate["hidden"].get("core_gas_exchange_impairment") != current.G):
+            raise collection.CollectionRefused("GI_CORE_CONGESTION_PROXY_NOT_RETIRED")
         self.surface_readings.append({"minute": now, "state_digest": digest,
                                       "fields": reading, "source": "COMMON_CORE_DEVELOPMENT"})
 
