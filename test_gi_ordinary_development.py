@@ -137,3 +137,33 @@ def test_ordinary_resident_crosses_source_control_boundary(monkeypatch, tmp_path
     assert app.session_state["state"]["sim_time"] == 240
     trace = app.session_state["management_trace"]
     assert any(e.get("common_core_development_v1", {}).get("source_control") for e in trace)
+
+
+def test_oxygen_plateau_is_honest_on_the_resident_page_and_in_review(monkeypatch, tmp_path):
+    setup(monkeypatch)
+    app = start(tmp_path, monkeypatch, "gi_bleed_57m", "R2-05")
+    submit(app, "My working model is that bleeding reduces oxygen delivery. "
+                "My priority is to support oxygenation. Give oxygen by non-rebreather at 15 L/min. "
+                "I expect oxygen saturation to rise. Reassess oxygen saturation and breathing in 5 minutes.")
+    assert not app.exception
+    assert app.session_state["management_trace"][-1]["execution_status"] == "executed"
+    submit(app, "Send an arterial blood gas. Reassess in 10 minutes.")
+    assert not app.exception
+    state = app.session_state["state"]
+    abg = state["diagnostics"]["abg"]
+    assert abg["pao2_mm_hg"] is None and abg["pf_ratio"] is None
+    # The same recorded panel must survive the two actual review formatters.
+    import ast
+    from pathlib import Path
+    funcs = [n for n in ast.parse(Path("app.py").read_text()).body
+             if isinstance(n, ast.FunctionDef) and n.name in {"_trace_state_text", "_trace_state_words"}]
+    namespace = {}
+    exec(compile(ast.Module(body=funcs, type_ignores=[]), "app.py", "exec"), namespace)
+    snapshot = {"diagnostics": {"abg": abg}}
+    render = namespace["_trace_state_text"]
+    assert "PaO₂ not identifiable, P/F not identifiable" in render(snapshot)
+    assert "PaO₂ no identificable, P/F no identificable" in render(snapshot, "es")
+    finite = deepcopy(snapshot)
+    finite["diagnostics"]["abg"].update(pao2_mm_hg=91, pf_ratio=433)
+    for language in ("en", "es"):
+        assert "PaO₂ 91 mmHg, P/F 433" in render(finite, language)

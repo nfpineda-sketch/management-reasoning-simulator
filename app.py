@@ -1298,9 +1298,12 @@ def _trace_state_text(snapshot, language="en"):
         )
     abg = d.get("abg")
     if abg and abg.get("ph") is not None:
+        pao2, pf = abg.get("pao2_mm_hg"), abg.get("pf_ratio")
+        pao2_text = f"{pao2:g} mmHg" if pao2 is not None else "not identifiable"
+        pf_text = f"{pf:g}" if pf is not None else "not identifiable"
         parts.append(
             f'ABG: pH {abg["ph"]:.2f}, PaCO₂ {abg.get("paco2_mm_hg"):g} mmHg, '
-            f'PaO₂ {abg.get("pao2_mm_hg"):g} mmHg, P/F {abg.get("pf_ratio"):g}'
+            f'PaO₂ {pao2_text}, P/F {pf_text}'
         )
     pocus = d.get("pocus")
     if pocus:
@@ -1402,8 +1405,11 @@ def _trace_state_words(snapshot, language):
                      f'HCO₃ {vbg.get("bicarbonate_mmol_l"):g} mmol/L')
     abg = d.get("abg")
     if abg and abg.get("ph") is not None:
+        pao2, pf = abg.get("pao2_mm_hg"), abg.get("pf_ratio")
+        pao2_text = f"{pao2:g} mmHg" if pao2 is not None else "no identificable"
+        pf_text = f"{pf:g}" if pf is not None else "no identificable"
         parts.append(f'Gases arteriales: pH {abg["ph"]:.2f}, PaCO₂ {abg.get("paco2_mm_hg"):g} mmHg, '
-                     f'PaO₂ {abg.get("pao2_mm_hg"):g} mmHg, P/F {abg.get("pf_ratio"):g}')
+                     f'PaO₂ {pao2_text}, P/F {pf_text}')
     pocus = d.get("pocus")
     if pocus:
         from pocus_report import format_pocus
