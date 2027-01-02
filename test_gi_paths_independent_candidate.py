@@ -12,7 +12,8 @@ from hashlib import sha256
 import pytest
 
 import development_management_trace as mt
-import runtime_authority
+from candidate_lab import bedside
+from laboratory_route.collection import _exact_minute
 import test_gi_management_trace_paths as historical
 from laboratory_route.encounter import DevelopmentEncounter
 
@@ -34,25 +35,34 @@ def candidate_steps(path_id):
 def run_candidate(case, path_id):
     encounter = DevelopmentEncounter(case, generation=f"r5-{case}-{path_id}", bound_tone=True)
     pending = candidate_steps(path_id)
-    given, last = [], None
+    given, last, decisions = [], None, []
     while encounter.encounter.minute < mt.HORIZON_MIN:
         now = encounter.encounter.minute
-        observed = encounter.state["observable"]
-        low = bool(mt.hypotensive({
-            "sbp": observed["sbp"], "dbp": observed["dbp"],
-            "map": runtime_authority.derived_map(observed["sbp"], observed["dbp"]),
-        }))
+        minute, _, derived, state_digest = _exact_minute(
+            encounter.state, encounter.shadow, encounter.generation)
+        assert minute == now
+        # The lab itself has no panel until the first integrated minute. All
+        # initial actions are timed (not conditional on a blank panel).
+        shown = {c["key"]: float(c["value"]) for c in bedside.panel(derived)["cells"]
+                 if c["key"] in ("sbp", "dbp", "map")}
+        low = bool(mt.hypotensive(shown))
         text = None
         if pending and historical._holds(pending[0][0], now, last, low):
             when, text, purpose = pending.pop(0)
             given.append({"minute": now, "condition": when, "text": text,
-                          "purpose": purpose, "low_at_decision": low})
+                          "purpose": purpose, "low_at_decision": low if now else None,
+                          "pressure": shown if now else None})
             last = now
         entry = encounter.order(text or historical.REASSESS.format(
             n=min(historical.STEP_MIN, mt.HORIZON_MIN - now)))
         assert entry["executed"] and not entry["terminal_locked"]
         assert not entry["ledger_problems"]
         assert encounter.encounter.minute > now
+        decisions.append({"minute": now, "response": entry["response_time_min"],
+                          "core_state_digest": state_digest,
+                          "pressure_displayed": shown if now else None,
+                          "order": entry["text"], "orders": entry["orders"],
+                          "receipts": entry["action_summaries"]})
     session = encounter.encounter.shadow
     assert not session.gaps and not session.failures
     scenario = session.runner.replay_input().to_dict()["scenario"]
@@ -67,6 +77,9 @@ def run_candidate(case, path_id):
         "given": given,
         "not_given": [condition for condition, _, _ in pending],
         "end_hb": course.states[-1].hb,
+        "replay": scenario,
+        "decisions": decisions,
+        "arrival_core_digest": series[0],
     }
 
 
@@ -97,3 +110,81 @@ def test_candidate_neither_reauthors_original_nor_invents_an_order():
                 assert p in TIMED_VARIANTS and (index == 1 or (p == "D" and index == 2))
                 assert new[0][1] == old[0][1] == 15
     assert historical.PATHS == original
+
+
+def review_packet():
+    """Reproducible faculty review material, never an approved historical record."""
+    import platform
+    import subprocess
+    import sys
+
+    from pathlib import Path
+    import candidate_lab.identity as identity
+
+    from test_gi_development_source_control import (VOLUME, CONSULT, LABS, HORIZON)
+    root = Path(__file__).resolve().parent
+    paths = {}
+    for case in CASES:
+        paths[case] = {path_id: run_candidate(case, path_id) for path_id in historical.PATH_IDS}
+        assert len({c["digest"] for c in paths[case].values()}) == len(historical.PATH_IDS)
+    source_encounters = {}
+    for case in CASES:
+        encounter = DevelopmentEncounter(case, generation=f"review-source-{case}",
+                                         bound_tone=True, core_source_control=True)
+        for text in (VOLUME, CONSULT, "Reassess in 30 minutes.", LABS, LABS):
+            assert encounter.order(text)["executed"]
+        while encounter.encounter.minute < HORIZON:
+            remaining = HORIZON - encounter.encounter.minute
+            assert encounter.order(f"Reassess in {min(30, remaining)} minutes.")["executed"]
+        core = encounter.shadow
+        assert not core.gaps and not core.failures
+        replay = core.runner.replay_input().to_dict()["scenario"]
+        course, _, _ = core.replay_primitive()(replay)
+        assert len(course.states) == HORIZON + 1
+        source_encounters[case] = {
+            "horizon": HORIZON,
+            "completed_at": encounter.state["family_state"]["endoscopy_at"],
+            "state_series_digest": sha256("".join(s.digest() for s in course.states).encode()).hexdigest(),
+            "replay": replay,
+            "turns": [{"minute": e["decision_time_min"], "response": e["response_time_min"],
+                       "text": e["text"], "orders": e["orders"], "receipts": e["action_summaries"],
+                       "source_checks": e.get("development_source_control", ()),
+                       "laboratory": e.get("development_laboratory")} for e in encounter.entries],
+            "specimens": encounter.specimens,
+        }
+    # Only an immutable, clean source candidate can identify its evidence by SHA.
+    dirty = subprocess.check_output(["git", "status", "--porcelain"], cwd=root).decode().strip()
+    if dirty:
+        raise ValueError("REVIEW_ARTIFACT_REQUIRES_CLEAN_SOURCE_CANDIDATE")
+    provenance = identity.candidate(core)
+    return {
+        "record_type": "PHASE18_GI_DEVELOPMENT_REVIEW_CANDIDATE",
+        "status": "NOT_CLINICALLY_OR_EDUCATIONALLY_APPROVED",
+        "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root).decode().strip(),
+        "source_tree": subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=root).decode().strip(),
+        "environment": {"python": sys.version, "platform": platform.platform(), "libc": platform.libc_ver()},
+        "core": {k: provenance.get(k) for k in ("core_version", "core_digest", "core_certification_status",
+                                                "parameter_snapshot_id", "parameter_point")},
+        "path_decisions": "AUTHORED_COUNTERFACTUALS_NOT_RESIDENT_REASONING_OR_TREATMENT_RECOMMENDATIONS",
+        "runtime_authority": False,
+        "paths": paths,
+        "source_control_encounters": source_encounters,
+        "limits": ["No actual resident reasoning observed.",
+                   "No authority grant for the user-facing application.",
+                   "Not a replacement of the historical review record.",
+                   "Gas panel and remaining domains not transferred.",
+                   "Exact state digests are evidence for the recorded environment."],
+    }
+
+
+if __name__ == "__main__":
+    import json
+    import sys
+    from pathlib import Path
+    if len(sys.argv) != 2:
+        raise SystemExit("Usage: python test_gi_paths_independent_candidate.py /path/to/review.json")
+    destination = Path(sys.argv[1])
+    if destination.exists():
+        raise SystemExit("Refusing to replace existing review evidence")
+    packet = review_packet()
+    destination.write_text(json.dumps(packet, indent=2, ensure_ascii=False, sort_keys=True) + "\n")

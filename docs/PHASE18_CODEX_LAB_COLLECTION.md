@@ -217,3 +217,34 @@ laboratorio sigue siendo obligatoria. Los resultados pendientes no se
 muestran, la disponibilidad no equivale a conocimiento, y el expediente
 conserva las decisiones logísticas. No es la aplicación de residentes,
 una nueva concesión, ni la transferencia de los campos restantes de GI.
+
+## Séptimo avance: paquete de revisión reproducible, con lectura del núcleo
+
+La comparación inicial de R5 usaba la presión del encuentro heredado para
+evaluar las condiciones restantes. Se volvió a ejecutar los veinte caminos
+leyendo exclusivamente la presión exacta del núcleo y **la misma función de
+presentación/redondeo del laboratorio docente**. En el minuto cero la
+pantalla todavía no presenta un panel integrado: las órdenes prescritas por
+el guion son temporales y no se atribuye una lectura a la persona. Los demás
+puntos guardan presión mostrada, minuto de decisión, minuto de respuesta,
+digestos del estado y órdenes/recibos reales. El resultado permanece
+**10/10 cursos distintos para cada paciente** (3 pruebas verdes).
+El artefacto se genera desde una cabeza limpia:
+
+```bash
+python test_gi_paths_independent_candidate.py /ruta/nueva/review.json
+```
+
+El generador incorpora las veinte comparaciones R5 y dos encuentros R4 a
+240 min, con escenario de replay, decisiones y resultados observados,
+identidad del núcleo, árbol y plataforma. Rehúsa reescribir evidencia
+existente o atribuir una ejecución a un árbol sucio. Es un conjunto de
+candidatos para revisión, **no** el tercer sucesor sellado y aprobado de 3B.
+La aplicación del piloto y la autoridad global continúan intactas.
+
+La corrida final de este bloque dio 25 aprobadas (encuentro, sucesión,
+control de fuente y caminos), dos aprobadas con la sesión docente y
+AppTest de la página interactiva, y dos guardas del laboratorio existentes
+verdes. La primera ejecución de la página detectó una clave de muestra
+incorrecta; se corrigió para usar la constante del propio esquema y la
+segunda ejecución pasó.
