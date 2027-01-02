@@ -18,7 +18,7 @@ from laboratory_route import source_control
 from laboratory_route.collection import CollectionRefused
 
 
-def advance(state, *, start_hb, end_hb, end_circulation, end_glucose, core_congestion=False, core_assisted=False, explicit_airway_boundary=False):
+def advance(state, *, start_hb, end_hb, end_circulation, end_glucose, core_congestion=False, core_assisted=False, explicit_airway_boundary=False, core_renal=False):
     """Advance GI logistics and still-legacy domains, without legacy Hb arithmetic.
 
     The two Hb readings are supplied by the common core at actual minute
@@ -85,7 +85,7 @@ def advance(state, *, start_hb, end_hb, end_circulation, end_glucose, core_conge
     # The exact existing inverse-volume reader is applied by the port.
     # Do not clip to the former legacy circulation interval.
     f["circulation"] = end_circulation
-    urine_event = urine_output.step(state)
+    urine_event = None if core_renal else urine_output.step(state)
     if urine_event:
         f.setdefault("procedure_events", []).append(
             {"type": "procedure", "label": urine_event, "time_min": int(state.get("sim_time", 0)) + 1, "duration_min": 0})

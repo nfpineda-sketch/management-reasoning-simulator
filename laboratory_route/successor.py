@@ -32,6 +32,8 @@ def execute(state, parsed, *, collector, release_due_orders, before_minute=None,
         return recorded
     from laboratory_route import support
     if core_minute is not None and core_minute.assisted_delivery:
+        from laboratory_route import organ
+        organ.validate_orders(state, parsed.get("actions", []), core_minute.session.runner.adapter)
         support.require_unaffected_airway(state)
         support.validate_candidate_drug_bundle(state, parsed, core_minute.session.runner.adapter)
     if core_minute is not None and core_minute.assisted_delivery and support.has_invasive_adjustment(state, parsed):

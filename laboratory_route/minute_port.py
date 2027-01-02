@@ -51,6 +51,8 @@ def with_drug_reading(reading, course, current):
             reading["mental_status"] = "Assessment obscured by observed hypnosis"
         elif active["motor_block"]:
             reading["mental_status"] = "Motor response unassessable; awareness unknown"
+        elif drugs.get("pharmacological_assessment_unknown"):
+            reading["mental_status"] = "Behavioral status not assessed under modeled pharmacology"
     return reading
 
 
@@ -138,11 +140,17 @@ class CoreHbMinutePort:
         start_glucose, end_glucose = glucose_reading(before), glucose_reading(after)
         if candidate["family_state"]["glucose"] != start_glucose:
             raise collection.CollectionRefused("GI_CORE_GLUCOSE_STATE_CHANGED")
+        organ_before = gi_development_read("gi_organ_reading", before, course.contributors) if self.assisted_delivery else None
+        organ_after = gi_development_read("gi_organ_reading", after, course.contributors) if self.assisted_delivery else None
+        if organ_after is not None:
+            from laboratory_route import organ
+            organ.advance(candidate, organ_before, organ_after)
         minute_hb.advance(candidate, start_hb=before.hb, end_hb=after.hb,
                           end_circulation=end_volume["circulation"], end_glucose=end_glucose,
                           **({"core_congestion": True} if self.congestion_witness is not None else {}),
                           core_assisted=bool(getattr(after, "assisted_support", None)),
-                          explicit_airway_boundary=self.assisted_delivery)
+                          explicit_airway_boundary=self.assisted_delivery,
+                          core_renal=organ_after is not None and "renal" in organ_after)
         if candidate["family_state"]["glucose"] != end_glucose:
             raise collection.CollectionRefused("GI_CORE_GLUCOSE_STATE_CHANGED")
         if candidate["family_state"]["circulation"] != end_volume["circulation"]:
@@ -159,7 +167,8 @@ class CoreHbMinutePort:
                               "legacy_circulation_calculated": False,
                               "start_volume": start_volume, "end_volume": end_volume,
                               "start_glucose": start_glucose, "end_glucose": end_glucose,
-                              "legacy_glucose_calculated": False})
+                              "legacy_glucose_calculated": False,
+                              **({"start_organ": organ_before, "end_organ": organ_after} if organ_after is not None else {})})
 
     def publish_surface(self, candidate, parsed, summaries, requested_until):
         now = candidate["sim_time"]
@@ -172,6 +181,10 @@ class CoreHbMinutePort:
                                   self.session.runner.anchors, self.session.runner.profile,
                                   self.congestion_witness, explicit_airway=self.assisted_delivery)
         with_drug_reading(reading, self.course, current)
+        if self.assisted_delivery:
+            extra = gi_development_read("gi_organ_reading", current, self.course.contributors)
+            if extra is not None:
+                reading["organ_models"] = extra
         support.require_supported_overload(candidate, reading["overload_coordinates"])
         volume = circulation_reading(current)
         if candidate["family_state"]["circulation"] != volume["circulation"]:
@@ -210,6 +223,10 @@ class CoreHbMinutePort:
                                            self.session.runner.anchors, self.session.runner.profile,
                                            self.congestion_witness, explicit_airway=self.assisted_delivery)
                 with_drug_reading(expected, final_course, final_state)
+                if self.assisted_delivery:
+                    extra = gi_development_read("gi_organ_reading", final_state, final_course.contributors)
+                    if extra is not None:
+                        expected["organ_models"] = extra
                 if (final_state.digest() != receipt["state_digest"] or expected != receipt["fields"]):
                     raise collection.CollectionRefused("GI_CORE_SURFACE_DISAGREES_WITH_REPLAY")
             final = self.surface_readings[-1]["fields"]
@@ -230,6 +247,9 @@ class CoreHbMinutePort:
         for reading in self.readings:
             for side in ("start", "end"):
                 actual = final_course.states[reading[side + "_minute"]]
+                if side + "_organ" in reading:
+                    if gi_development_read("gi_organ_reading", actual, final_course.contributors) != reading[side + "_organ"]:
+                        raise collection.CollectionRefused("GI_CORE_ORGAN_MINUTE_DISAGREES_WITH_REPLAY")
                 if (actual.digest() != reading[side + "_digest"]
                         or actual.hb != reading[side + "_hb"]
                         or circulation_reading(actual) != reading[side + "_volume"]

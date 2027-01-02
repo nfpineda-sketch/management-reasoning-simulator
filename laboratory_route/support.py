@@ -167,6 +167,8 @@ def validate_assisted_adjustment(state, parsed):
         effects = f.get("common_core_airway_drug_reading", {}).get("active", {})
         if f.get("common_core_active_infusions"):
             return None, "GI withdrawal while an infusion is running is not represented."
+        if f.get("common_core_airway_drug_reading", {}).get("pharmacological_assessment_unknown"):
+            return None, "GI withdrawal with unassessed modeled drug effects is not represented."
         if effects.get("motor_block") or effects.get("hypnosis"):
             return None, "GI withdrawal while motor or hypnotic effects are observed is not represented."
         checked, error = _validate(state, {"actions": reassess})
@@ -436,9 +438,11 @@ def execute_candidate_infusion(state, action, adapter):
     else:
         running[agent] = {"order_id": identity, "episode_id": episode, "exact_key": exact,
                           "rate": spec["action"]["rate"], "units": spec["action"]["units"]}
+    kinetic = "kinetics" in spec
+    source = "COMMON_CORE_DECLARED_PKPD" if kinetic else "COMMON_CORE_EXPLICIT_AIRWAY_WITNESS"
     summary = {**spec["action"], "target_order_id": target, "episode_id": episode,
-               "label": f"{agent}: witnessed infusion {op} receipt (experimental)",
-               "source": "COMMON_CORE_EXPLICIT_AIRWAY_WITNESS", "duration_min": 0}
+               "label": f"{agent}: {'modeled' if kinetic else 'witnessed'} infusion {op} receipt (experimental)",
+               "source": source, "duration_min": 0}
     tr.setdefault("common_core_infusion_receipts", []).append(
         {**summary, "order_id": identity, "time_min": state["sim_time"]})
     tr.setdefault("order_history", []).append(deepcopy(action))
@@ -454,7 +458,7 @@ def drug_course_reading(course, state):
     """
     writers = [c for c in course.contributors
                if getattr(c, "type_name", None) in ("gi_explicit_airway_drug_witness_v1",
-                                                       "gi_explicit_airway_infusion_witness_v1")
+                                                       "gi_explicit_airway_infusion_witness_v1", "gi_declared_kinetic_infusion_v1")
                and c.start_minute < state.minute]
     if not writers:
         return None
@@ -464,7 +468,7 @@ def drug_course_reading(course, state):
         reading = {"order_id": writer.id, "agent": writer.agent,
                    "central_drive_loss": values[0], "vascular_tone_load": values[1],
                    "hypnosis": values[2], "motor_block": values[3], "analgesia": values[4]}
-        if writer.type_name == "gi_explicit_airway_infusion_witness_v1":
+        if writer.type_name in ("gi_explicit_airway_infusion_witness_v1", "gi_declared_kinetic_infusion_v1"):
             transition = writer.segment_at(state.minute)
             score = writer.observation_at(state.minute)[5]
             if score is not None:
@@ -473,22 +477,31 @@ def drug_course_reading(course, state):
                            infusion_running=transition[2] != "stop", pain_report=score,
                            rate=transition[3], units=transition[4],
                            venous_preload_effect=None)
+            if writer.type_name == "gi_declared_kinetic_infusion_v1":
+                reading.update(concentration_mg_l=writer.concentration_at(state.minute),
+                    effect_model="DECLARED_ONE_COMPARTMENT_EMAX",
+                    hypnosis=None, motor_block=None, analgesia=None)
             # Only consumed rows count, never a future observation.
             analgesia_history |= writer.analgesia_observed_through(state.minute)
         else:
             analgesia_history |= any(row[4] for row in writer.rows[:state.minute - writer.start_minute])
         rows.append(reading)
     flags = {key: any(row[key] for row in rows) for key in ("hypnosis", "motor_block", "analgesia")}
+    kinetic = any("concentration_mg_l" in row for row in rows)
+    if kinetic:
+        flags = {key: None for key in flags}
     if flags["motor_block"] and state.assisted_support is None:
         raise CollectionRefused("GI_DRUG_SPONTANEOUS_BREATHING_DURING_BLOCK_UNREPRESENTED")
     if len(reports) > 1:
         raise CollectionRefused("GI_DRUG_MULTIPLE_PAIN_REPORTS_NOT_REPRESENTED")
     if reports and (flags["hypnosis"] or flags["motor_block"]):
         raise CollectionRefused("GI_DRUG_PAIN_REPORT_NOT_ASSESSABLE")
-    result = {"source": "COMMON_CORE_EXPLICIT_AIRWAY_WITNESS", "effects": rows,
+    result = {"source": "COMMON_CORE_DECLARED_PKPD" if kinetic else "COMMON_CORE_EXPLICIT_AIRWAY_WITNESS", "effects": rows,
               "active": flags, "central_availability": state.aux.central_availability,
               "vasodilatory_burden": state.aux.vasodilatory_burden,
               "clinical_validation": False, "readiness_for_extubation": None}
+    if kinetic:
+        result["pharmacological_assessment_unknown"] = True
     if any("infusion_running" in row for row in rows) or analgesia_history:
         result.update(pain_report=reports[0] if reports else None, analgesia_history=analgesia_history)
     return result

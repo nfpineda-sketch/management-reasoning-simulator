@@ -491,7 +491,7 @@ class ShadowSession:
                     adapter = runtime_shadow_families.with_gi_congestion(adapter, witness)
                 assisted = (session._environ or {}).get("_GI_DEVELOPMENT_ASSISTED_DELIVERY")
                 if assisted is not None:
-                    adapter = runtime_shadow_families.with_gi_assisted_delivery(adapter, assisted["delivered"], assisted["withdrawals"], assisted.get("pharmacology"))
+                    adapter = runtime_shadow_families.with_gi_assisted_delivery(adapter, assisted["delivered"], assisted["withdrawals"], assisted.get("pharmacology"), assisted.get("organ_models"))
             session.runner = runtime_shadow_families.ShadowPhysiologyRunner.open(
                 family, session.case_id, state=arrival, scenario_id=scenario_id, adapter=adapter)
             if session.runner is None:
@@ -1417,7 +1417,7 @@ def gi_development_session(state, *, generation, bound_tone, compare_legacy=True
             raise ValueError("GI_CONGESTION_REQUIRES_ACID_BASE")
         environment["_GI_DEVELOPMENT_CONGESTION"] = congestion_witness
     if assisted_delivery is not None:
-        if not acid_base or set(assisted_delivery) not in ({"delivered", "withdrawals"}, {"delivered", "withdrawals", "pharmacology"}):
+        if not acid_base or not {"delivered", "withdrawals"} <= set(assisted_delivery) <= {"delivered", "withdrawals", "pharmacology", "organ_models"}:
             raise ValueError("GI_ASSISTED_DELIVERY_REQUIRES_EXPLICIT_WITNESSES")
         environment["_GI_DEVELOPMENT_ASSISTED_DELIVERY"] = deepcopy(assisted_delivery)
     if bound_tone:
@@ -1436,7 +1436,7 @@ def gi_development_read(kind, *args):
     import runtime_shadow_families
     readers = {name: getattr(runtime_shadow_families, name) for name in (
         "legacy_load_from_core_volume", "consciousness_reading", "arterial_gas_minute",
-        "venous_gas_minute", "assisted_oxygen_probe", "gi_respiratory_coordinates")}
+        "venous_gas_minute", "assisted_oxygen_probe", "gi_respiratory_coordinates", "gi_organ_reading")}
     if kind not in readers:
         raise ValueError("GI_DEVELOPMENT_READER_NOT_DECLARED")
     return readers[kind](*args)

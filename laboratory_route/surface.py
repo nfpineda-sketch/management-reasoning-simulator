@@ -98,14 +98,22 @@ def surface(state, readings):
         baseline_wob = str(base.get('work_of_breathing', 'Normal'))
         f['respiratory_load'] = float(effort)
         wob = work_of_breathing.describe(family, baseline_wob, effort, f, support)
-    o['temperature_c'] = antipyretics.temperature(f, float(base.get('temperature_c') or 37))
+    organ_models = readings.get("organ_models")
+    if organ_models is not None:
+        from laboratory_route import organ
+        organ.surface(state, organ_models)
+    if organ_models is None or "thermal" not in organ_models:
+        o['temperature_c'] = antipyretics.temperature(f, float(base.get('temperature_c') or 37))
     drugs = readings.get("airway_drug_effects")
     if drugs is not None:
         from copy import deepcopy
         f["common_core_airway_drug_reading"] = deepcopy(drugs)
         state["hidden"]["core_systemic_mental_status"] = readings["systemic_mental_status"]
     active = drugs["active"] if drugs is not None else {}
-    if active.get("hypnosis") or active.get("motor_block"):
+    if drugs is not None and drugs.get("pharmacological_assessment_unknown"):
+        o.pop("pain_score", None)
+        o["discomfort"] = "Pain not assessed under modeled pharmacology"
+    elif active.get("hypnosis") or active.get("motor_block"):
         o.pop("pain_score", None)
         o["discomfort"] = "Behavioral pain response unassessable"
     elif drugs is not None and drugs.get("pain_report") is not None:
@@ -147,6 +155,9 @@ def surface(state, readings):
 
 def reconcile_explicit_surface(state, reading):
     """Check the additional explicitly owned fields against the same reading."""
+    if reading.get("organ_models") is not None:
+        from laboratory_route import organ
+        organ.reconcile(state, reading["organ_models"])
     coords = reading.get("respiratory_coordinates")
     if coords is None:
         return

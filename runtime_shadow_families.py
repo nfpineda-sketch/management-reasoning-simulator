@@ -1829,6 +1829,10 @@ def _replay_trajectory(scenario: Mapping, minutes: int | None = None):
         airway_drug_contributor_type()
     if any(item.get("type") == GI_AIRWAY_INFUSION_TYPE for item in scenario.get("contributors", ())):
         airway_infusion_contributor_type()
+    if any(item.get("type") == GI_KINETIC_INFUSION_TYPE for item in scenario.get("contributors", ())):
+        airway_kinetic_infusion_type()
+    if any(item.get("type") == GI_ORGAN_MODEL_TYPE for item in scenario.get("contributors", ())):
+        gi_organ_contributor_type()
     anchors, contributors, captured_minutes, profile = integration.scenario_from_dict(scenario)
     return integration.run(anchors, contributors,
                            captured_minutes if minutes is None else minutes, profile), anchors, profile
@@ -4621,6 +4625,12 @@ class GiAssistedDevelopment:
         # potency: choosing its unit makes k=1. No drug magnitude is chosen.
         return replace(base, vasodilatory_burden_to_tone_gain=1.0)
 
+    def writers(self, case_id, point, state=None):
+        base = super().writers(case_id, point, state)
+        if not self.organ_parameters:
+            return base
+        return (*base, gi_organ_contributor_type()("gi_declared_organ_models", self.organ_parameters))
+
     def drug_witness(self, action, minute):
         if action.get("type") == GI_AIRWAY_INFUSION_KIND:
             return gi_infusion_spec(action, self.pharmacology_by_order)
@@ -4641,7 +4651,7 @@ class GiAssistedDevelopment:
         return (*built, *supported, *drugs, *infusions), gaps
 
 
-def with_gi_assisted_delivery(adapter, delivered_by_order, withdrawals_by_order, pharmacology_by_order=None):
+def with_gi_assisted_delivery(adapter, delivered_by_order, withdrawals_by_order, pharmacology_by_order=None, organ_parameters=None):
     from copy import deepcopy, copy
     if (adapter.family != "gi_bleed" or not getattr(adapter, "acid_base_declared", False)
             or getattr(adapter, "assisted_delivery_declared", False)):
@@ -4653,6 +4663,13 @@ def with_gi_assisted_delivery(adapter, delivered_by_order, withdrawals_by_order,
     made.delivered_by_order = deepcopy(delivered_by_order)
     made.withdrawals_by_order = deepcopy(withdrawals_by_order)
     made.pharmacology_by_order = deepcopy(pharmacology_by_order or {})
+    made.organ_parameters = gi_organ_parameters(organ_parameters) if organ_parameters is not None else None
+    if made.organ_parameters:
+        gi_organ_contributor_type()
+        made.version += "+organ_models/V1"
+    if any(isinstance(d, dict) and "kinetics" in d for d in made.pharmacology_by_order.values()):
+        airway_kinetic_infusion_type()
+        made.version += "+kinetic_infusions/V1"
     if made.pharmacology_by_order:
         made.version += "+airway_drug_witness/V1"
         airway_drug_contributor_type()
@@ -4840,14 +4857,15 @@ def gi_infusion_spec(action, by_order):
             or action.get("after_result") or any(action.get(k) is not None for k in
                 ("weight_kg", "weight_basis", "administration_duration_min", "delivery"))
             or not isinstance(declaration, dict)
-            or set(declaration) != {"action", "rows", "target_order_id"}
+            or set(declaration) not in ({"action", "rows", "target_order_id"}, {"action", "kinetics", "target_order_id"})
             or declaration["action"] != spec
             or (op == "start" and declaration["target_order_id"] is not None)
             or (op != "start" and (not isinstance(declaration["target_order_id"], str)
                                   or not declaration["target_order_id"]))):
         raise ValueError("GI_INFUSION_EXACT_TRANSITION_WITNESS_REQUIRED")
-    return {"action": spec, "rows": gi_infusion_rows(declaration["rows"]),
-            "target_order_id": declaration["target_order_id"]}
+    model = ({"kinetics": gi_kinetic_parameters(declaration["kinetics"])} if "kinetics" in declaration
+             else {"rows": gi_infusion_rows(declaration["rows"])})
+    return {"action": spec, **model, "target_order_id": declaration["target_order_id"]}
 
 
 def airway_infusion_contributor_type():
@@ -4961,29 +4979,36 @@ def gi_infusion_contributors(mirrored, by_order):
         target = gi_infusion_target(spec, old)
         op = spec["action"]["operation"]
         episode = identity if op == "start" else old["episode_id"]
-        if (identity in seen or receipt.get("source") != "COMMON_CORE_EXPLICIT_AIRWAY_WITNESS"
+        model_kind = "kinetics" if "kinetics" in spec else "rows"
+        source = "COMMON_CORE_DECLARED_PKPD" if model_kind == "kinetics" else "COMMON_CORE_EXPLICIT_AIRWAY_WITNESS"
+        if (identity in seen or receipt.get("source") != source
                 or gi_airway_drug_action(receipt) != spec["action"]
                 or not receipt.get("label") or "target_order_id" not in receipt
                 or receipt["target_order_id"] != target or receipt.get("episode_id") != episode):
             raise ValueError("GI_INFUSION_SETTLED_RECEIPT_REQUIRED")
         seen.add(identity)
-        segment = (identity, event.minute, op, spec["action"]["rate"], spec["action"]["units"], spec["rows"])
-        episodes.setdefault(episode, (agent, []))[1].append(segment)
+        segment = (identity, event.minute, op, spec["action"]["rate"], spec["action"]["units"], spec[model_kind])
+        spec_kind, _, segments = episodes.setdefault(episode, (model_kind, agent, []))
+        if spec_kind != model_kind:
+            raise ValueError("GI_INFUSION_MODEL_CHANGED_DURING_EPISODE")
+        segments.append(segment)
         if op == "stop":
             del active[agent]
         else:
             active[agent] = {"episode_id": episode, "order_id": identity, "exact_key": gi_airway_drug_key(action)}
     if not episodes:
         return ()
-    cls = airway_infusion_contributor_type()
-    return tuple(cls(identity, segments[0][1], agent, tuple(segments))
-                 for identity, (agent, segments) in episodes.items())
+    return tuple((airway_kinetic_infusion_type() if kind == "kinetics" else airway_infusion_contributor_type())(
+        identity, segments[0][1], agent, tuple(segments))
+        for identity, (kind, agent, segments) in episodes.items())
 
 
 def gi_check_airway_effect_overlap(writers):
     # Reject simultaneous declared effects on one coordinate. Future rows
     # are not administered actions, and an unknown tail cannot be assumed
     # zero: the contributor itself refuses any minute past that horizon.
+    if len(writers) > 1 and any(w.type_name == GI_KINETIC_INFUSION_TYPE for w in writers):
+        raise ValueError("GI_KINETIC_CONCURRENT_PHARMACODYNAMICS_UNDECLARED")
     def last(writer):
         return (writer.last_observed_minute if writer.type_name == GI_AIRWAY_INFUSION_TYPE
                 else writer.start_minute + len(writer.rows))
@@ -5008,3 +5033,234 @@ def gi_respiratory_coordinates(state, anchors, profile):
             "effective_alveolar_ventilation_relative_to_need": gas.ventilation,
             "paco2_mm_hg": gas.paco2, "visible_effort": None, "fatigue": None,
             "mechanical_work": None}
+
+
+# These optional extensions use the core's existing deterministic contributor
+# state. They are deliberately uncalibrated and do not edit a sealed channel.
+GI_ORGAN_MODEL_TYPE = "gi_declared_organ_models_v1"
+GI_KINETIC_INFUSION_TYPE = "gi_declared_kinetic_infusion_v1"
+
+
+def _gi_numeric_parameters(value, positive, nonnegative=(), bounded=None):
+    import math
+    bounded = bounded or {}
+    if not isinstance(value, dict) or set(value) != set(positive) | set(nonnegative) | set(bounded):
+        raise ValueError("GI_MODEL_INCOMPLETE_PARAMETER_DECLARATION")
+    if any(type(v) not in (float, int) or not math.isfinite(v) for v in value.values()):
+        raise ValueError("GI_MODEL_NONFINITE_PARAMETER")
+    if (any(value[k] <= 0 for k in positive) or any(value[k] < 0 for k in nonnegative)
+            or any(not lo <= value[k] <= hi for k, (lo, hi) in bounded.items())):
+        raise ValueError("GI_MODEL_PARAMETER_OUTSIDE_DOMAIN")
+    return {k: float(v) for k, v in value.items()}
+
+
+def gi_kinetic_parameters(value):
+    return _gi_numeric_parameters(value,
+        ("volume_l", "clearance_l_min", "central_ec50_mg_l", "tone_ec50_mg_l"),
+        ("tone_max_load",), {"central_max_loss": (0., 1.)})
+
+
+def gi_organ_parameters(value):
+    if not isinstance(value, dict) or not value or not set(value) <= {"renal", "thermal", "respiratory_work"}:
+        raise ValueError("GI_ORGAN_MODEL_INVALID_DOMAINS")
+    checked = {}
+    if "renal" in value:
+        # Fixed renal fraction, filtration and reabsorption are a declared
+        # simplified model, NOT a measured renal perfusion or renal diagnosis.
+        checked["renal"] = _gi_numeric_parameters(value["renal"], ("baseline_ml_min",))
+    if "thermal" in value:
+        checked["thermal"] = _gi_numeric_parameters(value["thermal"],
+            ("heat_capacity_j_k", "conductance_w_k"), ("heat_input_w",),
+            {"arrival_c": (-273.15, 100.), "ambient_c": (-273.15, 100.)})
+    if "respiratory_work" in value:
+        checked["respiratory_work"] = _gi_numeric_parameters(value["respiratory_work"],
+            ("tidal_volume_l", "elastance_cm_h2o_l", "resistance_cm_h2o_s_l", "reserve_j"),
+            ("recovery_j_min", "assisted_patient_work_j_min"), {"inspiratory_fraction": (.01, .99)})
+    return checked
+
+
+def gi_organ_contributor_type():
+    from clinical_core.integration import Contributor, Contribution, register
+    from clinical_core.provenance import SourceKind
+    from clinical_core.state import FrozenRecord
+    from clinical_core.derived import derive, respiratory_drive_composition
+    import math
+
+    @register
+    @dataclass(frozen=True)
+    class GiOrganModels(Contributor):
+        kind = SourceKind.DISEASE_MODULE
+        type_name = GI_ORGAN_MODEL_TYPE
+        id: str
+        parameters: dict
+
+        def __post_init__(self):
+            if self.id != "gi_declared_organ_models":
+                raise ValueError("GI_ORGAN_MODEL_WRONG_SOURCE")
+            object.__setattr__(self, "parameters", FrozenRecord(gi_organ_parameters(self.parameters)))
+
+        def contribute(self, state, minute, signals, anchors, profile):
+            p, prior = self.parameters, self.own(state)
+            record = {}
+            if "renal" in p:
+                output = derive(state, anchors, profile).output_rel
+                rate = p["renal"]["baseline_ml_min"] * output
+                record["renal"] = {"production_ml_min": rate,
+                    "produced_ml": prior.get("renal", {}).get("produced_ml", 0.) + rate,
+                    "systemic_output_rel": output, "renal_flow_model": "FIXED_FRACTION_OF_SYSTEMIC_OUTPUT",
+                    "circulating_volume_debit": None}
+            if "thermal" in p:
+                t = p["thermal"]
+                before = prior.get("thermal", {}).get("temperature_c", t["arrival_c"])
+                equilibrium = t["ambient_c"] + t["heat_input_w"] / t["conductance_w_k"]
+                temperature = before + (equilibrium - before) * (-math.expm1(
+                    -60. * t["conductance_w_k"] / t["heat_capacity_j_k"]))
+                record["thermal"] = {"temperature_c": temperature,
+                    "stored_heat_change_j": t["heat_capacity_j_k"] * (temperature - t["arrival_c"]),
+                    "equilibrium_c": equilibrium, "temperature_model": "LUMPED_HEAT_BALANCE",
+                    "drug_heat_exchange": None, "transfusion_heat_exchange": None}
+            if "respiratory_work" in p:
+                r = p["respiratory_work"]
+                if state.assisted_support is not None:
+                    # An explicit independent patient-muscle input, not
+                    # imposed ventilator work or a presumption of passivity.
+                    work = r["assisted_patient_work_j_min"]
+                    source = "DECLARED_ASSISTED_PATIENT_MUSCLE_WORK"
+                else:
+                    rr = respiratory_drive_composition(state, anchors, profile).expressed_rr
+                    if rr <= 0:
+                        work = 0.
+                    else:
+                        ti_s = 60. * r["inspiratory_fraction"] / rr
+                        vt = r["tidal_volume_l"]
+                        # Constant inspiratory flow, linear elastance and
+                        # resistance. cmH2O*L -> joules (unit conversion).
+                        elastic = .5 * r["elastance_cm_h2o_l"] * vt ** 2
+                        resistive = r["resistance_cm_h2o_s_l"] * vt ** 2 / ti_s
+                        work = (elastic + resistive) * rr * .0980665
+                    source = "SPONTANEOUS_FIXED_TIDAL_VOLUME_LINEAR_MECHANICS"
+                old_reserve = prior.get("respiratory_work", {}).get("reserve_j", r["reserve_j"])
+                reserve = min(r["reserve_j"], max(0., old_reserve + r["recovery_j_min"] - work))
+                record["respiratory_work"] = {"work_input_j_min": work, "reserve_j": reserve,
+                    "unmet_work_j_min": max(0., work - old_reserve - r["recovery_j_min"]),
+                    "reserve_fraction": reserve / r["reserve_j"], "exhausted_model_reserve": reserve == 0.,
+                    "work_model": source, "visible_effort": None, "ventilation_feedback": None}
+            return Contribution(internal=FrozenRecord(record))
+
+    return GiOrganModels
+
+
+def gi_organ_reading(state, contributors):
+    matches = [c for c in contributors if c.type_name == GI_ORGAN_MODEL_TYPE]
+    if not matches:
+        return None
+    if len(matches) != 1:
+        raise ValueError("GI_ORGAN_MODEL_DUPLICATE_SOURCE")
+    model = matches[0]
+    record = model.own(state).to_dict()
+    if state.minute == 0:
+        # Arrival has no produced urine or completed minute of work.
+        if "renal" in model.parameters:
+            record["renal"] = {"production_ml_min": None, "produced_ml": 0.,
+                "systemic_output_rel": None, "renal_flow_model": "FIXED_FRACTION_OF_SYSTEMIC_OUTPUT",
+                "circulating_volume_debit": None}
+        if "thermal" in model.parameters:
+            t = model.parameters["thermal"]
+            record["thermal"] = {"temperature_c": t["arrival_c"], "stored_heat_change_j": 0.,
+                "equilibrium_c": t["ambient_c"] + t["heat_input_w"] / t["conductance_w_k"],
+                "temperature_model": "LUMPED_HEAT_BALANCE", "drug_heat_exchange": None,
+                "transfusion_heat_exchange": None}
+        if "respiratory_work" in model.parameters:
+            record["respiratory_work"] = {"work_input_j_min": None, "unmet_work_j_min": None,
+                "reserve_j": model.parameters["respiratory_work"]["reserve_j"], "reserve_fraction": 1.,
+                "exhausted_model_reserve": False, "work_model": "NO_COMPLETED_MINUTE",
+                "visible_effort": None, "ventilation_feedback": None}
+    if set(record) != set(model.parameters):
+        raise ValueError("GI_ORGAN_MODEL_MISSING_CORE_STATE")
+    return {"source": model.source.key, "clinical_validation": False, **record}
+
+
+def airway_kinetic_infusion_type():
+    from clinical_core.integration import Contributor, Contribution, register
+    from clinical_core.provenance import SourceKind, AvailabilityChange, VasodilationChange
+    from clinical_core.state import FrozenRecord
+    import math
+
+    @register
+    @dataclass(frozen=True)
+    class DeclaredKineticInfusion(Contributor):
+        kind = SourceKind.INTERVENTION
+        type_name = GI_KINETIC_INFUSION_TYPE
+        id: str
+        start_minute: int
+        agent: str
+        segments: tuple
+
+        def __post_init__(self):
+            if (not isinstance(self.id, str) or not self.id or not isinstance(self.agent, str)
+                    or not self.agent or type(self.start_minute) is not int or self.start_minute < 0
+                    or not self.segments):
+                raise ValueError("GI_KINETIC_INFUSION_BAD_EPISODE")
+            checked = []
+            for segment in self.segments:
+                identity, minute, operation, rate, units, coefficients = segment
+                p = gi_kinetic_parameters(dict(coefficients))
+                if (not isinstance(identity, str) or not identity or type(minute) is not int
+                        or minute < 0 or identity in {s[0] for s in checked}
+                        or (operation == "stop" and (rate is not None or units is not None))
+                        or (operation != "stop" and (type(rate) not in (float, int)
+                            or not 0 < rate < float("inf") or units not in ("mg/min", "mg/h")))):
+                    raise ValueError("GI_KINETIC_INFUSION_BAD_TRANSITION")
+                if not checked:
+                    if (identity, minute, operation) != (self.id, self.start_minute, "start"):
+                        raise ValueError("GI_KINETIC_INFUSION_MISSING_START")
+                elif (operation not in ("adjust", "stop") or checked[-1][2] == "stop"
+                      or minute <= checked[-1][1] or p != dict(checked[0][5])):
+                    raise ValueError("GI_KINETIC_INFUSION_AMBIGUOUS_TRANSITION")
+                checked.append((identity, minute, operation, rate, units, FrozenRecord(p)))
+            object.__setattr__(self, "segments", tuple(checked))
+
+        def segment_at(self, minute):
+            return next((segment for segment in reversed(self.segments) if segment[1] < minute), None)
+
+        def concentration_at(self, minute):
+            # One compartment, zero initial drug mass, exact propagation
+            # for each piecewise constant input. No authored effect time series.
+            concentration = 0.
+            p = self.segments[0][5]
+            k = p["clearance_l_min"] / p["volume_l"]
+            for i, segment in enumerate(self.segments):
+                end = min(minute, self.segments[i+1][1]) if i+1 < len(self.segments) else minute
+                duration = end - segment[1]
+                if duration <= 0:
+                    break
+                rate = 0. if segment[2] == "stop" else segment[3] / (60. if segment[4] == "mg/h" else 1.)
+                fraction = -math.expm1(-k * duration)
+                concentration = concentration * math.exp(-k * duration) + rate / p["clearance_l_min"] * fraction
+            return concentration
+
+        def observation_at(self, minute):
+            c = self.concentration_at(minute)
+            p = self.segments[0][5]
+            # Continuous model coordinates only. No categorical hypnosis,
+            # motor response, analgesia or patient-reported pain is inferred.
+            return (p["central_max_loss"] * c / (p["central_ec50_mg_l"] + c),
+                    p["tone_max_load"] * c / (p["tone_ec50_mg_l"] + c),
+                    False, False, False, None)
+
+        def observed_at(self, minute):
+            return self.observation_at(minute)[:5]
+
+        def analgesia_observed_through(self, minute):
+            return False
+
+        def contribute(self, state, minute, signals, anchors, profile):
+            before, after = self.observed_at(minute-1), self.observed_at(minute)
+            drive, tone = before[0]-after[0], after[1]-before[1]
+            return Contribution(
+                availability=(AvailabilityChange(drive, self.source, minute,
+                    "declared one-compartment concentration-effect model"),) if drive else (),
+                vasodilation=(VasodilationChange(tone, self.source, minute,
+                    "declared one-compartment concentration-effect model"),) if tone else ())
+
+    return DeclaredKineticInfusion

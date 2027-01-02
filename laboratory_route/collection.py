@@ -50,8 +50,16 @@ def classify_gaps(session, *, allow_unsettled=False):
     acknowledged, unresolved = [], []
     mirrors = list(getattr(session, "mirrored", ()))
     declared = []
+    catheter = []
+    renal = "renal" in (getattr(getattr(getattr(session, "runner", None), "adapter", None),
+                                "organ_parameters", None) or {})
     for gap in gaps:
         event = [m for m in mirrors if m.order_id == gap.get("order_id")]
+        if (renal and gap.get("kind") == "urinary_catheter"
+                and gap.get("why") == "no core intervention for this order type yet"
+                and len(event) == 1 and event[0].kind == "urinary_catheter"):
+            catheter.append(gap)
+            continue
         if (gap.get("kind") != "monitoring"
                 or gap.get("why") != "no core intervention for this order type yet"
                 or len(event) != 1 or event[0].kind != "monitoring"):
@@ -86,6 +94,31 @@ def classify_gaps(session, *, allow_unsettled=False):
                                  "ledger_order_id": m.ledger_order_id,
                                  "executed_at_min": m.minute, "receipt": dict(m.receipt),
                                  "classification": "OBSERVATION_LOGISTICS_NO_PHYSIOLOGICAL_CONTRIBUTOR"})
+    # A catheter measures the newly owned output; it is never a renal
+    # intervention. Only acknowledge the exact settled placement/removal.
+    if catheter:
+        from family_engine import _SUPPORT_ORDERS
+        name, done, minutes, note = _SUPPORT_ORDERS["urinary_catheter"]
+        if note != "Urine is collected and measured from now on; the catheter does not make any.":
+            return acknowledged, [*unresolved, *catheter]
+        gap = catheter[0]
+        for m in (event for event in mirrors if event.kind == "urinary_catheter"):
+            op = m.action.get("operation")
+            labels = ((f"{name} {done}", f"{name} already in place; not repeated") if op == "start"
+                      else (f"{name} removed",))
+            if (not m.ledger_order_id or m.action.get("_order_id") != m.ledger_order_id
+                    or m.action.get("type") != "urinary_catheter" or op not in ("start", "stop")
+                    or m.receipt.get("type") != "urinary_catheter" or m.receipt.get("operation") != op
+                    or m.receipt.get("label") not in labels
+                    or type(m.receipt.get("duration_min")) is not int
+                    or m.receipt["duration_min"] not in (0, minutes)):
+                unresolved.append({**gap, "order_id": m.order_id,
+                                  "why": "catheter receipt could not prove observation-only execution"})
+                continue
+            acknowledged.append({"raw_gap": dict(gap), "shadow_order_id": m.order_id,
+                "ledger_order_id": m.ledger_order_id, "executed_at_min": m.minute,
+                "receipt": dict(m.receipt),
+                "classification": "OBSERVATION_LOGISTICS_NO_PHYSIOLOGICAL_CONTRIBUTOR"})
     return acknowledged, unresolved
 
 

@@ -1035,3 +1035,185 @@ def test_infusion_exact_keys_execute_through_real_learner_ui(monkeypatch, tmp_pa
             assert effect["central_availability"] == .875
         evidence = app.session_state["management_trace"][-1]["common_core_development_v1"]
         assert evidence["surface"][-1]["fields"]["airway_drug_effects"] == effect
+
+
+def synthetic_organ_parameters(temperature=37.):
+    # Deliberately synthetic dimensional model parameters. No calibration.
+    return {"renal": {"baseline_ml_min": 1.},
+            "thermal": {"arrival_c": temperature, "ambient_c": 30.,
+                        "heat_capacity_j_k": 60000., "conductance_w_k": 10., "heat_input_w": 30.},
+            "respiratory_work": {"tidal_volume_l": .5, "elastance_cm_h2o_l": 20.,
+                "resistance_cm_h2o_s_l": 5., "inspiratory_fraction": .4, "reserve_j": 20.,
+                "recovery_j_min": 1., "assisted_patient_work_j_min": 0.}}
+
+
+def synthetic_kinetics():
+    return {"volume_l": 1., "clearance_l_min": .5, "central_ec50_mg_l": .1,
+            "tone_ec50_mg_l": .2, "central_max_loss": .5, "tone_max_load": .2}
+
+
+@pytest.mark.parametrize("case", GiHaemorrhageAdapter.cases)
+def test_organ_models_are_core_owned_dimensional_and_replayable(case, monkeypatch):
+    from clinical_core import integration
+    from runtime_shadow_families import (gi_organ_contributor_type, GI_ORGAN_MODEL_TYPE,
+                                         gi_organ_reading, replay_trajectory)
+    from math import exp
+    anchors, disease, profile = data(case)
+    p = synthetic_organ_parameters()
+    model = gi_organ_contributor_type()("gi_declared_organ_models", p)
+    writers = (*disease, witness(), model)
+    course = run(anchors, writers, 20, profile)
+    usual = run(anchors, (*disease, witness()), 20, profile)
+    readings = [gi_organ_reading(state, writers) for state in course.states]
+    volumes = [r["renal"]["produced_ml"] for r in readings]
+    assert volumes[0] == 0
+    for i in range(1, 21):
+        assert volumes[i]-volumes[i-1] == pytest.approx(usual.derived()[i-1].output_rel)
+        assert readings[i]["thermal"]["temperature_c"] == pytest.approx(33 + 4 * exp(-.01 * i))
+        assert course.states[i].blood == usual.states[i].blood
+    assert readings[4]["respiratory_work"]["reserve_j"] < readings[0]["respiratory_work"]["reserve_j"]
+    assert readings[8]["respiratory_work"]["reserve_j"] > readings[6]["respiratory_work"]["reserve_j"]
+    assert readings[8]["respiratory_work"]["work_input_j_min"] == 0
+    assert readings[15]["respiratory_work"]["work_input_j_min"] > 0
+    assert readings[15]["respiratory_work"]["ventilation_feedback"] is None
+    assert readings[15]["renal"]["circulating_volume_debit"] is None
+    scenario = scenario_to_dict(anchors, writers, 20, profile)
+    monkeypatch.delitem(integration._REGISTRY, GI_ORGAN_MODEL_TYPE)
+    assert replay_trajectory(scenario)[0].digest() == course.digest()
+    with pytest.raises(ValueError):
+        gi_organ_contributor_type()("gi_declared_organ_models",
+                                   {**p, "renal": {"baseline_ml_min": -1}})
+
+
+def test_kinetic_infusion_exact_solution_and_core_replay(monkeypatch):
+    from clinical_core import integration
+    from dataclasses import replace
+    from math import exp
+    from runtime_shadow_families import (airway_kinetic_infusion_type, GI_KINETIC_INFUSION_TYPE,
+                                         replay_trajectory)
+    anchors, disease, profile = data("gi_bleed_57m")
+    p = synthetic_kinetics()
+    writer = airway_kinetic_infusion_type()("s", 0, "synthetic",
+        (("s", 0, "start", .1, "mg/min", p), ("a", 2, "adjust", .2, "mg/min", p),
+         ("z", 4, "stop", None, None, p)))
+    assert writer.concentration_at(2) == pytest.approx(.2*(1-exp(-1)))
+    assert writer.concentration_at(4) == pytest.approx(.4 + (writer.concentration_at(2)-.4)*exp(-1))
+    assert writer.concentration_at(6) == pytest.approx(writer.concentration_at(4)*exp(-1))
+    profile = replace(profile, vasodilatory_burden_to_tone_gain=1.)
+    course = run(anchors, (*disease, writer), 15, profile)
+    assert course.states[5].aux.central_availability < course.states[15].aux.central_availability < 1
+    for state in course.states:
+        assert state.aux.central_availability == pytest.approx(1-writer.observed_at(state.minute)[0])
+    scenario = scenario_to_dict(anchors, (*disease, writer), 15, profile)
+    monkeypatch.delitem(integration._REGISTRY, GI_KINETIC_INFUSION_TYPE)
+    assert replay_trajectory(scenario)[0].digest() == course.digest()
+    with pytest.raises(ValueError, match="AMBIGUOUS_TRANSITION"):
+        airway_kinetic_infusion_type()("s", 0, "synthetic", (("s", 0, "start", .1, "mg/min", p),
+            ("a", 1, "adjust", .2, "mg/min", {**p, "volume_l": 2.})))
+
+
+@pytest.mark.parametrize("case", GiHaemorrhageAdapter.cases)
+def test_organ_and_kinetic_models_actual_ordinary_route(case, monkeypatch):
+    import json
+    import pilot_acceptance
+    import runtime_shadow_evidence as ev
+    import urine_output, antipyretics, work_of_breathing
+    from clinical_core.ventilation_support import FIELDS
+    from family_parser import parse_family_actions
+    from runtime_shadow_families import gi_airway_drug_action
+    from order_ledger import strip_tags
+    from laboratory_route import ordinary
+    from laboratory_route.collection import CollectionRefused
+    from test_gi_ordinary_development import setup
+    if ev.core_lineage_verdict()["status"] != "CERTIFIED":
+        pytest.skip("requires explicit A9 certification-preview test plugin")
+    monkeypatch.setattr(pilot_acceptance, "gi_development_lineage", ev.core_lineage_verdict)
+    setup(monkeypatch)
+    state, live = pilot_acceptance.Encounter(case).state, {}
+    temp = state["observable"]["temperature_c"]
+    texts = ["Start fentanyl 50 mcg/h IV. Reassess in 2 minutes.",
+             "Adjust fentanyl to 25 mcg/h IV. Reassess in 2 minutes.",
+             "Stop fentanyl. Reassess in 2 minutes."]
+    parsed = [parse_family_actions(t) for t in texts]
+    declarations = {f"t{i+2}:0": {"action": gi_airway_drug_action(p["actions"][0]),
+        "kinetics": synthetic_kinetics(), "target_order_id": None if i == 0 else f"t{i+1}:0"}
+        for i,p in enumerate(parsed)}
+    monkeypatch.setenv(ordinary.ASSISTED_FLAG, json.dumps({case: {
+        "delivered": {"t1:0": {k: getattr(witness(), k) for k in FIELDS}},
+        "withdrawals": {}, "pharmacology": declarations, "organ_models": synthetic_organ_parameters(temp)}}))
+    def forbidden(*args, **kwargs):
+        raise AssertionError("retired physiological reader ran")
+    monkeypatch.setattr(urine_output, "step", forbidden)
+    monkeypatch.setattr(antipyretics, "temperature", forbidden)
+    monkeypatch.setattr(work_of_breathing, "describe", forbidden)
+    monkeypatch.setattr(work_of_breathing, "count_minute", forbidden)
+    config = {"account": True, "generation": "organ-kinetic"}
+    def order(p, n):
+        tagged = [{**a, "_order_id": f"t{n}:{i}"} for i,a in enumerate(p["actions"])]
+        return ordinary.execute(state, live, {**p, "actions": [strip_tags(a) for a in tagged]}, tagged, **config)
+    assert order(parse_family_actions("Insert urinary catheter. Reassess in 5 minutes."), 0)["executed"]
+    first = state["hidden"]["core_organ_models"]
+    assert state["family_state"]["urinary_catheter"]
+    assert first["renal"]["produced_ml"] > 0
+    assert state["observable"]["temperature_c"] == round(first["thermal"]["temperature_c"], 1)
+    assert order(parse_family_actions("Intubate VC/AC FiO2 60% PEEP 5 Vt 450 mL rate 16. Reassess in 1 minute."), 1)["executed"]
+    assert order(parsed[0], 2)["executed"]
+    assert order(parsed[1], 3)["executed"]
+    before = state["family_state"]["common_core_airway_drug_reading"]
+    assert before["pharmacological_assessment_unknown"] and before["active"]["hypnosis"] is None
+    assert order(parsed[2], 4)["executed"]
+    stopped = state["family_state"]["common_core_airway_drug_reading"]
+    assert stopped["effects"][0]["concentration_mg_l"] < before["effects"][0]["concentration_mg_l"]
+    assert stopped["central_availability"] > before["central_availability"]
+    assert not state["family_state"]["common_core_active_infusions"]
+    assert "pain_score" not in state["observable"]
+    restored = json.loads(json.dumps(state))
+    replayed = ordinary.activity(restored, {}, "Examination", 30, **config)
+    observed = ordinary.activity(state, live, "Examination", 30, **config)
+    assert ordinary._regions(state) == ordinary._regions(restored)
+    assert replayed["action_summaries"] == observed["action_summaries"]
+    assert state["family_state"]["urine_ml"] == state["hidden"]["core_organ_models"]["renal"]["produced_ml"]
+    assert any("mL of urine collected" in e["label"] for e in observed["action_summaries"])
+    before_state = json.loads(json.dumps(state))
+    with pytest.raises(CollectionRefused, match="RENAL_DIURETIC"):
+        order({"actions": [{"type": "diuretic", "agent": "furosemide", "dose_mg": 20, "route": "IV"}]}, 5)
+    assert ordinary._regions(state) == ordinary._regions(before_state)
+    # A refusal intentionally halts the session. Exercise the independent
+    # negative control from a separate restored checkpoint, not that session.
+    thermal_state = json.loads(json.dumps(before_state))
+    thermal_order = {"type": "antipyretic", "agent": "paracetamol", "dose_mg": 1000, "route": "IV"}
+    with pytest.raises(CollectionRefused, match="THERMAL_MEDICATION"):
+        ordinary.execute(thermal_state, {}, {"actions": [thermal_order]},
+                         [{**thermal_order, "_order_id": "t6:0"}], **config)
+    assert ordinary._regions(thermal_state) == ordinary._regions(before_state)
+
+
+def test_organ_model_real_learner_surface_and_observation(monkeypatch, tmp_path):
+    import json
+    import pilot_acceptance
+    import runtime_shadow_evidence as ev
+    from test_gi_ordinary_development import setup
+    from test_doses_by_solution_and_by_weight import start, submit
+    from laboratory_route import ordinary
+    if ev.core_lineage_verdict()["status"] != "CERTIFIED":
+        pytest.skip("requires explicit A9 certification-preview test plugin")
+    monkeypatch.setattr(pilot_acceptance, "gi_development_lineage", ev.core_lineage_verdict)
+    setup(monkeypatch)
+    case = "gi_bleed_57m"
+    initial = pilot_acceptance.Encounter(case).state
+    monkeypatch.setenv(ordinary.ASSISTED_FLAG, json.dumps({case: {
+        "delivered": {}, "withdrawals": {}, "organ_models": synthetic_organ_parameters(
+            initial["observable"]["temperature_c"])}}))
+    app = start(tmp_path, monkeypatch, case, "R2-05")
+    submit(app, "My working model is hemorrhage causing shock. My priority is to measure urine output. "
+                "Insert urinary catheter. I expect the collection to quantify urine production. "
+                "Reassess urine output in 30 minutes.")
+    state = app.session_state["state"]
+    assert state.get(ordinary.MARK), [w.value for w in app.warning]
+    records = state["hidden"]["core_organ_models"]
+    assert state["observable"]["temperature_c"] == round(records["thermal"]["temperature_c"], 1)
+    assert state["family_state"]["urine_ml"] == records["renal"]["produced_ml"]
+    assert records["respiratory_work"]["work_input_j_min"] > 0
+    evidence = app.session_state["management_trace"][-1]["common_core_development_v1"]
+    assert evidence["surface"][-1]["fields"]["organ_models"] == records
+    assert any("mL of urine collected" in e.get("label", "") for e in app.session_state["management_trace"][-1]["action_summaries"])

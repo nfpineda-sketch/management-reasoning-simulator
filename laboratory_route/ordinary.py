@@ -16,7 +16,7 @@ from laboratory_route.encounter import DevelopmentEncounter
 FLAG = "MRS_GI_ORDINARY_DEVELOPMENT"
 CONGESTION_FLAG = "MRS_GI_CONGESTION_WITNESS"
 ASSISTED_FLAG = "MRS_GI_ASSISTED_DELIVERY"
-ASSISTED_REPLAY_VERSION = "GI_RECEIPT_REPLAY_V5_ASSISTED"
+ASSISTED_REPLAY_VERSION = "GI_RECEIPT_REPLAY_V6_ASSISTED"
 MARK = "common_core_gi_development"
 SESSION = "_gi_ordinary_core_route"
 VERSION = "GI_ORDINARY_DEVELOPMENT_V1"
@@ -73,11 +73,16 @@ def assisted_configuration(state):
         case = state["encounter_spec"]["variant_id"]
         declaration = cases.get(case)
         if declaration is not None and (not isinstance(declaration, dict)
-                or set(declaration) not in ({"delivered", "withdrawals"}, {"delivered", "withdrawals", "pharmacology"})
+                or not {"delivered", "withdrawals"} <= set(declaration) <= {"delivered", "withdrawals", "pharmacology", "organ_models"}
                 or not all(isinstance(v, dict) for v in declaration.values())):
             raise ValueError("expected delivered and withdrawals mappings")
+        if declaration is not None:
+            thermal = declaration.get("organ_models", {}).get("thermal")
+            if thermal is not None and (thermal.get("arrival_c") != state["encounter_spec"]["clinical_case"]["observable"].get("temperature_c")
+                    or (state.get("sim_time") == 0 and thermal.get("arrival_c") != state["observable"].get("temperature_c"))):
+                raise ValueError("thermal arrival does not match the authored patient")
         return deepcopy(declaration)
-    except (ValueError, TypeError, KeyError) as exc:
+    except (ValueError, TypeError, KeyError, AttributeError) as exc:
         raise CollectionRefused("GI_ORDINARY_ASSISTED_CONFIGURATION_INVALID") from exc
 
 
