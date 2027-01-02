@@ -133,9 +133,14 @@ def test_hb_successor_keeps_gi_projection_except_explicit_core_readings():
         else:
             projected.append(node)
     assert family_branches == 2
+    retired_recovery = [n for n in projected if
+        isinstance(n, (ast.Assign, ast.If)) and
+        (ast.unparse(n).startswith("f['perfusion_recovered_min'] =")
+         or ast.unparse(n).startswith("if f['perfusion_recovered_min'] >="))]
+    assert len(retired_recovery) == 2
+    projected = [n for n in projected if n not in retired_recovery]
     old_text = ast.unparse(ast.Module(body=projected, type_ignores=[]))
     changes = {
-        "_perfusion_is_recovered(state)": "start_recovered",
         "f['hemoglobin'] -= fluid * g['hemodilution_g_dl_per_ml']": None,
         "f['hemoglobin'] += blood * 0.85": None,
         "f['hemoglobin'] - blood * 0.85": "start_hb",
@@ -147,15 +152,15 @@ def test_hb_successor_keeps_gi_projection_except_explicit_core_readings():
     for before, after in changes.items():
         assert old_text.count(before) == 1, before
         old_text = old_text.replace(before + "\n", "") if after is None else old_text.replace(before, after)
-    assert all(isinstance(n, ast.If) for n in new.body[1:5])
+    assert all(isinstance(n, ast.If) for n in new.body[1:4])
     assert ast.dump(ast.parse(old_text), include_attributes=False) == ast.dump(
-        ast.Module(body=new.body[5:], type_ignores=[]), include_attributes=False)
+        ast.Module(body=new.body[4:], type_ignores=[]), include_attributes=False)
 
 
 def test_surface_successor_reads_pressure_and_refill_once_without_legacy_calculation():
     from laboratory_route import surface
     tree = ast.parse(inspect.getsource(surface.surface))
-    for name, key in (("sbp", "sbp"), ("dbp", "dbp"), ("crt", "crt_s"), ("hr", "monitor_rate_bpm"), ("rr", "respiratory_rate"), ("spo2", "spo2")):
+    for name, key in (("sbp", "sbp"), ("dbp", "dbp"), ("crt", "crt_s"), ("hr", "monitor_rate_bpm"), ("rr", "respiratory_rate"), ("spo2", "spo2"), ("mental", "mental_status")):
         stores = [n for n in ast.walk(tree) if isinstance(n, ast.Name)
                   and n.id == name and isinstance(n.ctx, ast.Store)]
         assert len(stores) == 1
@@ -165,10 +170,10 @@ def test_surface_successor_reads_pressure_and_refill_once_without_legacy_calcula
     writes, = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
                and ast.unparse(n.func) == "o.update"]
     items = {k.arg: ast.unparse(k.value) for k in writes.keywords}
-    assert {k: items[k] for k in ("sbp", "dbp", "map", "crt", "hr", "respiratory_rate", "spo2")} == {
+    assert {k: items[k] for k in ("sbp", "dbp", "map", "crt", "hr", "respiratory_rate", "spo2", "mental_status")} == {
         "sbp": "sbp", "dbp": "dbp", "map": "readings['map']", "crt": "crt",
-        "hr": "hr", "respiratory_rate": "rr", "spo2": "spo2"}
-    forbidden = {"_surface", "_nitro_equivalent", "infusion_pressure_cost"}
+        "hr": "hr", "respiratory_rate": "rr", "spo2": "spo2", "mental_status": "mental"}
+    forbidden = {"_surface", "_nitro_equivalent", "infusion_pressure_cost", "_mental_after_recovery", "_level_with_margin", "_MENTAL_LADDER"}
     assert not forbidden.intersection(n.id for n in ast.walk(tree) if isinstance(n, ast.Name))
 
 
@@ -192,8 +197,14 @@ def test_surface_successor_is_sealed_gi_projection_with_only_declared_domain_cha
                 "f.get('vf_at') is not None", "family == 'bradycardia'"}
     found = [n for n in projected if isinstance(n, ast.If) and ast.unparse(n.test) in terminal]
     assert {ast.unparse(n.test) for n in found} == terminal
-    text = ast.unparse(ast.Module(body=[n for n in projected if n not in found], type_ignores=[]))
+    retired_mental = [n for n in projected if ast.unparse(n).startswith((
+        "raw_spo2, raw_sbp =", "anchor = f.get('consciousness_anchor')",
+        "if anchor:", "if sedation_steps and mental in _MENTAL_LADDER:"))]
+    assert len(retired_mental) == 4
+    text = ast.unparse(ast.Module(body=[n for n in projected if n not in found + retired_mental], type_ignores=[]))
     changes = {
+        "mental = str(base.get('mental_status', 'Alert'))": "mental = readings['mental_status']",
+        "mental, wob = airway_pharmacology.mental_and_effort(f)": "_, wob = airway_pharmacology.mental_and_effort(f)",
         "sbp = float(base.get('sbp', 110)) - (circulation - 1) * 45": "sbp = readings['sbp']",
         "dbp = float(base.get('dbp', 70)) - (circulation - 1) * 25": "dbp = readings['dbp']",
         "if family != 'pulmonary_edema':\n    sbp -= min(45, _nitro_equivalent(f) * 0.3)\n    dbp -= min(25, _nitro_equivalent(f) * 0.15)\n": "",
@@ -206,7 +217,7 @@ def test_surface_successor_is_sealed_gi_projection_with_only_declared_domain_cha
         "fio2 = max(f['oxygen_fio2'], 0.85 if f['bag_mask'] else 0.21)\noxygen_gain = max(0, fio2 - 0.21) * (30 if family not in {'opioid'} else 22)\n": "",
         "rr = max(GI_BLEED['rr_floor'], rr + (circulation - 1) * GI_BLEED['rr_per_circulation'])\nhr -= GI_BLEED['recovery_hr_relief'] * f.get('hemostasis_relief', 0.0)\n": "",
         "overload = transfusion_overload(state)\nif overload:\n    spo2 -= TRANSFUSION['spo2_per_unit'] * overload\n    rr += TRANSFUSION['rr_per_unit'] * overload\nspo2 += oxygen_gain\n": "",
-        "rr = max(4.0, rr - rr_cost)": "if rr_cost > 0:\n    raise CollectionRefused('GI_CORE_SURFACE_RESPIRATORY_SEDATION_UNRESOLVED')",
+        "rr = max(4.0, rr - rr_cost)": "if rr_cost > 0 or sedation_steps:\n    raise CollectionRefused('GI_CORE_SURFACE_RESPIRATORY_SEDATION_UNRESOLVED')",
         "equivalent = _epinephrine_equivalent(f)\n": "",
         "hr += min(EPINEPHRINE['max_hr'], EPINEPHRINE['hr_per_mcg_min'] * equivalent)\n": "",
         "spo2 = int(round(_clamp(spo2, 55, 99)))\n": "",

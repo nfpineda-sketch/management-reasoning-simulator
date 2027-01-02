@@ -7,26 +7,13 @@ consumed state must match the final settled episode before commit.
 """
 from copy import deepcopy
 
-import math
-
-from family_engine import MENTAL_RECOVERY, _perfusion_is_recovered
 from laboratory_route import collection, minute_hb, surface
 
 
-def recovery_reading(derived):
-    """Keep the authored recovery predicate, but give it core inputs only."""
-    fields = {key: derived.get(key) for key in ("sbp", "spo2", "crt_s")}
-    if type(derived.get("pulse_present")) is not bool:
-        raise collection.CollectionRefused("GI_CORE_RECOVERY_PULSE_UNAVAILABLE")
-    if derived["pulse_present"] and any(
-            isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
-            for value in fields.values()):
-        raise collection.CollectionRefused("GI_CORE_RECOVERY_INPUT_UNAVAILABLE")
-    # The no-pulse state cannot meet the inherited perfusion predicate.
-    recovered = derived["pulse_present"] and _perfusion_is_recovered({
-        "observable": {"sbp": fields["sbp"], "spo2": fields["spo2"], "crt": fields["crt_s"]}})
-    return {**fields, "pulse_present": derived["pulse_present"], "recovered": recovered,
-            "source": "COMMON_CORE_DEVELOPMENT"}
+def retired_clock(state):
+    family = state["family_state"]
+    return tuple((key, key in family, family.get(key)) for key in
+                 ("perfusion_recovered_min", "mental_recovered", "anchored_level"))
 
 
 class CoreHbMinutePort:
@@ -88,26 +75,17 @@ class CoreHbMinutePort:
             raise collection.CollectionRefused("GI_HB_PREFIX_REWROTE_CONSUMED_MINUTE")
         if candidate["family_state"]["hemoglobin"] != before.hb:
             raise collection.CollectionRefused("GI_HB_STATE_CHANGED_AFTER_CORE_READ")
-        recovery = recovery_reading(self.derived[now].to_dict())
-        f = candidate["family_state"]
-        previous_count = f.get("perfusion_recovered_min", 0)
-        previous_latch = bool(f.get("mental_recovered", False))
-        expected_count = max(0, previous_count + (1 if recovery["recovered"] else -1))
-        expected_latch = previous_latch or expected_count >= MENTAL_RECOVERY["delay_min"]
-        minute_hb.advance(candidate, start_hb=before.hb, end_hb=after.hb,
-                          start_recovered=recovery["recovered"])
+        clock = retired_clock(candidate)
+        minute_hb.advance(candidate, start_hb=before.hb, end_hb=after.hb)
+        if retired_clock(candidate) != clock:
+            raise collection.CollectionRefused("GI_CORE_RETIRED_RECOVERY_CLOCK_CHANGED")
         if candidate["family_state"]["hemoglobin"] != after.hb:
             raise collection.CollectionRefused("GI_HB_STATE_CHANGED_AFTER_CORE_READ")
-        if (f["perfusion_recovered_min"] != expected_count
-                or bool(f.get("mental_recovered", False)) != expected_latch):
-            raise collection.CollectionRefused("GI_CORE_RECOVERY_CLOCK_CHANGED")
-        recovery.update(start_count=previous_count, end_count=expected_count,
-                        start_latch=previous_latch, end_latch=expected_latch)
         self.readings.append({"start_minute": now, "end_minute": now + 1,
                               "start_digest": before.digest(), "end_digest": after.digest(),
                               "start_hb": before.hb, "end_hb": after.hb,
                               "source": "COMMON_CORE_DEVELOPMENT",
-                              "legacy_hb_calculated": False, "recovery_input": recovery})
+                              "legacy_hb_calculated": False, "legacy_recovery_clock_calculated": False})
 
     def publish_surface(self, candidate, parsed, summaries, requested_until):
         now = candidate["sim_time"]
@@ -117,7 +95,10 @@ class CoreHbMinutePort:
             self._course(candidate, parsed, summaries, requested_until)
         reading = surface.core_readings(self.derived[now].to_dict())
         digest = self.course.states[now].digest()
+        clock = retired_clock(candidate)
         surface.surface(candidate, reading)
+        if retired_clock(candidate) != clock:
+            raise collection.CollectionRefused("GI_CORE_RETIRED_RECOVERY_CLOCK_CHANGED")
         expected = {k: reading[v] for k, v in surface.OBSERVABLE_FIELDS.items()}
         if any(candidate["observable"].get(k) != v for k, v in expected.items()):
             raise collection.CollectionRefused("GI_CORE_SURFACE_CHANGED")
@@ -140,19 +121,11 @@ class CoreHbMinutePort:
         if (self.readings[0]["start_minute"] != self.before["sim_time"]
                 or self.readings[-1]["end_minute"] != end_minute):
             raise collection.CollectionRefused("GI_HB_MINUTE_COVERAGE_MISMATCH")
-        derived = final_course.derived()
         for reading in self.readings:
-            expected_recovery = recovery_reading(derived[reading["start_minute"]].to_dict())
-            if any(reading["recovery_input"].get(k) != value for k, value in expected_recovery.items()):
-                raise collection.CollectionRefused("GI_CORE_RECOVERY_DISAGREES_WITH_SETTLED_REPLAY")
             for side in ("start", "end"):
                 actual = final_course.states[reading[side + "_minute"]]
                 if (actual.digest() != reading[side + "_digest"]
                         or actual.hb != reading[side + "_hb"]):
                     raise collection.CollectionRefused("GI_HB_MINUTE_DISAGREES_WITH_SETTLED_REPLAY")
-        clock = self.readings[-1]["recovery_input"]
-        if (state["family_state"].get("perfusion_recovered_min") != clock["end_count"]
-                or bool(state["family_state"].get("mental_recovered", False)) != clock["end_latch"]):
-            raise collection.CollectionRefused("GI_CORE_RECOVERY_CLOCK_CHANGED")
         if state["family_state"]["hemoglobin"] != self.readings[-1]["end_hb"]:
             raise collection.CollectionRefused("GI_HB_STATE_CHANGED_AFTER_CORE_READ")

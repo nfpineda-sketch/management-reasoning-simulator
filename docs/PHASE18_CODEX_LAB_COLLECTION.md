@@ -680,3 +680,36 @@ desarrollo, no revisión clínica ni sucesión sellada del conjunto histórico
 de 3B. R2/R3 completos todavía requieren los otros dominios y R4 el
 mecanismo de sobrecarga; R5 se demuestra sobre el paquete candidato, no
 se muta el histórico.
+
+### Decimoctavo avance: categoría de consciencia gobernada por el núcleo
+
+El núcleo ya publica `consciousness_level` en las dos llegadas GI. En una
+sonda de cuatro tiempos por paciente y por condición (sin manejo / con
+volumen y solicitud de control de fuente), las 16 palabras del encuentro
+coincidieron con las 16 categorías traducidas del núcleo. Esto no
+demuestra equivalencia clínica. La ruta estrictamente docente adopta
+**la traducción candidata ya declarada** en `consciousness_reading`,
+junto con el índice, la categoría y la decisión abierta `C-D4`; no
+introduce corte ni término nuevo. Una categoría ausente o inválida
+rehúsa el turno. También se rehúsa sedación que cambie la palabra o FR,
+mientras no haya una representación equivalente en el núcleo.
+
+El antiguo contador de recuperación y la escalera por presión/SpO₂
+dejan de ejecutarse en esta ruta. Un control sintético mantiene la
+misma presión, relleno y SpO₂ y aplica las categorías 0,2,3,0,1:
+el encuentro debe seguir al núcleo, incluida la recuperación y la
+recaída, no a la escalera anterior. La guarda de sucesión exige que
+los campos del contador no se modifiquen; la reconciliación verifica
+la palabra al igual que los siete signos numéricos, contra el replay
+asentado. Una palabra corrupta o modificación del reloj retirado
+impide comprometer estado y decisiones. El recibo conserva explícito
+`legacy_recovery_clock_calculated: False`. Ninguna afirmación de
+equivalencia clínica ni concesión global se deriva de la prueba.
+
+Pruebas focalizadas: **40/40** con CPython 3.12.16. La proyección de
+fuentes selladas conserva todas las ramas restantes y comprueba
+explícitamente la retirada de la aritmética/lectores de consciencia.
+
+Reejecución estricta de R4/R5: **6/6 pruebas**, 104,37 s. Conserva las
+20 series independientes, los tres encuentros completos y el rehúso de
+sobrecarga, también tras transferir la consciencia.

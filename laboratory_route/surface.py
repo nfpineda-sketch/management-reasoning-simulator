@@ -1,4 +1,4 @@
-"""GI development surface successor for core vital signs and capillary refill.
+"""GI development surface successor for core vital signs, refill and consciousness.
 
 Other domains still use their inherited readers. No old surface is called
 and then repainted. The pulse/arrest mismatch refuses the development route.
@@ -6,14 +6,15 @@ and then repainted. The pulse/arrest mismatch refuses the development route.
 import math
 
 from laboratory_route.collection import CollectionRefused
+from runtime_shadow_families import consciousness_reading
 
 from family_engine import (
-    _MENTAL_LADDER, _RECOVERY_MARGIN, _case, _clamp, _level_with_margin, _mental_after_recovery, airway_pharmacology, antipyretics, transfusion_overload, work_of_breathing,
+    _case, _clamp, airway_pharmacology, antipyretics, transfusion_overload, work_of_breathing,
 )
 
 
 OBSERVABLE_FIELDS = {"sbp": "sbp", "dbp": "dbp", "map": "map", "crt": "crt_s",
-                     "hr": "monitor_rate_bpm", "respiratory_rate": "respiratory_rate", "spo2": "spo2"}
+                     "hr": "monitor_rate_bpm", "respiratory_rate": "respiratory_rate", "spo2": "spo2", "mental_status": "mental_status"}
 
 
 def core_readings(derived):
@@ -25,6 +26,10 @@ def core_readings(derived):
         raise CollectionRefused("GI_CORE_SURFACE_INPUT_UNAVAILABLE")
     if result["monitor_rate_bpm"] != result["pulse_rate_bpm"]:
         raise CollectionRefused("GI_CORE_SURFACE_RATE_DISSOCIATION_UNRESOLVED")
+    mental = consciousness_reading(derived)
+    if mental is None:
+        raise CollectionRefused("GI_CORE_CONSCIOUSNESS_LEVEL_UNAVAILABLE")
+    result.update(mental)
     return result
 
 
@@ -52,12 +57,12 @@ def surface(state, readings):
     hr = readings['monitor_rate_bpm']
     spo2 = readings['spo2']
     rr = readings['respiratory_rate']
-    mental = str(base.get('mental_status', 'Alert'))
+    mental = readings['mental_status']
     support = f['invasive'] or f['niv'] or f['bag_mask']
     effort = 1 + (circulation - 1)
     import analgesia
     sedation_steps, rr_cost = analgesia.sedation(state)
-    if rr_cost > 0:
+    if rr_cost > 0 or sedation_steps:
         raise CollectionRefused("GI_CORE_SURFACE_RESPIRATORY_SEDATION_UNRESOLVED")
     crt = readings['crt_s']
     perfusion = 'preserved' if crt < 2.6 else 'mildly impaired' if crt < 3.5 else 'impaired' if crt < 5.5 else 'severely impaired' if crt < 7 else 'critical'
@@ -67,26 +72,8 @@ def surface(state, readings):
         perfusion = str(base.get('peripheral_perfusion', perfusion))
     else:
         extremities = 'Warm' if crt < 3 else 'Cool' if crt < 5.5 else 'Cold'
-    raw_spo2, raw_sbp = (spo2, sbp)
-    anchor = f.get('consciousness_anchor')
-    if anchor:
-        previous = f.get('anchored_level', 0)
-        level = max(_level_with_margin(raw_sbp, [tuple(p) for p in anchor['sbp']], previous, _RECOVERY_MARGIN['sbp'], anchor['arrival']), _level_with_margin(raw_spo2, [tuple(p) for p in anchor['spo2']], previous, _RECOVERY_MARGIN['spo2'], anchor['arrival']))
-        f['anchored_level'] = level
-        if level >= 2:
-            mental = 'Obtunded'
-        elif level == 1 and mental == 'Alert':
-            mental = 'Drowsy'
-        elif family not in {'hypoglycemia', 'opioid'}:
-            mental = _mental_after_recovery(f, str(base.get('mental_status', 'Alert')), mental)
-    elif spo2 < 80 or sbp < 65:
-        mental = 'Obtunded'
-    elif (spo2 < 87 or sbp < 80) and mental == 'Alert':
-        mental = 'Drowsy'
-    elif family not in {'hypoglycemia', 'opioid'}:
-        mental = _mental_after_recovery(f, str(base.get('mental_status', 'Alert')), mental)
     if f['invasive']:
-        mental, wob = airway_pharmacology.mental_and_effort(f)
+        _, wob = airway_pharmacology.mental_and_effort(f)
     elif family == 'opioid':
         spontaneous_rr = 14 - (14 - float(base.get('respiratory_rate', 6))) * max(0, f['opioid'] - f['naloxone'])
         wob = 'Reduced' if spontaneous_rr < 10 else 'Normal'
@@ -97,8 +84,6 @@ def surface(state, readings):
         if family == 'pulmonary_edema' and effort < 1 and (not work_of_breathing.exhausted(f, support)):
             index = work_of_breathing.load_index(baseline_wob)
             wob = work_of_breathing.LEVELS[int(_clamp(round(index * effort), 0, 4))]
-    if sedation_steps and mental in _MENTAL_LADDER:
-        mental = _MENTAL_LADDER[max(0, _MENTAL_LADDER.index(mental) - sedation_steps)]
     o['temperature_c'] = antipyretics.temperature(f, float(base.get('temperature_c') or 37))
     pain_score = max(0.0, analgesia.pain(state) - antipyretics.relief(f))
     o['pain_score'] = round(pain_score, 1)

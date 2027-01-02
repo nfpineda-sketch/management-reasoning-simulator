@@ -9,7 +9,7 @@ import math
 from family_engine import (
     ANTICOAGULANT_TAU_MIN, BRONCHODILATOR_DECAY_PER_MIN, BRONCHODILATOR_ONSET_MIN,
     CONTINUOUS_NEBULIZER, EDEMA, EPINEPHRINE, GI_BLEED, KETAMINE, MAGNESIUM,
-    MENTAL_RECOVERY, SEDATION_BP_TAU_MIN, TRANSFUSION, TRANSFUSION_OVERLOAD_TEXT,
+    SEDATION_BP_TAU_MIN, TRANSFUSION, TRANSFUSION_OVERLOAD_TEXT,
     _advance_deliveries, _clamp, _gi_bleeding_fraction, _haemorrhage_active,
     airway_pharmacology, transfusion_overload,
     urine_output, work_of_breathing,
@@ -18,7 +18,7 @@ from laboratory_route import source_control
 from laboratory_route.collection import CollectionRefused
 
 
-def advance(state, *, start_hb, end_hb, start_recovered):
+def advance(state, *, start_hb, end_hb):
     """Advance GI logistics and still-legacy domains, without legacy Hb arithmetic.
 
     The two Hb readings are supplied by the common core at actual minute
@@ -30,8 +30,6 @@ def advance(state, *, start_hb, end_hb, start_recovered):
     if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v <= 0
            for v in (start_hb, end_hb)):
         raise CollectionRefused("GI_HB_MINUTE_VALUE_UNAVAILABLE")
-    if type(start_recovered) is not bool:
-        raise CollectionRefused("GI_CORE_RECOVERY_READING_UNAVAILABLE")
     if source_control.due(state):
         raise CollectionRefused("GI_HB_MINUTE_SOURCE_NOT_SETTLED")
     f, family = state["family_state"], state["engine_family"]
@@ -46,14 +44,6 @@ def advance(state, *, start_hb, end_hb, start_recovered):
             "label": (f"The {observation['hours']:g} h of emergency department observation ordered at "
                       f"{observation['ordered_at']} min are complete. What happened in them is in the "
                       "record; a discharge is still a decision of its own.")})
-    # A minute of recovered perfusion counts, a minute without it discounts: a
-    # one-mmHg wobble around the threshold must not restart the half hour. Once
-    # the half hour is complete the patient is awake, and only a real
-    # deterioration puts them back down, through the rules that already do that.
-    f["perfusion_recovered_min"] = max(0, f.get("perfusion_recovered_min", 0)
-                                       + (1 if start_recovered else -1))
-    if f["perfusion_recovered_min"] >= MENTAL_RECOVERY["delay_min"]:
-        f["mental_recovered"] = True
     if f.get("deliveries"):
         # Timed volume runs at its own rate; any untimed bolus keeps running alongside.
         timed_remaining = {kind: sum(item["amount"] - item["delivered"] for item in f["deliveries"]

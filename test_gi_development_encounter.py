@@ -318,14 +318,10 @@ def test_core_hb_owns_each_actual_minute_with_delayed_order_and_activity(case, m
     assert all(r["source"] == "COMMON_CORE_DEVELOPMENT" and not r["legacy_hb_calculated"] for r in readings)
     final_input = enc.shadow.runner.replay_input().to_dict()["scenario"]
     course, _, _ = enc.shadow.replay_primitive()(final_input)
-    from laboratory_route.minute_port import recovery_reading
     derived = course.derived()
     for receipt, state in zip(readings, course.states[1:]):
         assert (receipt["end_digest"], receipt["end_hb"]) == (state.digest(), state.hb)
-        expected = recovery_reading(derived[receipt["start_minute"]].to_dict())
-        proof = receipt["recovery_input"]
-        assert {k: proof[k] for k in expected} == expected
-        assert proof["end_count"] == max(0, proof["start_count"] + (1 if expected["recovered"] else -1))
+        assert receipt["legacy_recovery_clock_calculated"] is False
     assert enc.state["family_state"]["hemoglobin"] == course.states[-1].hb
     from laboratory_route.surface import core_readings, OBSERVABLE_FIELDS
     surfaces = first["development_core_surface"] + second["development_core_surface"]
@@ -334,9 +330,9 @@ def test_core_hb_owns_each_actual_minute_with_delayed_order_and_activity(case, m
         i = receipt["minute"]
         assert receipt["fields"] == core_readings(derived[i].to_dict())
         assert receipt["state_digest"] == course.states[i].digest()
-    assert set(OBSERVABLE_FIELDS) == {"sbp","dbp","map","crt","hr","respiratory_rate","spo2"}
+    assert set(OBSERVABLE_FIELDS) == {"sbp","dbp","map","crt","hr","respiratory_rate","spo2","mental_status"}
     assert {k: enc.state["observable"][k] for k in OBSERVABLE_FIELDS} == {
-        k: derived[-1].to_dict()[v] for k,v in OBSERVABLE_FIELDS.items()}
+        k: core_readings(derived[-1].to_dict())[v] for k,v in OBSERVABLE_FIELDS.items()}
     assert len(set(r["end_hb"] for r in readings)) > 1
     assert len(enc.entries) == 1 and len(enc.activities) == 1
 
@@ -363,36 +359,30 @@ def test_hb_successor_does_not_consume_prior_legacy_hb():
     a, b = deepcopy(enc.state), deepcopy(enc.state)
     b["family_state"]["hemoglobin"] = 16.0
     for state in (a, b):
-        minute_hb.advance(state, start_hb=6.7, end_hb=6.65, start_recovered=False)
+        minute_hb.advance(state, start_hb=6.7, end_hb=6.65)
     assert a == b and a["family_state"]["hemoglobin"] == 6.65
 
 
-def test_gi_recovery_clock_uses_core_predicate_not_legacy_observation():
-    from laboratory_route import minute_hb
+def test_gi_consciousness_obeys_core_category_not_legacy_observation():
+    from laboratory_route import surface
     enc = DevelopmentEncounter(CASES[0])
     enc.order("Reassess in 1 minute.")
-    a, b = deepcopy(enc.state), deepcopy(enc.state)
-    for state in (a, b):
-        state["observable"].update(sbp=130, spo2=99, crt=2)
-        state["family_state"]["perfusion_recovered_min"] = 0
-    minute_hb.advance(a, start_hb=6.7, end_hb=6.65, start_recovered=False)
-    minute_hb.advance(b, start_hb=6.7, end_hb=6.65, start_recovered=True)
-    assert a["family_state"]["perfusion_recovered_min"] == 0
-    assert b["family_state"]["perfusion_recovered_min"] == 1
-
-
-def test_recovery_reading_reuses_thresholds_and_refuses_incomplete_pulsatile_input():
-    from laboratory_route.minute_port import recovery_reading
-    g = fe.MENTAL_RECOVERY
-    d = {"pulse_present": True, "sbp": g["sbp"], "spo2": g["spo2"], "crt_s": g["crt_s"]}
-    # Preserve the exact strictness of the existing inequalities.
-    assert not recovery_reading(d)["recovered"]
-    d["crt_s"] -= 0.01
-    assert recovery_reading(d)["recovered"]
-    assert not recovery_reading(dict(d, pulse_present=False))["recovered"]
-    for key in ("sbp", "spo2", "crt_s"):
-        with pytest.raises(CollectionRefused, match="GI_CORE_RECOVERY_INPUT_UNAVAILABLE"):
-            recovery_reading(dict(d, **{key: None}))
+    readings = {"sbp": 130, "dbp": 80, "map": 97, "spo2": 99, "crt_s": 2,
+                "monitor_rate_bpm": 80, "pulse_rate_bpm": 80, "respiratory_rate": 20,
+                "pulse_present": True}
+    # Even with the old pressure/oxygen recovery threshold satisfied, the
+    # explicit core level controls the actual state and does not latch.
+    for level in (0, 2, 3, 0, 1):
+        values = surface.core_readings({**readings, "consciousness_level": level})
+        before = deepcopy(enc.state["family_state"])
+        surface.surface(enc.state, values)
+        assert enc.state["observable"]["mental_status"] == fe._NAME_OF[level]
+        assert values["open_decision"] == "C-D4"
+        for key in ("mental_recovered", "perfusion_recovered_min", "anchored_level"):
+            assert enc.state["family_state"].get(key) == before.get(key)
+    for invalid in (None, -1, 4, True, 1.5):
+        with pytest.raises(CollectionRefused, match="GI_CORE_CONSCIOUSNESS_LEVEL_UNAVAILABLE"):
+            surface.core_readings({**readings, "consciousness_level": invalid})
 
 
 def test_corrupted_recovery_clock_refuses_whole_encounter(monkeypatch):
@@ -403,14 +393,15 @@ def test_corrupted_recovery_clock_refuses_whole_encounter(monkeypatch):
     original = minute_hb.advance
     def corrupt(*args, **kwargs):
         original(*args, **kwargs)
-        args[0]["family_state"]["perfusion_recovered_min"] += 1
+        args[0]["family_state"]["perfusion_recovered_min"] = 999
     monkeypatch.setattr(minute_hb, "advance", corrupt)
-    with pytest.raises(CollectionRefused, match="GI_CORE_RECOVERY_CLOCK_CHANGED"):
+    with pytest.raises(CollectionRefused, match="GI_CORE_RETIRED_RECOVERY_CLOCK_CHANGED"):
         enc.order("Reassess in 3 minutes.")
     assert enc.state == before and not enc.entries
 
 
-def test_corrupted_core_surface_is_not_published(monkeypatch):
+@pytest.mark.parametrize("field,value", [("sbp", -1), ("mental_status", "NOT_A_CORE_CATEGORY")])
+def test_corrupted_core_surface_is_not_published(monkeypatch, field, value):
     from laboratory_route import surface
     enc = DevelopmentEncounter(CASES[0], require_certified=True, core_source_control=True,
                                core_hb_minute=True, bound_tone=True)
@@ -418,7 +409,7 @@ def test_corrupted_core_surface_is_not_published(monkeypatch):
     original = surface.surface
     def corrupt(*args, **kwargs):
         original(*args, **kwargs)
-        args[0]["observable"]["map"] += 10
+        args[0]["observable"][field] = value
     monkeypatch.setattr(surface, "surface", corrupt)
     with pytest.raises(CollectionRefused, match="GI_CORE_SURFACE_CHANGED"):
         enc.order("Reassess in 3 minutes.")
@@ -429,8 +420,13 @@ def test_core_surface_refuses_terminal_ambiguity_and_missing_values():
     from laboratory_route import surface
     d = {"pulse_present": True, "sbp": 92, "dbp": 55, "map": 66.5, "crt_s": 4.1,
          "monitor_rate_bpm": 120, "pulse_rate_bpm": 120, "respiratory_rate": 23, "spo2": 95}
-    assert surface.core_readings(d) == {k: v for k, v in d.items() if k != "pulse_present"}
-    for key in (k for k in d if k != "pulse_present"):
+    numeric = d.copy()
+    d["consciousness_level"] = 0
+    read = surface.core_readings(d)
+    assert {k: read[k] for k in numeric if k != "pulse_present"} == {
+        k: v for k, v in numeric.items() if k != "pulse_present"}
+    assert read["mental_status"] == "Alert" and read["open_decision"] == "C-D4"
+    for key in (k for k in numeric if k != "pulse_present"):
         with pytest.raises(CollectionRefused, match="GI_CORE_SURFACE_INPUT_UNAVAILABLE"):
             surface.core_readings(dict(d, **{key: None}))
     with pytest.raises(CollectionRefused, match="GI_CORE_SURFACE_REQUIRES_PULSE"):
