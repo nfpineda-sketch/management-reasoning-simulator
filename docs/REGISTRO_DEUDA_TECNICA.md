@@ -20778,3 +20778,32 @@ del paciente **que sigue sangrando baja** de 26,37 a 24,27, por debajo de la de 
 **Criterio de retiro:** que la frecuencia del núcleo separe a un paciente tratado de uno que sigue sangrando en el
 mismo orden de magnitud que la heredada, **y** que suba en el paciente que empeora. Las dos cosas dependen de
 `TD-3100` y `TD-3102`, no de una bandera ni de un dominio registrado.
+
+### `TD-3350` · **cerrada el mismo día**: el bloque de aislamiento no corría una de sus tres guardas
+
+**Cómo se halló.** Por un fallo real, no por una revisión. El paquete `laboratory_route` —la ruta del núcleo del
+laboratorio, de la línea de control de la fuente— lee la región del laboratorio a propósito, y eso rompe
+`test_laboratory_write_site.py::test_d4`. El merge `03a59f80` se **publicó con esa guarda en rojo**, y al integrar
+la línea siguiente salió a la luz.
+
+**Las dos causas, separadas.** La primera es mía: compuse el bloque de verificación de ese merge **de memoria** en
+vez de preguntárselo al selector, y la lista que usé no incluía ese archivo. La segunda es del selector y es la que
+importa: para ese diff **sí** pedía el bloque de aislamiento, y el bloque sólo contenía
+`test_shadow_core_isolation.py` y `test_phase3_site_isolation.py`. Pedir el bloque **no hacía correr la guarda** —
+exactamente el defecto que `TD-866` midió en el bloque del censo, repetido una clase más allá.
+
+**Qué se reparó.** `test_laboratory_write_site.py` entra en `CONTENIDO[BLOQUE_AISLAMIENTO]`, que es donde viven las
+guardas de su clase, y el caso real entra en `CASOS_REALES` con la guarda que rompió, de modo que
+`test_b1` lo mide de aquí en adelante. Medido antes y después: para el diff de ese paquete el selector pasa de **no**
+pedir `test_laboratory_write_site.py` a pedirlo.
+
+**Y la exención que faltaba.** `laboratory_route` se declara en `DEVELOPMENT_ONLY_PACKAGES`, la única declaración de
+esa clase, porque ningún módulo fuera del código de prueba lo importa (**0 importadores**, medido). No debilita la
+guarda: la mordida está comprobada en la otra dirección —un archivo de producción que lo importe pone rojas **dos**
+pruebas, y retirarlo las devuelve a verde—.
+
+**Qué NO resuelve.** Que el bloque obligatorio se componga a mano sigue siendo posible: el selector existe y nada
+obliga a consultarlo. Comprobar que un bloque ejecutado coincide con el que el selector pide para ese diff exigiría
+registrar la corrida, y eso no está implementado.
+
+**Criterio de retiro:** cuando el bloque de aislamiento deje de existir como bloque separado.

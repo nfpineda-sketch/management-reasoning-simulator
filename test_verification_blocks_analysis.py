@@ -81,7 +81,13 @@ CONTENIDO = {
                         # byte con su generador y reconstruye el documento del antecesor, así que va en el mismo
                         # bloque que la del antecesor.
                         "test_decision_reconciliation_successor.py"),
-    BLOQUE_AISLAMIENTO: ("test_shadow_core_isolation.py", "test_phase3_site_isolation.py"),
+    # *[2027-01-02: se anade `test_laboratory_write_site.py`, que es una guarda de **esta misma clase** --ningun
+    # lector de la aplicacion lee la region del laboratorio-- y faltaba. Lo hallo un fallo real: el paquete nuevo
+    # `laboratory_route` la rompio, el selector SI pidio este bloque para ese diff, y el bloque no corria el archivo
+    # que la guarda vive, asi que el merge `03a59f80` se publico con `test_d4` en rojo. Es exactamente el defecto
+    # que `TD-866` midio en el bloque del censo --pedir el bloque no hacia correr la guarda-- repetido aqui.]*
+    BLOQUE_AISLAMIENTO: ("test_shadow_core_isolation.py", "test_phase3_site_isolation.py",
+                         "test_laboratory_write_site.py"),
     #: Las trece guardas byte a byte que no estaban en ningún bloque. Se derivan del censo de documentos derivados,
     #: no se escriben a mano: así, un documento generado nuevo entra solo y no queda fuera en silencio.
     BLOQUE_DOCUMENTOS: tuple(sorted({dato["guarda"].split("::")[0] for dato in dd.GENERADOS.values()
@@ -391,6 +397,15 @@ def ordenes(rutas, nuevas=()) -> tuple:
 #: Los casos reales de esta jornada con los que se comprueba que el selector no se equivoca. Material medido, no
 #: inventado: cada entrada es un cambio que ocurrió y se sabe si rompió una guarda o no.
 CASOS_REALES = (
+    # 2027-01-02: el caso que destapo el hueco del bloque de aislamiento. El paquete `laboratory_route` lee la
+    # region del laboratorio a proposito; el selector pedia el bloque de aislamiento y el bloque no corria la
+    # guarda que ese paquete rompe, de modo que la guarda se publico en rojo. No pide el censo: el paquete es de
+    # solo desarrollo y no mueve el censo de modulos raiz, medido.
+    {"nombre": "2027-01-02: un paquete nuevo que lee la region del laboratorio",
+     "rutas": ("laboratory_route/__init__.py", "test_gi_laboratory_route.py"),
+     "nuevas": ("laboratory_route/__init__.py",), "rompio_la_guarda": True,
+     "guarda_que_rompio": "test_laboratory_write_site.py", "pide_el_censo": False,
+     "pide_aislamiento": True},
     {"nombre": "TD-548: se anade un modulo raiz nuevo", "rutas": ("lactate_candidate.py",),
      "nuevas": ("lactate_candidate.py",), "rompio_la_guarda": True,
      "guarda_que_rompio": "test_integration_cost.py"},

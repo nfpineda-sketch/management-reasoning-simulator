@@ -563,7 +563,7 @@ RANGOS_RESERVADOS = {
     # pruebas: es que vuelva a haber huecos, que es para lo que el diccionario los declara por adelantado cuando
     # varias lineas trabajan la misma noche. Se abren cuatro, **al final y debajo de todo**, que es el orden que la
     # nota de arriba midio como unico seguro.]*
-    (3350, 3399): None,
+    (3350, 3399): "phase-17-verification-blocks",  # TD-3350: el bloque de aislamiento y su guarda
     (3400, 3449): None,
     (3450, 3499): None,
     (3500, 3549): None,
