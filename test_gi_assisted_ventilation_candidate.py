@@ -505,7 +505,7 @@ def test_airway_effect_observations_separate_hypnosis_movement_and_analgesia():
     from laboratory_route.collection import CollectionRefused
     def event(identity, kind, minute, agent, operation=None):
         return MirroredAction(identity, minute, kind, {"agent": agent, "operation": operation},
-                              {"type": kind, "label": "synthetic executed receipt"}, .6,
+                              {"type": kind, "agent": agent, "label": "synthetic executed receipt"}, .6,
                               ledger_order_id=identity)
     events = [event("hyp", "procedural_sedation", 1, "synthetic hypnotic"),
               event("motor", "neuromuscular_blockade", 1, "synthetic blocker"),
@@ -515,9 +515,17 @@ def test_airway_effect_observations_separate_hypnosis_movement_and_analgesia():
     witnesses = {"hyp": {"axis": "hypnosis", "observed_onset_min": 2, "observed_resolution_min": 4},
                  "motor": {"axis": "motor_block", "observed_onset_min": 2, "observed_resolution_min": 7},
                  "pain": {"axis": "analgesia", "observed_onset_min": 3, "observed_resolution_min": None}}
-    a = airway_effect_observation(events, witnesses, 3, delivered_support=witness())
+    # Produce the supported boundary with the actual core, not the
+    # prescription/test contributor that requests delivered settings.
+    anchors, disease, profile = data("gi_bleed_57m")
+    course = run(anchors, (*disease, witness(start_minute=0)), 8, profile)
+    def delivered(minute):
+        active = course.states[minute].assisted_support
+        return {**active.to_dict(), "alveolar_l_min": active.alveolar_l_min,
+                "relative_venous_return": active.relative_venous_return}
+    a = airway_effect_observation(events, witnesses, 3, delivered_support=delivered(3))
     assert a["active"] == {"hypnosis": True, "motor_block": True, "analgesia": True}
-    b = airway_effect_observation(events, witnesses, 5, delivered_support=witness())
+    b = airway_effect_observation(events, witnesses, 5, delivered_support=delivered(5))
     assert not b["active"]["hypnosis"] and b["active"]["motor_block"]
     assert b["consciousness_assessment"] == "MOTOR_RESPONSE_UNASSESSABLE_AWARENESS_UNKNOWN"
     assert b["pain_assessment"] == "BEHAVIORAL_RESPONSE_UNASSESSABLE"
@@ -536,6 +544,11 @@ def test_airway_effect_observations_separate_hypnosis_movement_and_analgesia():
                                   5, delivered_support=None)
     with pytest.raises(CollectionRefused):
         airway_effect_observation(events, {}, 5, delivered_support=None)
+    with pytest.raises(CollectionRefused, match="REQUIRES_DELIVERED_CORE_READING"):
+        airway_effect_observation(events, witnesses, 5, delivered_support=witness())
+    corrupt = [replace(events[0], receipt={**events[0].receipt, "agent": "another agent"}), *events[1:]]
+    with pytest.raises(CollectionRefused, match="SETTLED_RECEIPT_AND_WITNESS_REQUIRED"):
+        airway_effect_observation(corrupt, witnesses, 5, delivered_support=delivered(5))
 
 
 def test_withdrawal_reader_is_narrow_and_not_a_readiness_decision():

@@ -243,7 +243,7 @@ def parse_explicit_withdrawal(text):
     The ordinary reasoning gate and ledger remain responsible for execution.
     """
     import re
-    match = re.fullmatch(r"\s*Extubate to room air\.\s*Reassess in ([1-9][0-9]*) minutes?\.\s*", text, re.I)
+    match = re.fullmatch(r"\s*Extubate to room air\.\s*Reassess in ([1-9][0-9]{0,2}) minutes?\.\s*", text, re.I)
     if not match:
         return None
     delay = int(match[1])
@@ -288,6 +288,14 @@ def airway_effect_observation(mirrored, witnesses_by_order, minute, *, delivered
     """
     if type(minute) is not int or minute < 0:
         raise CollectionRefused("GI_AIRWAY_EFFECT_MINUTE_INVALID")
+    # This port consumes the existing runner's *delivered* state reading,
+    # not the ventilator order or an AssistedVentilation contributor.
+    if delivered_support is not None and (
+            not isinstance(delivered_support, dict)
+            or not str(delivered_support.get("source_key") or "").startswith("intervention:")
+            or not _positive(delivered_support.get("alveolar_l_min"))
+            or not _positive(delivered_support.get("relative_venous_return"))):
+        raise CollectionRefused("GI_AIRWAY_EFFECT_REQUIRES_DELIVERED_CORE_READING")
     axes = {"hypnosis": [], "motor_block": [], "analgesia": []}
     seen = set()
     for event in mirrored:
@@ -298,7 +306,8 @@ def airway_effect_observation(mirrored, witnesses_by_order, minute, *, delivered
         receipt, action = event.receipt, event.action
         # A stop order is a logistical event, not evidence of recovery.
         if (event.kind == "sedation_infusion" and action.get("operation") == "stop"):
-            if not identity or identity in seen or receipt.get("type") != event.kind or not receipt.get("label"):
+            if (not identity or identity in seen or receipt.get("type") != event.kind or not receipt.get("label")
+                    or not action.get("agent") or receipt.get("agent") != action["agent"]):
                 raise CollectionRefused("GI_AIRWAY_EFFECT_SETTLED_RECEIPT_REQUIRED")
             seen.add(identity)
             continue
@@ -307,6 +316,7 @@ def airway_effect_observation(mirrored, witnesses_by_order, minute, *, delivered
                      {"hypnosis", "analgesia"})
         if (not identity or identity in seen or receipt.get("type") != event.kind
                 or not receipt.get("label") or not action.get("agent")
+                or receipt.get("agent") != action["agent"]
                 or not isinstance(witness, dict)
                 or set(witness) != {"axis", "observed_onset_min", "observed_resolution_min"}
                 or witness["axis"] not in permitted):

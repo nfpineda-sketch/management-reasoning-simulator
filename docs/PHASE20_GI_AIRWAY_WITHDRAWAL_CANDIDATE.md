@@ -28,13 +28,14 @@ posterior se informa como no modelado. No se equipara eso con recuperación.
 ## Sedación, bloqueo y analgesia
 
 La lectura candidata `airway_effect_observation` liga cada observación
-a un recibo ejecutado y exige inicio y resolución observados (resolución
+a un recibo ejecutado con agente coincidente, y exige inicio y resolución observados (resolución
 desconocida permanece abierta). Hipnosis, bloqueo motor y analgesia son
 coordenadas independientes; acabar una infusión no demuestra recuperación.
 No se interpreta inmovilidad como hipnosis ni como ausencia de dolor. Los
 testigos del ensayo son sintéticos; no se infieren efectos de una dosis o de
 un agente. La observación no tiene autoridad de escritura y no declara efectos
-hemodinámicos ni ventilación espontánea. No se promueve el modelo de fármacos
+hemodinámicos ni ventilación espontánea. La lectura de asistencia debe proceder del estado entregado del núcleo; el mero
+contribuidor de prescripción no es testigo. No se promueve el modelo de fármacos
 a A9: hace falta una representación de los efectos sobre impulso, movimiento
 y circulación, además de las condiciones de retirada. La ruta transaccional
 rechaza explícitamente las órdenes aún no representadas antes de llamar al
