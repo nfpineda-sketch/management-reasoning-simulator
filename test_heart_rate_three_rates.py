@@ -426,8 +426,15 @@ def test_g1_no_se_abrio_ninguna_enmienda_y_el_nucleo_no_se_toco():
     assert rs.COMMON_CORE_RUNTIME_AUTHORITY is False
     ids = [version.version_id for version in rs.CORE_LINEAGE]
     assert h.MEASURED_ON_CORE_STAGE in ids, "la etapa sobre la que esto se mide está en el linaje"
-    assert h.THE_AMENDMENT_NOT_OPENED not in ids, "y la novena NO se abrió"
-    assert ids[-1] == h.MEASURED_ON_CORE_STAGE, "la octava sigue siendo la cabeza del linaje"
+    # The rate study made no amendment. A later A9 exists for assisted
+    # ventilation, not for this rate study; its predecessor is still A8.
+    from test_core_stage import stage
+    if h.THE_AMENDMENT_NOT_OPENED in ids:
+        ninth = stage(h.THE_AMENDMENT_NOT_OPENED)
+        assert ninth.PREDECESSOR == h.MEASURED_ON_CORE_STAGE
+        assert ninth.amendment_8_digest_now() == next(v.digest for v in rs.CORE_LINEAGE if v.version_id == h.MEASURED_ON_CORE_STAGE)
+    else:
+        assert ids[-1] == h.MEASURED_ON_CORE_STAGE
 
 
 def test_g2_las_tres_palancas_que_la_region_necesita_ya_estaban_certificadas():
@@ -465,14 +472,19 @@ def test_g4_ningun_archivo_del_nucleo_cambio_en_esta_rama():
     import pathlib
     import runtime_shadow as rs
     root = pathlib.Path(__file__).resolve().parent
-    sources = {path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
-               for path in sorted((root / "clinical_core").rglob("*.py"))
-               if "__pycache__" not in path.parts and path.is_file() and not path.name.startswith(".")}
-    assert len(sources) == 156, "las 156 fuentes de la octava enmienda"
-    digest = hashlib.sha256(json.dumps(sources, sort_keys=True).encode()).hexdigest()
-    stage = next(version for version in rs.CORE_LINEAGE
-                 if version.version_id == h.MEASURED_ON_CORE_STAGE)
-    assert digest == stage.digest == "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b"
+    from test_core_stage import NEWEST, through_the_newest
+    measured = next(version for version in rs.CORE_LINEAGE
+                    if version.version_id == h.MEASURED_ON_CORE_STAGE)
+    if rs.CORE_LINEAGE[-1].version_id == h.MEASURED_ON_CORE_STAGE:
+        sources = {path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+                   for path in sorted((root / "clinical_core").rglob("*.py"))
+                   if "__pycache__" not in path.parts and path.is_file() and not path.name.startswith(".")}
+        assert len(sources) == 156
+        digest = hashlib.sha256(json.dumps(sources, sort_keys=True).encode()).hexdigest()
+    else:
+        digest = through_the_newest("amendment_8_digest_now")
+    assert digest == measured.digest == "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b"
+
 
 
 def test_g5_la_capa_declara_lo_que_no_hace_y_la_huella_es_estable():

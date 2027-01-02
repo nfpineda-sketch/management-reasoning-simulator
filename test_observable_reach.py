@@ -378,7 +378,7 @@ def test_e3_la_vista_nunca_devuelve_el_valor_del_nucleo_comun_a_un_lector():
 def test_e4_no_se_registro_ningun_dominio_ni_se_eligio_ninguna_magnitud():
     """El diff de esta línea no toca el registro de dominios, el núcleo, el lector ni `family_engine.py`."""
     import subprocess
-    done = subprocess.run(["git", "diff", "--name-only", "origin/phase-13-integration...HEAD"],
+    done = subprocess.run(["git", "diff", "--name-only", "3510e29baffb92c19617161b4cc8a31d4706636a..d64ad64b9ace047cf1d7fc5d0d0f3173f6b73837"],
                           cwd=str(ROOT), capture_output=True, text=True)
     if done.returncode != 0:
         pytest.skip(f"el commit base no está disponible en este árbol: {done.stderr.strip()[:200]}")

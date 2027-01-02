@@ -63,7 +63,13 @@ def ordinary_scope(monkeypatch):
     verdict = evidence.core_lineage_verdict()
     if not verdict["ok"]:
         pytest.skip("Requires certified lineage or explicit A9 certification-preview test plugin")
-    monkeypatch.setattr(pilot_acceptance, "gi_development_lineage", evidence.core_lineage_verdict)
+    # Under a real certified lineage the actual application gate must open
+    # without any monkeypatch. Only the explicit test plugin may exercise
+    # the proposed route while the candidate is still being certified.
+    if getattr(evidence.successor_status, "real", None) is not None:
+        monkeypatch.setattr(pilot_acceptance, "gi_development_lineage", evidence.core_lineage_verdict)
+    else:
+        assert pilot_acceptance.gi_development_lineage()["ok"]
     setup(monkeypatch)
     monkeypatch.delenv(ordinary.ASSISTED_FLAG, raising=False)
     monkeypatch.delenv(ordinary.CONGESTION_FLAG, raising=False)

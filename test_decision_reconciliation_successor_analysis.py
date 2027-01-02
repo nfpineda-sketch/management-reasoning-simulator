@@ -407,6 +407,8 @@ EJE_CLINICO: dict = {
                                 "del propio mensaje —umbral y permanencia— y **no se recomienda**, así que lo que "
                                 "queda es un juicio sobre una limitación y, aparte, una decisión arquitectónica "
                                 "sobre el sondeo, que no es una magnitud"),
+    "C-D35": (REVISION_CLINICA, "la elección provisional está medida; queda la revisión humana de los tres puntos."),
+    "C-D37": (AMBAS_CLINICAS, "para declarar volumen individual haría falta una magnitud; para reconocer la limitación de familia hace falta revisión humana."),
     "C-L1": (REVISION_CLINICA, "las tres limitaciones están declaradas y lo que falta es que alguien las juzgue; "
                                "`CONSCIOUSNESS_UNDER_TONE_UNRESOLVED` sigue abierta"),
     "F-1b": (MAGNITUDES, "«exige decidir contra qué PO2 de extremo capilar se mide una extracción máxima»"),

@@ -234,7 +234,7 @@ def test_e1_el_nucleo_la_calcula_y_la_vista_que_una_pantalla_leeria_sigue_sin_ll
     assert "paco2" not in campos and "ph" not in campos
     assert "paco2" in dv.Respiration.__dataclass_fields__
     found = p12.who_could_read_it()
-    assert found["importers_outside_test_code"]["runtime_respiratory_view"] == ()
+    assert found["importers_outside_test_code"]["runtime_respiratory_view"] == ("gi_acid_lactate/__init__.py",)
 
 
 def test_e2_el_censo_de_fidelidad_del_arribo():

@@ -129,10 +129,12 @@ def test_b2_el_que_no_se_puede_invocar_muerde_en_el_mecanismo_del_que_depende():
     negativa sea el del linaje.
     """
     got = s.ensemble_refusal_under_each_reading()
-    assert got["real_refuses"] is False and got["real_witnesses"] == 3, got
-    assert got["falsified_refuses"] is True and got["falsified_witnesses"] == 0, got
-    assert "not a certified member" in got["falsified_reason"], got
-    assert "CANDIDATE" in got["falsified_reason"], got
+    from test_core_stage import declared_active_status
+    refused, accepted = ("falsified", "real") if declared_active_status() == rs.CERTIFIED else ("real", "falsified")
+    assert got[accepted + "_refuses"] is False and got[accepted + "_witnesses"] == 3, got
+    assert got[refused + "_refuses"] is True and got[refused + "_witnesses"] == 0, got
+    assert "not a certified member" in got[refused + "_reason"], got
+    assert "CANDIDATE" in got[refused + "_reason"], got
     assert got["the_failure_it_publishes"] == "CoreLineageNotCertified"
 
 
@@ -170,8 +172,9 @@ def test_c2_dos_lecturas_dan_dos_entradas_y_el_valor_no_se_reusa():
     y las tres afirmaciones que lo sostienen (dos entradas, el valor se mueve, la primera vuelve) no se tocan.
     """
     got = s.cache_keys_on_the_reading()
-    assert got["real_reading"] == "CERTIFIED", got
-    assert got["falsified_reading"] == "CANDIDATE", got
+    from test_core_stage import declared_active_status
+    assert got["real_reading"] == declared_active_status(), got
+    assert {got["real_reading"], got["falsified_reading"]} == {"CERTIFIED", "CANDIDATE"}, got
     assert got["the_value_moved"] is True, got
     assert got["entries_after_one_reading"] == 1 and got["entries_after_two_readings"] == 2, got
     assert got["the_first_reading_came_back"] is True, got
@@ -190,9 +193,9 @@ def test_c1b_el_censo_ve_tambien_las_caches_escritas_con_un_diccionario(tmp_path
     # las dos se repararon en el mismo commit con el token canónico dentro del subíndice, así que ninguna se sumó a
     # las ciegas. Es la primera vez que esta prueba ve una caché **consciente**: la lista dejó de estar vacía y ahora
     # se exige nominalmente, de modo que si alguien le quita el token a una de las dos, esto lo dice.]*
-    assert got["modules"] == 17 and len(got["blind"]) == 20, got
+    assert got["modules"] == 18 and len(got["blind"]) == 20, got
     assert got["the_key_names_the_reading"] == (
-        "test_engine_attribution_analysis.py::_CLEAN", "test_trace_population.py::_BY_READING"), got
+        "test_engine_attribution_analysis.py::_CLEAN", "test_gi_laboratory_route_analysis.py::_STATES", "test_trace_population.py::_BY_READING"), got
     assert got["modules_whose_repair_needs_a_successor"] == (
         "test_gi_consciousness_unification.py", "test_gi_full_regeneration.py",
         "test_gi_source_control_closure.py", "test_next_family_analysis.py"), got
@@ -242,10 +245,10 @@ def test_c4_fuera_de_la_vista_previa_la_adaptacion_no_cambia_nada():
 
 def test_d1_la_etapa_viva_ofrece_los_ocho_ancestros_y_ninguno_falta():
     got = s.ancestors_offered()
-    assert got["how_many"] == got["of"] == 8, got
+    assert got["how_many"] == got["of"] == len(rs.CORE_LINEAGE) - 1, got
     assert got["missing"] == (), got["missing"]
     assert got["digests_are_the_lineage_s"] is True, got
-    assert got["offered"][0] == "PHASE2_AMENDMENT_7" and got["offered"][-1] == "PHASE2_CLOSURE", got["offered"]
+    assert got["offered"][0] == rs.CORE_LINEAGE[-2].version_id and got["offered"][-1] == "PHASE2_CLOSURE", got["offered"]
 
 
 def test_d2_la_primera_enmienda_la_gana_por_la_segunda_via_declarada():
@@ -274,9 +277,9 @@ def test_e1_la_precedencia_se_deriva_del_linaje_y_la_octava_coincide():
     assert got["eighth"] == (), got["eighth"]
     derived = got["derived_standing_of_the_eighth"]
     assert len(derived) == 7, derived
-    assert derived == {version.version_id: version.digest for version in rs.CORE_LINEAGE
-                       if version.version_id.startswith("PHASE2_AMENDMENT_")
-                       and version.version_id != "PHASE2_AMENDMENT_8"}
+    eighth_index = next(i for i, entry in enumerate(rs.CORE_LINEAGE) if entry.version_id == "PHASE2_AMENDMENT_8")
+    assert derived == {version.version_id: version.digest for version in rs.CORE_LINEAGE[:eighth_index]
+                       if version.version_id.startswith("PHASE2_AMENDMENT_")}
 
 
 def test_e2_la_septima_esta_corrida_un_lugar_y_omite_a_la_quinta():
@@ -298,8 +301,10 @@ def test_e2_la_septima_esta_corrida_un_lugar_y_omite_a_la_quinta():
 def test_e3_quien_declara_una_precedencia_y_quien_no():
     """Que una etapa deje de declararla sería un cambio, no un silencio: por eso se cuenta quién la declara."""
     census = s.standing_census()
+    # The historical declaring prefix is unchanged. A9 adds a declaration
+    # that must agree with every ancestor; the disagreement set is still pinned.
     assert census["declare_a_standing"] == ("PHASE2_AMENDMENT_4", "PHASE2_AMENDMENT_5", "PHASE2_AMENDMENT_6",
-                                            "PHASE2_AMENDMENT_7", "PHASE2_AMENDMENT_8"), census
+                                            "PHASE2_AMENDMENT_7", "PHASE2_AMENDMENT_8", "PHASE2_AMENDMENT_9"), census
     assert set(census["disagree"]) == {"PHASE2_AMENDMENT_7"}, census["disagree"]
 
 
@@ -360,14 +365,16 @@ def test_g1_la_compuerta_acepta_al_nucleo_activo_y_la_autoridad_SIGUE_apagada():
     """
     assert rs.COMMON_CORE_RUNTIME_AUTHORITY is False
     verdict = ev.core_lineage_verdict()
-    assert verdict["ok"] is True and verdict["status"] == rs.CERTIFIED, verdict
-    assert verdict["failed"] == [], verdict["failed"]
+    from test_core_stage import declared_active_status
+    status = declared_active_status()
+    assert verdict["ok"] is (status == rs.CERTIFIED) and verdict["status"] == status, verdict
+    assert verdict["failed"] == ([] if status == rs.CERTIFIED else ["active_core_certified"]), verdict["failed"]
     assert verdict["historical_closure_verifies"] is True and verdict["active_core_recomputes"] is True, verdict
     assert verdict["active_core"] == rs.CORE_LINEAGE[-1].version_id, verdict
     # Certificar el núcleo activo NO certifica a ningún antecesor, y eso es exactamente lo que el apartado 4 resolvió.
     assert [entry.version_id for entry in rs.CORE_LINEAGE
             if not ev._is_the_historical_root(entry)
-            and ev.successor_status(entry) == rs.CANDIDATE] == ["PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"]
+            and ev.successor_status(entry) == rs.CANDIDATE] == ["PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"] + ([rs.CORE_LINEAGE[-1].version_id] if status == rs.CANDIDATE else [])
 
 
 def test_g2_el_registro_de_la_octava_lleva_su_corrida_y_la_sexta_y_la_septima_NO():
@@ -383,7 +390,7 @@ def test_g2_el_registro_de_la_octava_lleva_su_corrida_y_la_sexta_y_la_septima_NO
     certification = record.get("certification") or {}
     assert certification.get("status") == rs.CERTIFIED, certification
     assert len(str(certification.get("candidate_head"))) == 40, certification
-    assert certification.get("certified_core_digest") == rs.CORE_LINEAGE[-1].digest, certification
+    assert certification.get("certified_core_digest") == next(e.digest for e in rs.CORE_LINEAGE if e.version_id == "PHASE2_AMENDMENT_8"), certification
     suite = certification.get("full_suite") or {}
     assert suite.get("failures") == 0 and suite.get("errors") == 0 and suite.get("tests", 0) > 0, suite
     assert (certification.get("regressions") or {}).get("failed") == 0, certification

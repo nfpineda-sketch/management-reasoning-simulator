@@ -81,7 +81,9 @@ PINNED_FINGERPRINT_ANTERIOR_000 = "8e11431c4ec3f34e233293b336b6da3e9e8c35e58930b
 #: ni el alcance de ninguna concesión: cambió el nombre que se cita y el conteo de superadas (20 → 22... y de ahí
 #: el 24 de la línea de abajo, que cuenta las dos nuevas). El valor anterior:
 #:     48faad4f9928331f40d16507a458a1b9a1800d912397c27611ce1edaec09cfc0
-PINNED_FINGERPRINT = "d3e36f4410a8cc850dcb86e73f3795121f50fc6ecfb9b5edeee8ccc8d9910e81"
+# A9: V14 -> V16 pressure, V12 -> V14 norepinephrine and the real
+# candidate gate refuses again. Generated diff changes those facts only.
+PINNED_FINGERPRINT = "47878e4b61cea2bed593b2872c05b855b633f2757991bde9938bcf8f45692b78"
 
 
 # == A · la capa: un valor heredado no se puede vestir de certificado ===========================================
@@ -123,7 +125,7 @@ def test_a1b_the_grant_is_resolved_and_a_superseded_one_cannot_certify():
     # ADAPTADO el 2026-12-31: 22 → 24, por las dos concesiones que la re-ligación de la OCTAVA enmienda superó
     # (presión V14 y norepinefrina V12). Lo que la línea protege --que ninguna concesión superada siga viva, que
     # es la intersección vacía de la segunda mitad-- no se tocó y se sigue comprobando igual.
-    assert len(MEASURED["superseded_grants"]) == 24 and not (set(MEASURED["superseded_grants"]) & live)
+    assert len(MEASURED["superseded_grants"]) == 28 and not (set(MEASURED["superseded_grants"]) & live)
     message = MEASURED["controls"]["a_superseded_grant"]
     assert "sustituida" in message and "sbp" in message, message
     # el control del control: el MISMO testigo con la concesión viva sí construye la lectura
@@ -314,6 +316,7 @@ def test_e2_the_measurement_fingerprint_is_pinned():
     assert pp.measurement_fingerprint(MEASURED) == PINNED_FINGERPRINT
 
 
+@pytest.mark.real_core_lineage
 def test_e3_no_authority_is_opened_and_none_is_claimed():
     assert MEASURED["runtime_authority"]["common_core_runtime_authority"] is False
     # FD-A5-PROMO-01 (adaptación declarada): esta línea exigía que la compuerta NO abriera, leída una sola vez y sin

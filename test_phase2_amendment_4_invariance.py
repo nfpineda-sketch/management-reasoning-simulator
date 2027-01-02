@@ -446,7 +446,8 @@ def test_the_successor_record_is_sealed_and_says_what_it_succeeds():
                          / SUCCESSOR_RECORD).read_text(encoding="utf-8"))
     fresh = successor_record()
     assert hr.record_problems(stored) == []
-    _assert_the_record_still_says_what_the_tree_measures(stored, fresh)
+    _assert_historical_and_live_measurement(stored, fresh, SUCCESSOR_RECORD,
+                                           "test_phase2_amendment_4_invariance.py::test_the_successor_record_is_sealed_and_says_what_it_succeeds")
     pin = stored["succeeds_a_code_pin"]
     assert pin["values"] == BEFORE and pin["digest"] == BEFORE_DIGEST and pin["measured_on_candidate"] == "cc3dede"
     assert stored["classes_found"] == {"INFRASTRUCTURE": 0, "CENSUS": 1, "REPRESENTATION": 1, "PHYSIOLOGY": 0}
@@ -461,6 +462,39 @@ def test_the_successor_record_is_sealed_and_says_what_it_succeeds():
     assert hr.record_problems(previous) == [] and previous["values"] == stored["values"] == dict(AFTER_TD597), \
         "las quince cifras no se movieron: eso es la invariancia, y por eso la sucesión es sólo de procedencia"
     assert hr.index_problems() == []
+
+
+def _assert_historical_and_live_measurement(stored, fresh, record_name, node):
+    """Keep the sealed A8 provenance exact and separately check live content.
+
+    A9 is a distinct declared amendment. The historical test still runs on
+    the immutable A8 source. All measured content must remain identical;
+    only the name/digest of the separately verified source may differ.
+    """
+    from test_core_stage import NEWEST, replay_record_tests
+    import runtime_shadow as rs
+    import historical_records as hr
+    measured = stored["measured_on"]
+    if measured["core_digest"] == fresh["measured_on"]["core_digest"]:
+        _assert_the_record_still_says_what_the_tree_measures(stored, fresh)
+        return
+    assert measured["core_digest"] == next(v.digest for v in rs.CORE_LINEAGE
+                                            if v.version_id == "PHASE2_AMENDMENT_8")
+    assert NEWEST.amendment_8_digest_now() == measured["core_digest"]
+    assert fresh["measured_on"]["core_digest"] == NEWEST.amended_core_digest_now() == rs.CORE_LINEAGE[-1].digest
+    assert hr.record_problems(stored) == [] and hr.record_problems(fresh) == []
+    assert set(stored) == set(fresh)
+    for key in stored:
+        if key not in ("provenance", "record_digest", "measured_on"):
+            assert stored[key] == fresh[key], key
+    was, now = stored["provenance"]["generating_code"], fresh["provenance"]["generating_code"]
+    assert set(was) == set(now)
+    for key in was:
+        if key.endswith("::pins"):
+            assert was[key] == now[key], key
+    assert fresh["measured_on"]["environment"] == measured["environment"]
+    replay_record_tests("docs/revision/" + record_name,
+                        "d2c270947b7d70949e92ac71581a78a58bb4f5d0", (node,), preview="PHASE2_AMENDMENT_8")
 
 
 def _assert_the_record_still_says_what_the_tree_measures(stored: dict, fresh: dict) -> None:
@@ -503,6 +537,11 @@ def test_the_sealing_gate_bites_in_both_of_its_branches():
     stored = json.loads((pathlib.Path(__file__).resolve().parent / "docs" / "revision"
                          / SUCCESSOR_RECORD).read_text(encoding="utf-8"))
     fresh = successor_record()
+
+    if stored["measured_on"]["core_digest"] != fresh["measured_on"]["core_digest"]:
+        _assert_historical_and_live_measurement(stored, fresh, SUCCESSOR_RECORD,
+                                               "test_phase2_amendment_4_invariance.py::test_the_sealing_gate_bites_in_both_of_its_branches")
+        return
 
     # 0 · el caso real de hoy: otra SHA de archivo, mismo contenido -> pasa
     _assert_the_record_still_says_what_the_tree_measures(stored, fresh)

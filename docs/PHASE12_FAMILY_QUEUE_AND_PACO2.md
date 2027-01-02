@@ -11,7 +11,7 @@ cambia lo que ve el residente, no toca el lector, `clinical_core/`, `family_engi
 
 **Dónde está la medición.** `test_phase12_families_analysis.py` (capa de **sólo lectura**, prefijo `test_` a
 propósito para quedar fuera del censo de módulos raíz) y su arnés `test_phase12_families.py` (40 pruebas).
-Huella de `measured()`: `853419707187c63c1254dd9aac9c4c02c86938001154fea9a8e2429e550a95c9
+Huella de `measured()`: `741bfc41f7bc6cf3f50b0058462c709878e5bdc085bb99f32cc34f4171c8c933
 >
 > *[2026-12-31, `TD-1062` · POR QUÉ LA HUELLA SE MOVIÓ Y POR QUÉ LA ANOMALÍA DE ABAJO QUEDA EXPLICADA. La huella
 > anterior era `64f3da88…`. Dos cosas, medidas y separadas:
@@ -31,6 +31,15 @@ Huella de `measured()`: `853419707187c63c1254dd9aac9c4c02c86938001154fea9a8e2429
 > Ninguna de las seis cifras de ninguna familia se movió: las otras 16 claves de `measured()` son idénticas.]*
 >
 > *[2026-12-30, al integrar: la huella publicada al escribir este documento era `8e8d4d44aeac…`, que **no reproducia ni en su propia rama** --medido en un worktree limpio de `8169d389`, donde `fingerprint()` ya daba la de arriba: se midio, se siguio trabajando y no se actualizo--. La de arriba es la que el arbol mide. Que no tapa ninguna cifra esta medido aparte: las **17** claves de `measured()` son identicas byte a byte entre esa rama y el arbol integrado, asi que la integracion no movio ninguna de las seis cifras de ninguna familia.]*`.
+
+> **2027-01-02 · Actualización del indicador dinámico.** Recomputación sobre A9:
+> las cinco cifras de cabecera siguen siendo 19/12, 18, 29, 33 y 13.
+> La huella anterior era `853419707187c63c1254dd9aac9c4c02c86938001154fea9a8e2429e550a95c9`.
+> El censo actual sí encuentra un lector no de prueba de la vista respiratoria
+> (`gi_acid_lactate/__init__.py`) y dos del sitio de laboratorio
+> (el anterior y `laboratory_route/__init__.py`). Las afirmaciones de cero
+> lectores de diciembre pertenecen a esa medición, no a la actualidad.
+> Este censo de importaciones no demuestra por sí solo autoridad ordinaria.
 
 ---
 

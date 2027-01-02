@@ -78,11 +78,13 @@ def state_of(case_id: str) -> dict:
     """Un estado de arranque real del caso. Se construye una vez por caso y se entrega **duplicado**."""
     if case_id not in CASES:
         raise AssertionError(f"{case_id!r} no es uno de los dos casos de la hemorragia digestiva")
-    if case_id not in _STATES:
+    from test_core_certification_preview import lineage_reading_token
+    key = (case_id, lineage_reading_token())
+    if key not in _STATES:
         from test_cognitive_encounters import encounter as build_encounter
         from test_curriculum_trajectories import load_engine
-        _STATES[case_id] = build_encounter(load_engine(), FAMILY, case_id)["state"]
-    return copy.deepcopy(_STATES[case_id])
+        _STATES[(case_id, lineage_reading_token())] = build_encounter(load_engine(), FAMILY, case_id)["state"]
+    return copy.deepcopy(_STATES[(case_id, lineage_reading_token())])
 
 
 def advanced(case_id: str, minutes: int) -> dict:

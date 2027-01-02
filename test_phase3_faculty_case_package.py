@@ -64,7 +64,7 @@ SOURCE = (ROOT / "test_faculty_case_package.py").read_text(encoding="utf-8")
 # propio escritor (`python3.11 test_faculty_case_package.py`) y nunca a mano.
 PINNED_FINGERPRINTS = {
     "E2E-R1-04-PULMONARY-EDEMA": "968408ea9b3af33b552cfb23435baef9b9d304d5446059628cf18141a2a88328",
-    "E2E-R2-01-GI-BLEED": "0ff0fdd63132166244db17f205218a734b74a56665edfde3e670a3b59d29ec85",
+    "E2E-R2-01-GI-BLEED": "ca980ea28f044ee892b32d88e85a24a0b13052bad166793f0cd82c197a9376b5",
 }
 
 #: Vocabulario del repositorio que el CUERPO del documento no puede llevar. El apéndice sí: para eso está.

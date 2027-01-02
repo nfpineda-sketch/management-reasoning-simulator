@@ -250,3 +250,27 @@ recomputación verdaderos; únicamente `active_core_certified` falso.
 autoridad global false. El piloto sigue desactivado. La comprobación
 siguiente debe usar el SHA efectivamente publicado y su propia evidencia,
 no transferir el resultado de una corrida anterior.
+
+### Reconciliación técnica posterior (2027-01-02)
+
+La corrida focalizada de referencia `53342624649`, sobre `24b5f14e`,
+terminó con 209/210 aprobadas, sin errores ni omisiones. La única falla
+fue un escaneo histórico de ventilación que miraba fuentes vivas
+posteriores al período de su propia afirmación. La corrección usa la
+vista histórica compuesta; su resultado en la imagen de referencia
+queda pendiente. Se reconciliaron además las cuatro decisiones del
+registro dinámico (92 pruebas aprobadas), las lecturas históricas de
+las concesiones y sus controles de identidad (12 aprobadas), la
+reproducción de registros históricos (2 aprobadas), la prueba de
+retiro puro de la concesión (1 aprobada) y los tres controles de
+lectura candidata que descubrían una falsificación de ancestros
+(3 aprobados). Se corrigió el indicador de familias con su huella
+recalculada, sin editar un registro sellado.
+
+La ruta ordinaria y el alcance congelado pasaron 23 pruebas locales
+bajo vista previa explícita (322,63 s); las regresiones activas,
+56/56. La prueba de ruta ordinaria ya no sustituye la compuerta en
+una ejecución con linaje realmente certificado. No se añaden
+requisitos, parámetros, campos ni casos al alcance. Esta evidencia
+no promueve A9, no cierra R2/R3 fuera de vista previa y no autoriza
+el piloto; la certificación integral del nuevo árbol es necesaria.

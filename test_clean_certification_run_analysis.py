@@ -128,23 +128,30 @@ class _ForcedCertified:
 
 
 class _ForcedCandidate:
-    """La lectura del linaje FALSEADA: contesta `CANDIDATE` para **todo** miembro del linaje.
+    """Falsea únicamente el estado del miembro activo, preservando a sus ancestros.
 
-    *[2027-01-01, `TD-2550`]* Es el espejo exacto de `_ForcedCertified` y la que hoy falsea lo que los trece
-    afirman: desde la certificación de la octava, lo que cada control negativo fija es que el núcleo común activo
-    **sí** es un miembro certificado, así que la condición se falsea haciéndolo leer `CANDIDATE`. También va sin el
-    atributo `real`, por la misma razón: lo que se mide es la mordida del control, no el comportamiento del fixture.
+    Como _ForcedCertified, delega todas las decisiones históricas: un control del
+    candidato no puede convertir las certificaciones selladas anteriores en candidatas.
     """
 
     def __init__(self, active: str):
         self.active = active
+        self.delegate = ev.successor_status
 
     def __call__(self, entry):
-        return rs.CANDIDATE
+        return rs.CANDIDATE if entry.version_id == self.active else self.delegate(entry)
 
 
 def active_member() -> str:
     return rs.CORE_LINEAGE[-1].version_id
+
+
+def real_and_opposite_reading():
+    """Choose directions from the independent on-disk declaration."""
+    from test_core_stage import declared_active_status
+    certified = declared_active_status() == rs.CERTIFIED
+    return (_ForcedCertified if certified else _ForcedCandidate,
+            _ForcedCandidate if certified else _ForcedCertified)
 
 
 def bites(node: str, reading=None) -> dict:
@@ -161,7 +168,7 @@ def bites(node: str, reading=None) -> dict:
         return {"node": node, "called": False,
                 "why": "needs a fixture; its bite is measured on the mechanism it depends on"}
     before = ev.successor_status
-    ev.successor_status = _ForcedCandidate(active_member()) if reading is None else reading
+    ev.successor_status = real_and_opposite_reading()[1](active_member()) if reading is None else reading
     try:
         function()
     except AssertionError as error:
@@ -183,7 +190,7 @@ def bites_towards_certified(node: str) -> dict:
     que **ningún** control negativo debe ponerse rojo por ello. Si alguno se pusiera, su aserción no estaría midiendo
     el estado del linaje sino el fixture que se lo instala, y la inversión sería una prueba que ya no mide nada.
     """
-    return bites(node, reading=_ForcedCertified(active_member()))
+    return bites(node, reading=real_and_opposite_reading()[0](active_member()))
 
 
 def ensemble_refusal_under_each_reading() -> dict:
@@ -198,7 +205,7 @@ def ensemble_refusal_under_each_reading() -> dict:
     import runtime_shadow_families as fam
     real = fam.RegionEnsemble.open("gi_bleed", "gi_bleed_57m")
     before = ev.successor_status
-    ev.successor_status = _ForcedCandidate(active_member())
+    ev.successor_status = real_and_opposite_reading()[1](active_member())
     try:
         falsified = fam.RegionEnsemble.open("gi_bleed", "gi_bleed_57m")
     finally:
@@ -385,7 +392,7 @@ def cache_keys_on_the_reading() -> dict:
     first = report.report()["certifications_done_and_pending"]["active_status"]
     size_after_first = report.report.cache_info().currsize
     before = ev.successor_status
-    ev.successor_status = _ForcedCandidate(active_member())
+    ev.successor_status = real_and_opposite_reading()[1](active_member())
     try:
         second = report.report()["certifications_done_and_pending"]["active_status"]
         size_after_second = report.report.cache_info().currsize

@@ -141,8 +141,8 @@ def test_a2_la_compuerta_nombra_su_condicion_fallida_y_no_hay_que_interpretarla(
     import runtime_shadow as rs
     assert gate["active_core"] == rs.CORE_LINEAGE[-1].version_id
     assert gate["active_core"] in {version.version_id for version in rs.CORE_LINEAGE}
-    assert gate["active_core_status"] == "CERTIFIED", \
-        "la causa común de estas 57 fallas está resuelta: el núcleo activo es un miembro certificado"
+    from test_core_stage import declared_active_status
+    assert gate["active_core_status"] == declared_active_status()
     assert gate["gate_is_available"] is True
     assert gate["the_condition_that_fails"] == "phase2_digest", "la CLAVE que gate(...) devuelve"
     assert gate["the_refusal_text_it_gives"] == "active_core_certified", "el TEXTO de su motivo"

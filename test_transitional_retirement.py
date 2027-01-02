@@ -347,9 +347,39 @@ def test_e1_no_se_toco_el_nucleo_ni_el_lector_ni_ninguna_concesion():
     assert propio["touched"], "el rango propio tiene que ver algo, o no está midiendo"
     assert propio["forbidden_touched"] == [], propio
 
-    # (2) el árbol de hoy: la regla que no envejece con la etapa que otra línea abra, y las concesiones
-    assert scope.problems(CABEZA_BASE, extra_frozen=CONGELADO_ADEMAS) == [], scope.drift(
-        CABEZA_BASE, extra_frozen=CONGELADO_ADEMAS)
+    # (2) The real tree remains guarded. The later A9 grant succession is
+    # permitted only as a pure rebind with both earlier sealed bodies intact.
+    import ast
+    import subprocess
+    from perfusion_view import grant
+    original = subprocess.check_output(
+        ["git", "show", f"{CABEZA_BASE}:perfusion_view/grant.py"], cwd=AQUI).decode()
+    live = (AQUI / "perfusion_view/grant.py").read_text()
+    def definitions(source):
+        out = {}
+        for node in ast.parse(source).body:
+            if isinstance(node, (ast.Assign, ast.AnnAssign)):
+                targets = node.targets if isinstance(node, ast.Assign) else (node.target,)
+                for target in targets:
+                    if isinstance(target, ast.Name):
+                        out[target.id] = ast.dump(node, include_attributes=False)
+            elif isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                out[node.name] = ast.dump(node, include_attributes=False)
+        return out
+    before, after = definitions(original), definitions(live)
+    selectors = {"_SPECS", "REGISTERED_GRANTS", "SUPERSEDED", "LIVE_GRANT_ID", "LIVE_GRANT",
+                 "LIVE_GRANT_FINGERPRINT", "LIVE_CORE_VERSION", "LIVE_CORE_DIGEST", "LIVE_ACTIVATION_CONDITIONS"}
+    assert {"_BODY", "_BODY_V2", "GRANT_FINGERPRINT", "GRANT_FINGERPRINT_V2"} <= set(before)
+    for name in set(before) - selectors:
+        assert before[name] == after[name], name
+    assert grant.GRANT_ID_V2 in grant.SUPERSEDED
+    for body in grant.GRANTS_BY_ID.values():
+        assert grant.fingerprint_of(dict(body)) == body["fingerprint"]
+        assert grant.grant_problems(body) == []
+    assert grant.LIVE_GRANT["lineage_rebind"]["kind"] == "PURE_LINEAGE_REBIND"
+    extras = tuple(path for path in CONGELADO_ADEMAS if path != "perfusion_view/grant.py")
+    assert scope.problems(CABEZA_BASE, extra_frozen=extras) == [], scope.drift(CABEZA_BASE, extra_frozen=extras)
+
 
 
 def test_e2_la_capa_sigue_sin_ser_alcanzable_por_la_aplicacion():

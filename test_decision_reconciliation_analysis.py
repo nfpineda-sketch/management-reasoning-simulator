@@ -848,6 +848,21 @@ CLASIFICACION: dict = {
                         "completan sus 60 minutos en los tres testigos, que es el caso que una revision docente "
                         "miraria. TD-1100."),
 
+    # The four existing rows of the GI arrival and laboratory lines. These
+    # classify decisions, not grant clinical approval or choose magnitudes.
+    "C-D35": _e(CLINICA, "el registro del arribo conserva tres puntos y recomienda el ratificado sólo como "
+                     "selección provisional de desarrollo; revisarlo con docentes sigue siendo distinto de certificar.",
+                residuo="no se aprueba ninguna magnitud ni se declara validación clínica."),
+    "C-D36": _e(IMPLEMENTACION, "FD-RATE-17 exige que escala, perfil y tasa viajen juntos; la guarda de atomicidad "
+                          "es arquitectónica y no elige valores de paciente.",
+                residuo="la clasificación no afirma que la guarda ya esté implementada."),
+    "C-D37": _e(CLINICA, "el registro separa declarar volumen individual, derivarlo de datos ausentes y declarar "
+                     "la limitación de familia; no hay ancla individual ni revisión docente.",
+                residuo="no se inventa una volemia por paciente."),
+    "C-D38": _e(IMPLEMENTACION, "la autorización posterior de desarrollo ordinario de GI comprende el canal de laboratorio; "
+                          "la transferencia exige lectores efectivos, retiro del heredado y la compuerta real.",
+                residuo="la autorización técnica no certifica el núcleo ni valida clínicamente las cifras."),
+
     # -- secuencia de los nueve dominios de GI ---------------------------------------------------------------
     "GI-D1": _e(CLINICA, "la caída de la hemoglobina en dos horas exige un ancla clínica de g/dL por hora de "
                          "hemorragia no controlada, **que el repositorio no tiene**. La fila además dice que "

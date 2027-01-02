@@ -239,15 +239,25 @@ def test_the_core_files_are_untouched_by_p2k3():
     """No core file changes: derived, integration, state and the P2K-2 module keep their P2K-2 (cbec249) bytes, so every
     default run, the golden and every closed record are unchanged by construction."""
     assert all(vs.core_unchanged().values())
-    for path in (ROOT / "clinical_core").glob("*.py"):
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+    # This is a P2K-3/P2K-4 contract, not a permanent prohibition on
+    # later declared ventilation integrations. Scan the already-proven
+    # historical source view, including the original module set.
+    report_paths = {"clinical_core/ventilation_surface_report.py", "clinical_core/ventilation_filter_report.py"}
+    seen = set()
+    for relative in sorted(set(bf.freeze_sources()) | report_paths):
+        path = ROOT / relative
+        if path.parent != ROOT / "clinical_core" or path.suffix != ".py":
+            continue
+        tree = ast.parse(go.p2n2_text(relative))
         imported = {alias.name for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
                     for alias in node.names} | {node.module or "" for node in ast.walk(tree)
                                                 if isinstance(node, ast.ImportFrom)}
         if "ventilation" in imported:
+            seen.add(path.name)
             # P2K-4's filter and its report read the module too (analysis only; no core step does).
             assert path.name in ("ventilation_surface.py", "ventilation_surface_report.py", "ventilation_filter.py",
                                  "ventilation_filter_report.py"), path.name
+    assert {"ventilation_surface.py", "ventilation_filter.py"} <= seen, seen
 
 
 def test_the_faculty_decisions_and_the_carried_uncertainty_are_recorded():

@@ -796,7 +796,8 @@ def test_i1_the_successor_record_is_sealed_and_says_what_it_succeeds():
     stored = json.loads((pathlib.Path(__file__).resolve().parent / "docs" / "revision"
                          / SUCCESSOR_RECORD).read_text(encoding="utf-8"))
     assert hr.record_problems(stored) == []
-    inv._assert_the_record_still_says_what_the_tree_measures(stored, successor_record())
+    inv._assert_historical_and_live_measurement(stored, successor_record(), SUCCESSOR_RECORD,
+                                               "test_mechanism_matrix.py::test_i1_the_successor_record_is_sealed_and_says_what_it_succeeds")
     # *[2026-12-31, `TD-902`]* Nombra a la representación anterior, que sigue indexada con sus bytes.
     root = pathlib.Path(__file__).resolve().parent
     assert stored["provenance"]["supersedes"] == {

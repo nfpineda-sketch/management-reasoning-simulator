@@ -234,26 +234,32 @@ def test_g1_la_compuerta_de_la_autoridad_ya_no_falla_por_el_linaje_y_sigue_nombr
     que el linaje sea la condición que la decide-- se conserva entero y se mide donde la condición falla: con la
     lectura del linaje falseada a `CANDIDATE`. Marcada `real_core_lineage`: ve siempre el estado real.
     """
+    from test_core_stage import declared_active_status
+    import runtime_shadow as _rs
+    import runtime_shadow_evidence as _ev
+    certified = declared_active_status() == _rs.CERTIFIED
     compuerta = ne.the_norepinephrine_gate()
-    assert compuerta["granted"] is True, compuerta["failing_conditions"]
-    assert compuerta["failing_conditions"] == (), compuerta["failing_conditions"]
-    assert compuerta["reasons"] == (), compuerta["reasons"]
-    assert len(compuerta["conditions"]) == 10, sorted(compuerta["conditions"])
-    assert all(compuerta["conditions"].values()), compuerta["conditions"]
-    # El control positivo, en la dirección que hoy falsea lo afirmado.
+
+    def check(gate, accepted):
+        assert gate["granted"] is accepted, gate
+        assert len(gate["conditions"]) == 10
+        assert gate["failing_conditions"] == (() if accepted else ("phase2_digest",)), gate
+        if accepted:
+            assert gate["reasons"] == () and all(gate["conditions"].values())
+        else:
+            assert any("not a certified member of the core lineage" in r for r in gate["reasons"])
+            assert any("CANDIDATE" in r for r in gate["reasons"])
+
+    check(compuerta, certified)
     with pytest.MonkeyPatch.context() as parche:
-        import runtime_shadow as _rs
-        import runtime_shadow_evidence as _ev
         _real, _activo = _ev.successor_status, _rs.CORE_LINEAGE[-1].version_id
+        opposite = _rs.CANDIDATE if certified else _rs.CERTIFIED
         parche.setattr(_ev, "successor_status",
-                       lambda entry: _rs.CANDIDATE if entry.version_id == _activo else _real(entry))
+                       lambda entry: opposite if entry.version_id == _activo else _real(entry))
         _ev.core_lineage_cache_clear()
-        falseada = ne.the_norepinephrine_gate()
-        assert falseada["granted"] is False
-        assert falseada["failing_conditions"] == ("phase2_digest",), falseada["failing_conditions"]
-        assert any("not a certified member of the core lineage" in motivo for motivo in falseada["reasons"])
-        assert any("CANDIDATE" in motivo for motivo in falseada["reasons"])
+        check(ne.the_norepinephrine_gate(), not certified)
     _ev.core_lineage_cache_clear()
+
 
 
 @pytest.mark.real_core_lineage
@@ -354,7 +360,12 @@ def test_j1_el_documento_trae_las_cifras_que_la_medicion_produce():
     for campo in puntos["snapshot_values"]:
         assert f"`{campo}`" in texto, campo
     assert str(puntos["snapshot_values"]["tone_gain"]).replace(".", ",") in texto
-    assert ne.the_norepinephrine_gate()["live_grant_id"] in texto
+    # The document described the then-live V12; it is a historical
+    # explanation. The current grant must be its registered pure successor.
+    import runtime_ne_grant as grants
+    historic = "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V12"
+    assert historic in texto and historic in grants.SUPERSEDED
+    assert ne.the_norepinephrine_gate()["live_grant_id"] == grants.LIVE_GRANT_ID
 
 
 def test_j2_el_documento_dice_que_nada_se_decidio_y_nombra_lo_que_no_toco():
