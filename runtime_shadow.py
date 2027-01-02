@@ -275,6 +275,32 @@ def held_execution_minute(entry: Mapping, before: Mapping, after: Mapping, turn:
         return None
 
 
+def specimen_execution_minute(entry: Mapping, before: Mapping, after: Mapping,
+                              receipt: Mapping) -> int | None:
+    """Read an explicit specimen-bound release, never infer it from an old study.
+
+    Only callers providing this evidence opt into the new contract. A malformed
+    receipt returns None, which the caller records as an unmirrored release.
+    """
+    try:
+        proof = receipt["specimen_release"]
+        study, result = proof["diagnostic_type"], proof["sample_result"]
+        due, ran = proof["available_at_min"], proof["executed_at_min"]
+        start, end = before["sim_time"], after["sim_time"]
+        placed, drawn = entry["placed_minute"], result["collected_at_min"]
+        if (not isinstance(proof["specimen_id"], str) or not proof["specimen_id"]
+                or study != entry["after_result"] or study != receipt["released_after"]
+                or placed != receipt["held_from_min"]
+                or any(type(value) is not int for value in (start, end, placed, drawn, due, ran))
+                or not (drawn <= placed <= due <= ran and start <= ran <= end)
+                or type(result["time_min"]) is not int or result["time_min"] != due
+                or {"diagnostic_type": study, "result": result} not in after.get("diagnostic_history", [])):
+            return None
+        return ran
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+
+
 def arrival_untouched(state: Mapping) -> bool:
     """Whether the state still is the untouched authored arrival. False when it cannot be told."""
     return bool(arrival_eligibility(state)["eligible"])
@@ -720,7 +746,13 @@ class ShadowSession:
                 self._gap({"order_id": None, "kind": kind,
                            "why": "the engine ran a held order this session was not holding"})
                 continue
-            executed = held_execution_minute(entry, before, after, self.turns)
+            # A specimen-aware caller may carry an exact execution receipt.
+            # Validate it against the released result in the engine history.
+            # The legacy route has no such receipt and retains its prior rule.
+            if "specimen_release" in receipt:
+                executed = specimen_execution_minute(entry, before, after, receipt)
+            else:
+                executed = held_execution_minute(entry, before, after, self.turns)
             if executed is None:
                 entry.update(state=ORDER_RELEASED, why="the engine ran it, but the minute it ran cannot be "
                                                        "established from the engine's own record")

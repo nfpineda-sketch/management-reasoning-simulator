@@ -111,3 +111,38 @@ un resultado antiguo ni el campo oculto de otro motor; no se puede hacer
 eligiendo otro umbral para que los dos cursos cuadren. La ruta actual aún
 no sustituye esa decisión ni el panel gasométrico. No se cambia el veredicto
 de cierre de GI.
+
+## Cuarto avance: dependencia de un resultado nuevo, no del nombre del estudio
+
+Al repetir un estudio apareció otro defecto causal del heredado, no meramente
+de representación. Secuencia reproducida en ambos pacientes de GI:
+
+1. Hemoglobina extraída al 0, publicada al 5.
+2. Lactato extraído al 5, publicado al 10.
+3. Segunda hemoglobina al 6, entrega prevista al 11. Orden de sangre
+   explícitamente retenida hasta ese resultado.
+4. El heredado inicia la sangre al 7, aunque el resultado nuevo sigue
+   pendiente. La sombra anterior reproduce esa ejecución sin registrar huecos,
+   pese a que el resultado nuevo no había vuelto.
+
+Se corrigió la ruta experimental sin modificar `family_engine.py`: el
+adaptador privado filtra la lista de órdenes retenidas antes de invocar al
+liberador original; exige la identidad de la muestra esperada, su entrega y
+la coincidencia exacta del resultado con el historial. No borra el valor
+previo de la pantalla, no adelanta ninguna extracción ni ejecución, y
+**el tratamiento lo ejecuta el mismo código original**. El resto de las
+esperas conserva su ruta. La unión al contribuidor del núcleo exige ahora el
+recibo explícito del instante de ejecución cuando existe; `runtime_shadow`
+lo verifica contra el historial y la ventana del turno. Un recibo inválido
+no puede caer de vuelta en la inferencia basada en el nombre del estudio.
+
+Resultado: la entrega del lactato al 10 no libera la orden; al 11 aparece
+una sola orden ejecutada y un solo contribuidor del núcleo con comienzo al
+11. Control de primera muestra: comienza al 5, que es su entrega. Los
+controles negativos cambian la identidad, el estudio, los minutos y el
+historial. El ámbito completo es el encuentro de desarrollo, **no**
+una reparación activada del motor heredado sellado ni un nuevo aval clínico.
+`runtime_shadow` retiene exactamente el camino anterior para recibos sin la
+prueba explícita. La sucesión futura deberá declarar ambos puntos de
+extensión (extracción y liberación condicionada) en lugar de publicar
+el adaptador privado como motor de producción.

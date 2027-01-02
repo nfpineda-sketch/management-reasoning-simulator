@@ -59,6 +59,7 @@ def test_sample_releases_at_its_own_clock_and_survives_treatment(case):
 
 def test_collector_is_scoped_and_independent_between_encounters():
     original = fe._diagnostic
+    original_release = fe._release_due_orders
     a = DevelopmentEncounter(CASES[0], generation="attempt-a")
     b = DevelopmentEncounter(CASES[0], generation="attempt-b")
     for enc in (a, b):
@@ -68,6 +69,7 @@ def test_collector_is_scoped_and_independent_between_encounters():
     assert next(iter(a.specimens.values()))["released_at_min"] == 5
     assert next(iter(b.specimens.values()))["released_at_min"] is None
     assert fe._diagnostic is original
+    assert fe._release_due_orders is original_release
     assert not hasattr(a.encounter, "_development_bundle_executor")
 
 
@@ -130,3 +132,64 @@ def test_both_core_readings_reach_the_real_result_slot(case):
         assert core_result[field] != legacy.state["diagnostics"][diagnostic][field]
         assert core_result["collected_at_min"] == 56 and core_result["time_min"] == 61
         assert latest[diagnostic]["collection"]["reading"][KNOWN]["minute"] is None
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_repeated_study_waits_for_new_specimen_not_old_result_or_other_study(case):
+    import runtime_shadow
+    development, legacy = DevelopmentEncounter(case), pilot_acceptance.Encounter(case)
+    cmds = (
+        "Send a hemoglobin. Reassess in 5 minutes.",
+        "Send a lactate. Reassess in 1 minute.",
+        "Order a hemoglobin and wait for the result, then transfuse 2 units of packed red cells.",
+        "Reassess in 3 minutes.",
+        "Reassess in 1 minute.",
+    )
+    for index, cmd in enumerate(cmds):
+        entry = development.order(cmd)
+        old = legacy.order(cmd)
+        assert entry["executed"] and old["executed"]
+        assert entry["response_time_min"] == old["response_time_min"]
+        blood = [c for c in development.encounter.shadow.runner.replay_input().to_dict()
+                 ["scenario"]["contributors"] if c["type"] == "packed_red_cells"]
+        if index == 2:
+            # Negative control: the sealed legacy scheduler releases against
+            # the previous Hb, despite a fresh sample still pending until 11.
+            assert any(s.get("released_after") == "hemoglobin" for s in old["action_summaries"])
+            assert development.state["diagnostics"]["hemoglobin"]["time_min"] == 5
+        if index < 4:
+            assert blood == []
+            assert not any(s.get("released_after") == "hemoglobin" for s in entry["action_summaries"])
+        if index == 3:
+            assert development.state["diagnostics"]["lactate"]["time_min"] == 10
+            assert development.state["diagnostics"]["hemoglobin"]["time_min"] == 5
+        if index == 4:
+            assert len(blood) == 1 and blood[0]["start_minute"] == 11
+            receipt = next(s for s in entry["action_summaries"] if s.get("released_after") == "hemoglobin")
+            proof = receipt["specimen_release"]
+            assert proof["available_at_min"] == proof["executed_at_min"] == 11
+            assert proof["sample_result"]["collected_at_min"] == 6
+            assert proof["specimen_id"] in development.specimens
+            state = development.state
+            # Independent negative controls for the explicit shadow receipt.
+            held = {"after_result": "hemoglobin", "placed_minute": 6}
+            assert runtime_shadow.specimen_execution_minute(held, {"sim_time": 10}, state, receipt) == 11
+            for k, value in (("specimen_id", ""), ("available_at_min", 5),
+                             ("executed_at_min", 10), ("diagnostic_type", "lactate")):
+                bad = deepcopy(receipt)
+                bad["specimen_release"][k] = value
+                assert runtime_shadow.specimen_execution_minute(held, {"sim_time": 10}, state, bad) is None
+            assert runtime_shadow.specimen_execution_minute(
+                held, {"sim_time": 10}, {**state, "diagnostic_history": []}, receipt) is None
+
+
+def test_first_sample_held_order_releases_at_actual_result_minute():
+    development = DevelopmentEncounter(CASES[0])
+    first = development.order("Order a hemoglobin and wait for the result, then transfuse 2 units of packed red cells.")
+    assert first["executed"] and any(s["type"] == "deferred" for s in first["action_summaries"])
+    assert not any(s.get("released_after") for s in first["action_summaries"])
+    result = development.order("Reassess in 12 minutes.")
+    release = next(s for s in result["action_summaries"] if s.get("released_after") == "hemoglobin")
+    assert release["specimen_release"]["executed_at_min"] == 5
+    assert [c["start_minute"] for c in development.encounter.shadow.runner.replay_input().to_dict()
+            ["scenario"]["contributors"] if c["type"] == "packed_red_cells"] == [5]

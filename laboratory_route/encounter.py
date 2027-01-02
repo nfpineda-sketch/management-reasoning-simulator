@@ -3,7 +3,7 @@
 This is a *temporary experimental seam*, not a successor of the sealed engine,
 an application runtime grant, or another physiology engine. For the specific
 sealed source revision below, bind the existing bundle code to a private
-namespace with only its collection function replaced. Neither the module's
+namespace with its specimen collection and release gate replaced. Neither the module's
 globals nor any other encounter change. The public application has no import
 or switch for this seam. A durable live route requires declared succession of
 the collection boundary and the existing authority gates.
@@ -21,14 +21,14 @@ import pilot_acceptance
 import runtime_shadow
 
 from laboratory_route import collection
-from laboratory_route import AVAILABILITY
+from laboratory_route import AVAILABILITY, SPECIMEN
 
 SEALED_SOURCE = "60b24ec7191845daa26b20c4a163af0bec39a42f9d6ce98eacb57f2170404ed1"
 STATUS = "DEVELOPMENT_SPECIMEN_NOT_A_RUNTIME_GRANT"
 
 
-def _bind_collection(collector):
-    """Bind the one existing collection call; fail closed on source drift."""
+def _bind_collection(collector, release_due_orders=None):
+    """Bind the explicitly scoped specimen ports; fail closed on source drift."""
     source = Path(family_engine.__file__).read_bytes()
     original = family_engine.execute_family_bundle
     if (sha256(source).hexdigest() != SEALED_SOURCE
@@ -37,6 +37,8 @@ def _bind_collection(collector):
             or "_diagnostic" not in original.__code__.co_names):
         raise collection.CollectionRefused("SEALED_COLLECTION_BOUNDARY_CHANGED")
     namespace = {**original.__globals__, "_diagnostic": collector}
+    if release_due_orders is not None:
+        namespace["_release_due_orders"] = release_due_orders
     executor = FunctionType(original.__code__, namespace, original.__name__,
                             original.__defaults__, original.__closure__)
     executor.__kwdefaults__ = original.__kwdefaults__
@@ -51,6 +53,82 @@ def _identifier(summary):
 def _require(condition, reason):
     if not condition:
         raise collection.CollectionRefused(reason)
+
+
+def _release_for_exact_specimen(state, journal, created):
+    """Filter the existing logistical release, leaving treatment execution to it.
+
+    A result in the study slot by name is not evidence that the requested new
+    specimen is back. Do not remove the old reading from the patient's record.
+    The held item retains the identity of the specific ordered/pending sample.
+    """
+    family = state["family_state"]
+    held = family.get("deferred_orders") or []
+    if not held:
+        return []
+    if not any(item.get("after_result") in collection.OWNED for item in held):
+        return family_engine._release_due_orders(state)
+    eligible, blocked, proof = [], [], {}
+    now = state["sim_time"]
+    for item in held:
+        study = item.get("after_result")
+        if study not in collection.OWNED:
+            eligible.append(item)
+            continue
+        placed = item["requested_at_min"]
+        identity = item.get("development_specimen_id")
+        if identity is None:
+            candidates = [
+                key for key, record in journal.items()
+                if record["diagnostic_type"] == study
+                and record["collection"]["reading"][SPECIMEN]["minute"] <= placed
+                and record["collection"]["reading"][AVAILABILITY]["minute"] >= placed
+            ]
+            current = [key for key in candidates if key in created
+                       and journal[key]["collection"]["reading"][SPECIMEN]["minute"] == placed]
+            if current:
+                candidates = current
+            if candidates:
+                latest = max(journal[key]["collection"]["reading"][SPECIMEN]["minute"]
+                             for key in candidates)
+                candidates = [key for key in candidates
+                              if journal[key]["collection"]["reading"][SPECIMEN]["minute"] == latest]
+            _require(len(candidates) == 1, "NO_UNAMBIGUOUS_SPECIMEN_FOR_HELD_ORDER")
+            identity = candidates[0]
+            item["development_specimen_id"] = identity
+        _require(identity in journal, "HELD_ORDER_SPECIMEN_MISSING")
+        record = journal[identity]
+        reading = record["collection"]["reading"]
+        _require(record["diagnostic_type"] == study, "HELD_ORDER_SPECIMEN_STUDY_CHANGED")
+        due = reading[AVAILABILITY]["minute"]
+        result = {**record["sample_result"], "time_min": due}
+        expected = {"diagnostic_type": study, "result": result}
+        if due > now or expected not in state.get("diagnostic_history", []):
+            blocked.append(item)
+            continue
+        eligible.append(item)
+        proof[id(item)] = {
+            "specimen_id": identity, "diagnostic_type": study,
+            "sample_result": result, "available_at_min": due,
+            "executed_at_min": now,
+        }
+    # Keep the original logistics for every unrelated wait and the original
+    # order executor for EVERY treatment. The full diagnostic history and
+    # current readings remain visible to it. Preserve the original queue order.
+    family["deferred_orders"] = eligible
+    summaries = family_engine._release_due_orders(state)
+    remaining = {id(item) for item in family.get("deferred_orders") or []}
+    released = [item for item in eligible if id(item) not in remaining]
+    _require(len(released) == len(summaries), "HELD_ORDER_RECEIPT_MISMATCH")
+    for item, summary in zip(released, summaries):
+        if id(item) in proof:
+            _require(summary.get("released_after") == item["after_result"]
+                     and summary.get("held_from_min") == item["requested_at_min"],
+                     "HELD_ORDER_RECEIPT_MISMATCH")
+            summary["specimen_release"] = proof[id(item)]
+    remaining.update(id(item) for item in blocked)
+    family["deferred_orders"] = [item for item in held if id(item) in remaining]
+    return summaries
 
 
 class DevelopmentEncounter:
@@ -122,8 +200,11 @@ class DevelopmentEncounter:
                 }
             return summary
 
+        def release_due_orders(state):
+            return _release_for_exact_specimen(state, journal, created)
+
         try:
-            working._development_bundle_executor = _bind_collection(collect)
+            working._development_bundle_executor = _bind_collection(collect, release_due_orders)
             entry = working.order(text)
             del working._development_bundle_executor
             _require(not session.failures and not session.gaps, "CORE_SESSION_HAS_UNRESOLVED_GAPS")
@@ -166,6 +247,17 @@ class DevelopmentEncounter:
                          and item["summary"]["common_core_collection"] == record["collection"],
                          "PENDING_SPECIMEN_CHANGED")
             _require(not pending, "UNRECOGNIZED_PENDING_SPECIMEN")
+            for summary in entry["action_summaries"]:
+                proof = summary.get("specimen_release")
+                if proof is None:
+                    continue
+                record = journal.get(proof["specimen_id"])
+                _require(record is not None
+                         and record["diagnostic_type"] == proof["diagnostic_type"]
+                         and record["released_at_min"] == proof["available_at_min"]
+                         and record["released_result"] == proof["sample_result"]
+                         and record["released_at_min"] <= proof["executed_at_min"] <= working.minute,
+                         "HELD_RELEASE_NOT_RECONCILED_WITH_SPECIMEN_JOURNAL")
             # Availability is not proof of cognition: do not write a known-at
             # minute. Record only what could actually be read at this decision.
             entry["development_laboratory"] = {
