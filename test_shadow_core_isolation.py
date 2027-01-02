@@ -169,7 +169,16 @@ HARNESS = "runtime_shadow_evidence"
 #: importa— precisamente para no abrir un camino del tiempo de ejecución hacia el núcleo por el paquete, que es el
 #: defecto que `TD-446` midió. La exención **no relaja nada**: la medición de abajo comprueba que nada fuera del
 #: conjunto lo importa y que no es alcanzable desde ninguna raíz del tiempo de ejecución. `TD-720`.
-DEVELOPMENT_ONLY_PACKAGES = frozenset({"phase5_families", "phase6_mechanisms", "perfusion_authority"})
+#: 2027-01-01, punto 13 del mandato: `gi_acid_lactate` se **declara** aquí por la misma razón y con la misma
+#: barrera. Es la activación experimental de la vía ácido-base y del lactato del núcleo en la hemorragia
+#: digestiva: lee `clinical_core.derived`, `clinical_core.oxygen_cascade` y `clinical_core.acid_base` a
+#: propósito, porque de eso se trata la activación, y **está apagada por omisión**. No se pone dentro de
+#: `laboratory_site` --que no importa nada del repositorio-- ni de ningún módulo que la aplicación importe,
+#: precisamente para no abrir un camino del tiempo de ejecución hacia el núcleo por el paquete, que es el
+#: defecto que `TD-446` midió. La exención **no relaja nada**: la medición de abajo comprueba que nada fuera
+#: del conjunto lo importa y que no es alcanzable desde ninguna raíz del tiempo de ejecución. `TD-3101`.
+DEVELOPMENT_ONLY_PACKAGES = frozenset({"phase5_families", "phase6_mechanisms", "perfusion_authority",
+                                       "gi_acid_lactate"})
 
 
 def test_no_runtime_module_but_the_declared_shadow_bridge_imports_the_core():

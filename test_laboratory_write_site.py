@@ -167,29 +167,53 @@ def test_d3_no_registered_grant_names_a_laboratory_field():
 
 
 def test_d4_no_reader_of_the_application_reads_the_region():
-    """Medido por AST sobre todo el árbol: nadie importa el paquete y nadie nombra la clave."""
+    """Medido por AST sobre todo el árbol: ningún lector **de la aplicación** importa el paquete ni nombra la clave."""
     readers, namers = [], []
     # *[`TD-1062`, 2026-12-31: `".claude" in str(path)` se cumplía para TODOS los archivos cuando el árbol medido es
     # una copia que un agente tiene abierta bajo `.claude/worktrees/`, y entonces este barrido no miraba nada y las
     # dos listas salían vacías **por construcción**: una guarda que pasa sin medir. Se filtra relativo a `ROOT` y se
     # exige abajo que el barrido no esté vacío.]*
-    mirados = 0
+    # *[`TD-3101`, 2027-01-01: la Fase 17 construyó `gi_acid_lactate/`, que escribe en la región **a propósito**: es
+    # la unión medida entre el mecanismo del núcleo y este destino. Es un paquete de SÓLO DESARROLLO y la afirmación
+    # de esta guarda es «ningún lector **de la aplicación**», no «ningún archivo del árbol». Por eso la exención se
+    # **lee** de `test_shadow_core_isolation.DEVELOPMENT_ONLY_PACKAGES`, que es la única declaración de esa clase, en
+    # vez de abrir aquí una segunda lista que podría desviarse de ella. Y no se regala: esta misma guarda exige abajo
+    # que **nada fuera del código de prueba** importe un paquete exento, de modo que si alguien lo alcanza desde la
+    # aplicación la exención deja de valer y la guarda vuelve a fallar. Es la clase de defecto que `TD-446` midió.]*
+    import test_shadow_core_isolation as iso
+    exentos = frozenset(iso.DEVELOPMENT_ONLY_PACKAGES)
+    assert exentos, "sin declaración de sólo desarrollo no hay exención que leer"
+    importadores_de_un_exento, mirados, exentos_vistos = [], 0, []
     for path in sorted(ROOT.glob("*.py")) + sorted(ROOT.glob("*/*.py")):
         relativa = path.relative_to(ROOT)
         if path.name.startswith("test_") or "laboratory_site" in relativa.as_posix() or ".claude" in relativa.parts:
             continue
-        mirados += 1
         text = path.read_text(encoding="utf-8")
-        if lab.REGION_KEY in text:
-            namers.append(str(path.relative_to(ROOT)))
-        for node in ast.walk(ast.parse(text)):
-            if isinstance(node, ast.Import) and any("laboratory_site" in alias.name for alias in node.names):
-                readers.append(str(path.relative_to(ROOT)))
-            if isinstance(node, ast.ImportFrom) and "laboratory_site" in str(node.module or ""):
-                readers.append(str(path.relative_to(ROOT)))
+        tree = ast.parse(text)
+        es_exento = relativa.parts[0].removesuffix(".py") in exentos
+        if es_exento:
+            exentos_vistos.append(str(relativa))
+        else:
+            mirados += 1
+            if lab.REGION_KEY in text:
+                namers.append(str(relativa))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                modulos = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                modulos = [str(node.module or "")]
+            else:
+                continue
+            if not es_exento and any("laboratory_site" in nombre for nombre in modulos):
+                readers.append(str(relativa))
+            if not es_exento and any(nombre.split(".")[0] in exentos for nombre in modulos):
+                importadores_de_un_exento.append(str(relativa))
     assert mirados >= 200, f"el barrido miró {mirados} archivos: una guarda que no mira nada no prueba nada"
     assert readers == [], readers
     assert namers == [], namers
+    # La exención cuesta esto: ningún archivo que no sea de prueba alcanza un paquete de sólo desarrollo.
+    assert importadores_de_un_exento == [], importadores_de_un_exento
+    assert exentos_vistos, "la exención está declarada y ningún archivo la usa: sobra"
 
 
 def test_d5_the_legacy_laboratory_still_recomputes_on_demand_and_never_reads_the_region():
