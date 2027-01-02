@@ -1148,6 +1148,13 @@ def respiration(state: CoreState, anchors: Anchors, profile: CoreProfile) -> Res
         efficiency = profile.ventilation_efficiency
         resting = arrival_paco2(anchors, profile) * arrival_alveolar_ventilation(anchors, profile)
     ventilation = alveolar_ventilation(rate, intrinsic, efficiency, demand_ratio)
+    if state.assisted_support is not None:
+        # The sensed drive remains the patient's spontaneous drive. The
+        # total observed breaths and effective alveolar ventilation are the
+        # explicit delivered quantities, not an efficiency inferred from RR.
+        from .ventilation import effective_ventilation
+        rate = state.assisted_support.delivered_rate
+        ventilation = effective_ventilation(state.assisted_support.ventilation_capacity, demand_ratio)
     paco2 = resting / ventilation if ventilation > 0.0 else None
     return Respiration(intrinsic, burden, hco3, drive, rate, efficiency, ventilation, resting,
                        paco2, None if paco2 is None else carbonic_ph(hco3, paco2))
@@ -1636,6 +1643,12 @@ def _perfusion(state: CoreState, anchors: Anchors, profile: CoreProfile) -> tupl
     preload_rel = preload_position(state, anchors, profile) / preload_position(state, anchors, profile, volume=0.0)
     afterload = 1.0 / (1.0 + profile.afterload_sensitivity * (state.T - 1.0))
     output_rel = state.P * (state.R.output_factor / anchors.rhythm.output_factor) * preload_rel * afterload
+    if state.assisted_support is not None:
+        if not acid_base_active(profile):
+            raise CoreInvariantError("assisted support requires the common acid-base pathway")
+        # Explicit pressure-gradient ratio at fixed venous resistance. This
+        # is a preload/flow response, never a fictitious blood loss or P delta.
+        output_rel *= state.assisted_support.relative_venous_return
     pressure_rel = output_rel * state.T
     oxygen = (max(0.0, state.fio2 - profile.room_air_fio2) - max(0.0, anchors.fio2 - profile.room_air_fio2))
     spo2 = min(100.0, max(0.0, anchors.spo2 + profile.spo2_per_fio2 * oxygen))

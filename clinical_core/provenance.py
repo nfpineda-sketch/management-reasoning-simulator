@@ -130,7 +130,8 @@ class RhythmTransition:
 
 
 #: Support settings the core reads but that are not channels (proposal §7.3).
-SETTINGS = frozenset({"fio2"})
+from .ventilation_support import SETTINGS as ASSISTED_SETTINGS
+SETTINGS = frozenset({"fio2", *ASSISTED_SETTINGS})
 
 
 @dataclass(frozen=True)

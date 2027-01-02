@@ -755,6 +755,8 @@ class CoreState:
     internal: FrozenRecord = field(default=EMPTY)
     aux: AuxiliaryState = field(default=ARRIVAL_AUXILIARY)
     blood: BloodState = field(default=ARRIVAL_BLOOD)
+    # Unsealed next-stage proposal. None serializes as the exact A8 state.
+    assisted_support: "VentilationSupport | None" = None
 
     def __post_init__(self):
         if isinstance(self.minute, bool) or not isinstance(self.minute, int) or self.minute < 0:
@@ -779,6 +781,10 @@ class CoreState:
             raise CoreInvariantError("the core's auxiliary state is an AuxiliaryState")
         if not isinstance(self.blood, BloodState):
             raise CoreInvariantError("the shared blood state is a BloodState")
+        if self.assisted_support is not None:
+            from .ventilation_support import VentilationSupport
+            if not isinstance(self.assisted_support, VentilationSupport):
+                raise CoreInvariantError("assisted support is a typed, explicit support setting")
         if any(key.startswith("core_coupling:") for key in self.internal):
             # Before P2D-1 the core kept its memory here; it now lives only in ``aux``.
             raise CoreInvariantError("internal holds contributors' records only; the core's memory is aux")
@@ -799,6 +805,8 @@ class CoreState:
         data = {"minute": self.minute, "R": self.R.to_dict(), "fio2": self.fio2,
                 "terminal_since": self.terminal_since, "internal": self.internal.to_dict(),
                 "aux": self.aux.to_dict(), "blood": self.blood.to_dict()}
+        if self.assisted_support is not None:
+            data["assisted_support"] = self.assisted_support.to_dict()
         for channel in SCALAR_CHANNELS:
             data[_attribute(channel)] = getattr(self, _attribute(channel))
         return data
@@ -808,6 +816,9 @@ class CoreState:
         values = dict(data)
         values["R"] = RhythmState.from_dict(values["R"])
         values["internal"] = FrozenRecord(values.get("internal") or {})
+        if values.get("assisted_support") is not None:
+            from .ventilation_support import VentilationSupport
+            values["assisted_support"] = VentilationSupport(**values["assisted_support"])
         if "aux" not in values:
             if values.get("minute") != 0:
                 raise CoreInvariantError("a state after arrival carries its auxiliary state (P2D-1); this one "

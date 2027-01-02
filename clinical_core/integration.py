@@ -200,6 +200,9 @@ def from_spec(spec: Mapping[str, Any]) -> Contributor:
     from . import interventions, logistics, modules, vascular_support  # noqa: F401
     data = dict(spec)
     name = data.pop("type")
+    if name == "assisted_ventilation_candidate":
+        from .interventions import assisted_ventilation  # noqa: F401
+
     if name not in _REGISTRY:
         raise ProvenanceError(f"no contributor type {name!r}")
     cls = _REGISTRY[name]
@@ -691,7 +694,10 @@ def step(state: CoreState, contributors: Sequence[Contributor], anchors: Anchors
     fio2 = _setting_after(state.fio2, "fio2", settings)
     terminal = state.terminal_since if state.terminal_since is not None else (None if rhythm.pulse_present else minute)
     new_internal = state.internal.updated(**internal) if internal else state.internal
+    from .ventilation_support import after_settings
+    assisted_support = after_settings(state.assisted_support, settings, acid_base_enabled=acid_base_active(profile))
     new_state = state.evolve(minute=minute, R=rhythm, fio2=fio2, terminal_since=terminal, internal=new_internal,
+                             assisted_support=assisted_support,
                              blood=blood, **values)
     withdrawn = _no_repayment_across(debt, new_state, anchors, profile, demand)
     if withdrawn is not None:
@@ -729,6 +735,9 @@ def step(state: CoreState, contributors: Sequence[Contributor], anchors: Anchors
                           mechanics=tuple(mechanics), distress=tuple(distress), availability=tuple(availability),
                           systemic_stress=tuple(systemic_stress), vasodilation=tuple(vasodilation),
                           vasoconstriction=tuple(vasoconstriction))
+    if new_state.assisted_support != after_settings(state.assisted_support, record.settings,
+                                                     acid_base_enabled=acid_base_active(profile)):
+        raise ProvenanceError("assisted support changed outside the recorded source setting")
     _check_conservation(state, new_state, record)
     _check_blood(state, new_state, record, anchors, profile)
     derive(new_state, anchors, profile)   # the observation invariants hold, or this minute fails
