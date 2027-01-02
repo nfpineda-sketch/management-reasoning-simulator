@@ -73,3 +73,41 @@ autoridad de la aplicación, no cierra R2/R3, no cierra R4 ni R5 y no cambia
 sucesión explícita de la frontera de extracción del motor (con sus lectores,
 concesión, persistencia, y verificación de la aplicación), conservando los
 controles de este experimento; no promover el mecanismo de enlace privado.
+
+## Tercer avance: R4, dos encuentros reales hasta 240 minutos
+
+Se reutiliza el horizonte de los desenlaces del control de la fuente. El
+nuevo arnés `test_gi_development_source_control.py` corre órdenes de texto,
+reanimación, consulta, espera, resultados y nuevas decisiones por el mismo
+encuentro transaccional, sin romper la frontera del piloto en la aplicación.
+No programa una hemostasia para obtener la figura: la contribución del núcleo
+sólo aparece cuando el motor registra el procedimiento realizado. La paciente
+de 72 años recibe después de la negativa logística otra orden de sangre
+ya escrita en los caminos históricos, como intervención explícita de este
+curso sintético, no una regla de rescate automatizada ni recomendación clínica.
+
+| caso | consulta | control real | turnos hasta 240 min | pérdida final núcleo / contrafactual sin control (mL) |
+|---|---:|---:|---:|---:|
+| GI 57m | 15 | 75 | 10 | 226,50 / 600,00 |
+| GI 72f | 15 | 120 | 11 | 327,75 / 600,00 |
+
+Los dos llegan a 240 min con cuatro resultados entregados y cero huecos de
+sombra. Las trayectorias de los contrafactuales son idénticas minuto a minuto
+hasta el control (comparación de los digestos del estado); sólo se retira
+el contribuidor de hemostasia en la reproducción de control. No se retocaron
+los parámetros ni el archivo de casos. Esto demuestra una ruta de encuentro
+más allá de la solicitud, en desarrollo; no constituye una alta, una
+certificación de R4 en la aplicación, ni una revisión humana.
+
+**Dependencia material de R2/R3.** En la mujer, la muestra del minuto 60
+publica Hb 8,1 al minuto 65; la Hb del núcleo en el minuto 75 es 8,10.
+El procedimiento se aplaza aun así con la Hb heredada de aproximadamente
+6,8 y ausencia de sangre en curso. Son dos fuentes en la misma decisión
+logística. El arnés compara el valor contemporáneo de cada motor contra
+el umbral existente, además del valor de la muestra anterior. No deduce
+la seguridad de sedar a partir de una Hb. Una futura sucesión de la frontera
+logística debe consumir el estado del núcleo del minuto en que evalúa, no
+un resultado antiguo ni el campo oculto de otro motor; no se puede hacer
+eligiendo otro umbral para que los dos cursos cuadren. La ruta actual aún
+no sustituye esa decisión ni el panel gasométrico. No se cambia el veredicto
+de cierre de GI.
