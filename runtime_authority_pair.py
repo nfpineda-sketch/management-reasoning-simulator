@@ -143,6 +143,8 @@ FIFTH_REBOUND_CORE_DIGEST = "b941a298bba50b817a307f6ec4eebb98c2778dee30a3523c45a
 #: norepinefrina **V12**), porque los cuerpos de las concesiones nunca se editan.
 SIXTH_REBOUND_CORE_VERSION = "PHASE2_AMENDMENT_8"
 SIXTH_REBOUND_CORE_DIGEST = "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b"
+SEVENTH_REBOUND_CORE_VERSION = "PHASE2_AMENDMENT_9"
+SEVENTH_REBOUND_CORE_DIGEST = "49142180abd1d90bf5165261e6ff7c73b43fd55c5a85e2b87349aba8b1e52507"
 
 #: Las re-ligaciones registradas, declaradas UNA vez y leídas en los tres sitios que las necesitan: la lectura viva
 #: (que añade el bloque de la predecesora sólo para un sucesor registrado), la comprobación de la lectura y la lista de
@@ -153,7 +155,8 @@ REBOUND_CORES: tuple = ((REBOUND_CORE_VERSION, REBOUND_CORE_DIGEST),
                         (THIRD_REBOUND_CORE_VERSION, THIRD_REBOUND_CORE_DIGEST),
                         (FOURTH_REBOUND_CORE_VERSION, FOURTH_REBOUND_CORE_DIGEST),
                         (FIFTH_REBOUND_CORE_VERSION, FIFTH_REBOUND_CORE_DIGEST),
-                        (SIXTH_REBOUND_CORE_VERSION, SIXTH_REBOUND_CORE_DIGEST))
+                        (SIXTH_REBOUND_CORE_VERSION, SIXTH_REBOUND_CORE_DIGEST),
+                        (SEVENTH_REBOUND_CORE_VERSION, SEVENTH_REBOUND_CORE_DIGEST))
 PRESSURE_POINT = "gi_pressure_committed"
 #: P3-380: the digest of the ONE core profile the ten values of version 1 build on the ratified joint pressure point (its preload scale and arrival position): what a run under the
 #: promoted snapshot must be carrying. The consciousness values are version 1's, unchanged (FD-PROMOTE-03: no consciousness change).

@@ -221,6 +221,13 @@ def test_surface_successor_is_sealed_gi_projection_with_only_declared_domain_cha
     text = ast.unparse(ast.Module(body=[n for n in projected if n not in found + retired_mental], type_ignores=[]))
     changes = {
         "glucose_mg_dl=int(round(f['glucose']))": "glucose_mg_dl=readings['glucose_mg_dl']",
+        ", oxygen_delivery=_clamp((1 - (crt - 2) / 8) * spo2 / 100 * f['hemoglobin'] / 12, 0.02, 1.2)": "",
+        "terminal_collapse=False)": "terminal_collapse=False)\nstate['hidden'].pop('oxygen_delivery', None)\nstate['hidden'].update(core_oxygen_delivery_relative_to_arrival=readings['delivery_rel'], core_output_relative_to_arrival=readings['output_rel'])",
+
+        "rhythm=str(base.get('rhythm', 'Sinus rhythm'))": "rhythm=readings['rhythm']",
+        "if f.get('surface_rhythm'):\n    o['rhythm'] = f['surface_rhythm']": "if f.get('surface_rhythm') and f['surface_rhythm'] != readings['rhythm']:\n    raise CollectionRefused('GI_CORE_LEGACY_RHYTHM_CONFLICT')",
+        "if str(base.get('rhythm', '')).lower().startswith('sinus') and (not f.get('surface_rhythm')) and (f.get('vf_at') is None) and (not f.get('surface_arrest')):\n    o['rhythm'] = 'Sinus tachycardia' if o['hr'] > 100 else 'Sinus bradycardia' if o['hr'] < 60 else 'Sinus rhythm'\n": "",
+
         "mental = str(base.get('mental_status', 'Alert'))": "mental = readings['mental_status']",
         "mental, wob = airway_pharmacology.mental_and_effort(f)": "_, wob = airway_pharmacology.mental_and_effort(f)",
         "sbp = float(base.get('sbp', 110)) - (circulation - 1) * 45": "sbp = readings['sbp']",

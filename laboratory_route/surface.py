@@ -6,7 +6,7 @@ and then repainted. The pulse/arrest mismatch refuses the development route.
 import math
 
 from laboratory_route.collection import CollectionRefused
-from runtime_shadow_families import consciousness_reading
+from pilot_acceptance import gi_development_read
 
 from family_engine import (
     _case, _clamp, airway_pharmacology, antipyretics, transfusion_overload, work_of_breathing,
@@ -14,11 +14,11 @@ from family_engine import (
 
 
 OBSERVABLE_FIELDS = {"sbp": "sbp", "dbp": "dbp", "map": "map", "crt": "crt_s",
-                     "hr": "monitor_rate_bpm", "respiratory_rate": "respiratory_rate", "spo2": "spo2", "mental_status": "mental_status", "glucose_mg_dl": "glucose_mg_dl"}
+                     "hr": "monitor_rate_bpm", "respiratory_rate": "respiratory_rate", "spo2": "spo2", "mental_status": "mental_status", "glucose_mg_dl": "glucose_mg_dl", "rhythm": "rhythm"}
 
 
 def core_readings(derived):
-    result = {k: derived.get(k) for k in ("sbp", "dbp", "map", "crt_s", "monitor_rate_bpm", "pulse_rate_bpm", "respiratory_rate", "spo2")}
+    result = {k: derived.get(k) for k in ("sbp", "dbp", "map", "crt_s", "monitor_rate_bpm", "pulse_rate_bpm", "respiratory_rate", "spo2", "delivery_rel", "output_rel")}
     if derived.get("pulse_present") is not True:
         raise CollectionRefused("GI_CORE_SURFACE_REQUIRES_PULSE")
     if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
@@ -26,10 +26,15 @@ def core_readings(derived):
         raise CollectionRefused("GI_CORE_SURFACE_INPUT_UNAVAILABLE")
     if result["monitor_rate_bpm"] != result["pulse_rate_bpm"]:
         raise CollectionRefused("GI_CORE_SURFACE_RATE_DISSOCIATION_UNRESOLVED")
-    mental = consciousness_reading(derived)
+    mental = gi_development_read("consciousness_reading", derived)
     if mental is None:
         raise CollectionRefused("GI_CORE_CONSCIOUSNESS_LEVEL_UNAVAILABLE")
     result.update(mental)
+    if derived.get("rhythm") != "sinus":
+        raise CollectionRefused("GI_CORE_SURFACE_RHYTHM_UNSUPPORTED")
+    rate = result["monitor_rate_bpm"]
+    result["rhythm"] = ("Sinus tachycardia" if rate > 100 else
+                        "Sinus bradycardia" if rate < 60 else "Sinus rhythm")
     return result
 
 
@@ -39,7 +44,8 @@ def surface(state, readings):
     f = state["family_state"]
     if f.get("arrest_at") is not None or f.get("vf_at") is not None or f.get("surface_arrest"):
         raise CollectionRefused("GI_CORE_SURFACE_TERMINAL_MISMATCH")
-    if f.get("invasive") or f.get("niv") or f.get("bag_mask"):
+    delivered = readings.get("assisted_delivery")
+    if f.get("invasive") or f.get("bag_mask") or bool(f.get("niv")) != bool(delivered):
         raise CollectionRefused("GI_CORE_SURFACE_VENTILATION_UNRESOLVED")
     if (readings.get("overload_coordinates", {}).get("legacy_overload_authority") is not False
             and transfusion_overload(state) > 0):
@@ -73,7 +79,10 @@ def surface(state, readings):
         perfusion = str(base.get('peripheral_perfusion', perfusion))
     else:
         extremities = 'Warm' if crt < 3 else 'Cool' if crt < 5.5 else 'Cold'
-    if f['invasive']:
+    if delivered is not None:
+        # Delivered breaths are modeled, spontaneous patient effort is not.
+        wob = 'Not modeled during assisted ventilation'
+    elif f['invasive']:
         _, wob = airway_pharmacology.mental_and_effort(f)
     elif family == 'opioid':
         spontaneous_rr = 14 - (14 - float(base.get('respiratory_rate', 6))) * max(0, f['opioid'] - f['naloxone'])
@@ -89,13 +98,13 @@ def surface(state, readings):
     pain_score = max(0.0, analgesia.pain(state) - antipyretics.relief(f))
     o['pain_score'] = round(pain_score, 1)
     o['discomfort'] = analgesia.descriptor(pain_score)
-    o.update(sbp=sbp, dbp=dbp, map=readings['map'], hr=hr, spo2=spo2, respiratory_rate=rr, work_of_breathing=wob, mental_status=mental, crt=crt, peripheral_perfusion=perfusion, glucose_mg_dl=readings['glucose_mg_dl'], rhythm=str(base.get('rhythm', 'Sinus rhythm')), pulse_present=True, extremities=extremities)
-    if f.get('surface_rhythm'):
-        o['rhythm'] = f['surface_rhythm']
-    if str(base.get('rhythm', '')).lower().startswith('sinus') and (not f.get('surface_rhythm')) and (f.get('vf_at') is None) and (not f.get('surface_arrest')):
-        o['rhythm'] = 'Sinus tachycardia' if o['hr'] > 100 else 'Sinus bradycardia' if o['hr'] < 60 else 'Sinus rhythm'
+    o.update(sbp=sbp, dbp=dbp, map=readings['map'], hr=hr, spo2=spo2, respiratory_rate=rr, work_of_breathing=wob, mental_status=mental, crt=crt, peripheral_perfusion=perfusion, glucose_mg_dl=readings['glucose_mg_dl'], rhythm=readings['rhythm'], pulse_present=True, extremities=extremities)
+    if f.get('surface_rhythm') and f['surface_rhythm'] != readings['rhythm']:
+        raise CollectionRefused("GI_CORE_LEGACY_RHYTHM_CONFLICT")
     o['respiratory_support'] = 'Invasive ventilation' if f['invasive'] else 'NIV' if f['niv'] else 'Bag-mask ventilation' if f['bag_mask'] else f['oxygen_device']
     baseline_skin = _case(state).get('visual_profile', {}).get('baseline', {}).get('skin_color')
     if baseline_skin in {'mild pallor', 'pallor'} and f['hemoglobin'] < 9:
         o['visual'] = {'skin_color': baseline_skin}
-    state['hidden'].update(tissue_perfusion=_clamp(1 - (crt - 2) / 8, 0.05, 1), effective_map=o['map'], oxygen_delivery=_clamp((1 - (crt - 2) / 8) * spo2 / 100 * f['hemoglobin'] / 12, 0.02, 1.2), pulmonary_congestion=_clamp(lung * 0.65, 0, 1) if family == 'pulmonary_edema' else 0, terminal_collapse=False)
+    state['hidden'].update(tissue_perfusion=_clamp(1 - (crt - 2) / 8, 0.05, 1), effective_map=o['map'], pulmonary_congestion=_clamp(lung * 0.65, 0, 1) if family == 'pulmonary_edema' else 0, terminal_collapse=False)
+    state['hidden'].pop('oxygen_delivery', None)
+    state['hidden'].update(core_oxygen_delivery_relative_to_arrival=readings['delivery_rel'], core_output_relative_to_arrival=readings['output_rel'])

@@ -191,8 +191,8 @@ def test_gi_route_only_reaches_the_core_through_the_existing_bridge():
     """The formerly unreachable route is now explicitly wired to faculty UI.
 
     It is no longer exempt: every file is scanned by the same isolation rules.
-    The new entrance must be the single guarded application lab, not a new
-    crossing to the core, nor an ordinary encounter/engine import.
+    The only entrances are the faculty lab and explicitly opted-in ordinary GI
+    application route. Neither creates a new crossing to the core.
     """
     readers = sorted(path.relative_to(ROOT).as_posix()
                      for path in python_files(ROOT)
@@ -200,9 +200,9 @@ def test_gi_route_only_reaches_the_core_through_the_existing_bridge():
                      {"laboratory_route", ".venv", ".claude"}
                      and not path.name.startswith("test_")
                      and "laboratory_route" in _imports(path))
-    assert readers == ["candidate_lab/ui.py"], readers
+    assert readers == ["app.py", "candidate_lab/ui.py"], readers
     assert "laboratory_route" in _reachable(RUNTIME_ROOTS)
-    assert "laboratory_route" not in _reachable(RUNTIME_ROOTS, without={"candidate_lab"})
+    assert "laboratory_route" not in _reachable(RUNTIME_ROOTS, without={"app", "candidate_lab"})
     assert "clinical_core" not in _reachable({"laboratory_route"}, without=set(DECLARED_CROSSINGS))
     for path in (ROOT / "laboratory_route").rglob("*.py"):
         assert not (_imports(path) & (SHADOW_LAYER | {"clinical_core"})), path

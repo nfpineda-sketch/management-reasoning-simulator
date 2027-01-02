@@ -1,0 +1,80 @@
+{
+  "amendment": "PHASE2_AMENDMENT_9",
+  "predecessor_amendment": "PHASE2_AMENDMENT_8",
+  "authorized": "User request 2027-01-02: integrate assisted ventilation in GI, retire legacy dependencies and transfer authority without waiting on certification; no clinical validation claimed.",
+  "amended": {
+    "core_digest": "49142180abd1d90bf5165261e6ff7c73b43fd55c5a85e2b87349aba8b1e52507",
+    "source_count": 159,
+    "added_sources": [
+      "clinical_core/amendment_9.py",
+      "clinical_core/ventilation_support.py",
+      "clinical_core/interventions/assisted_ventilation.py"
+    ],
+    "changed_sources": [
+      "clinical_core/decision_pack.py",
+      "clinical_core/derived.py",
+      "clinical_core/integration.py",
+      "clinical_core/provenance.py",
+      "clinical_core/state.py"
+    ],
+    "changed_sources_physics": [
+      "clinical_core/decision_pack.py",
+      "clinical_core/derived.py",
+      "clinical_core/integration.py",
+      "clinical_core/provenance.py",
+      "clinical_core/state.py"
+    ],
+    "changed_sources_mechanism": []
+  },
+  "parent": {
+    "PHASE2_AMENDMENT_1": "10b45ce2967ea55afccb35291afb5bb1f7f1b01eb4a253e6a0736c02a5878635",
+    "PHASE2_AMENDMENT_2": "a0af7d08fec3aaf93606b5635cad9f26980428a5ab8d8f66afb1317bb4586ce2",
+    "PHASE2_AMENDMENT_3": "867bac09e09bb5c04629e73fbbdec0f7e1f100da17ef8966f580ba91067a7c9c",
+    "PHASE2_AMENDMENT_4": "a7bdd4ada7c2056a737ef7f1c39ae51b890c637ecd43b260c65aa37035b69cf0",
+    "PHASE2_AMENDMENT_5": "4cf26c7d41c02f26a1b24296476421028210f1e9104da689a5d82466c19bc6a4",
+    "PHASE2_AMENDMENT_6": "ca1481c80956d0c977effa8e225109770692803f80b4d7fd852b74c8eb2f91bd",
+    "PHASE2_AMENDMENT_7": "b941a298bba50b817a307f6ec4eebb98c2778dee30a3523c45aa30a29e882e08",
+    "PHASE2_AMENDMENT_8": "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b"
+  },
+  "historical_closure": {
+    "phase2_digest": "22b90a6f7f38929cc5c18aa2000579155b4d9109198e35e29ad3991e81d6ce6a",
+    "head": "d2cca46626ed5d45a792ec9456d46fb75fe87731"
+  },
+  "what_it_adds": {
+    "profile_fields": [],
+    "state_fields_added": [
+      "assisted_support"
+    ],
+    "default": null,
+    "source_owned_complete_settings": true
+  },
+  "magnitudes_introduced": [],
+  "reversal_proved": {
+    "clinical_core/decision_pack.py": true,
+    "clinical_core/derived.py": true,
+    "clinical_core/integration.py": true,
+    "clinical_core/provenance.py": true,
+    "clinical_core/state.py": true
+  },
+  "certification": {
+    "status": "CANDIDATE",
+    "required": "Full immutable manifest, historical reconstruction, no unexplained failures or mandatory configuration skips, active regressions and confirmation without preview after sealing."
+  },
+  "invariance": {
+    "note": "No support event: two GI courses already measured identical to A8 for 21 derived rows and states each. Comprehensive suite pending."
+  },
+  "authority": {
+    "COMMON_CORE_RUNTIME_AUTHORITY": false,
+    "approved": false,
+    "clinical_validation": false,
+    "educational_validation": false
+  },
+  "evidence": {
+    "document": "docs/PHASE19_ASSISTED_VENTILATION_CANDIDATE.md",
+    "stage_tests": "test_gi_assisted_ventilation_candidate.py"
+  },
+  "declared_limits": [
+    "Delivered values are explicit independent synthetic witness inputs, not inferred NIV settings.",
+    "No CO2 store, spontaneous effort, variable venous resistance, recruitment, or zero gradient arrest model."
+  ]
+}

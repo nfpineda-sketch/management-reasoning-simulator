@@ -916,8 +916,11 @@
    "file_sha256": "335145f5a9523c7566d09f68ac5e0e07848f001d459f9651404e37dd0f4bec76",
    "record_id": "HUMAN_REVIEW_PACKAGE_V5",
    "record_digest": "fa2ef9b64b2875aa154a016b455ec8038aecc7c332a91cc16eaea5326beb39bb"
+  },
+  "PHASE2_AMENDMENT_9.json": {
+   "class": "LINEAGE_RECORD_OPEN_UNTIL_CERTIFIED"
   }
  },
  "rule": "A record listed here is immutable: its bytes are the pinned ones. It is never regenerated under new code; a newer representation is a successor record that names the one it supersedes.",
- "entries_digest": "eb558c2c69155cd0d984598a1c732e11a1d8a8cb488393d3b48e46a10a1b42a8"
+ "entries_digest": "346367879df1aa661612ce6d1dbd5f1ce277ca98f1ee733584225391ccb5a9af"
 }

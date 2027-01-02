@@ -254,7 +254,7 @@ LEGACY_ENTRIES_DIGEST = "1afe6c43ab5e4accb33e4b6924d5f63e8c36e23c21c81760eec7251
 #: se movió --las mismas 101 heredadas-- e `index_problems()` sigue vacío.
 #: El valor anterior, el de las 187 entradas de la certificación de la octava:
 #:     c8c94f9fb34f59e3bf525d2869bdc1290290f63bc6c3d7b90f82bf1734bb2018
-ALL_ENTRIES_DIGEST = "eb558c2c69155cd0d984598a1c732e11a1d8a8cb488393d3b48e46a10a1b42a8"
+ALL_ENTRIES_DIGEST = "346367879df1aa661612ce6d1dbd5f1ce277ca98f1ee733584225391ccb5a9af"
 CODE = {"core_digest": "c" * 64, "phase3_layer_digest": "d" * 64, "generator": {"some_generator.py": "e" * 64}}
 
 

@@ -172,11 +172,12 @@ class DevelopmentEncounter:
     not retry using legacy measurements. A failure stops this attempt.
     """
     def __init__(self, variant, *, generation=None, bound_tone=False, core_source_control=False,
-                 require_certified=False, core_hb_minute=False, core_gas_panel=False, application_state=None, congestion_witness=None):
+                 require_certified=False, core_hb_minute=False, core_gas_panel=False, application_state=None, congestion_witness=None, venous_witness=None, assisted_delivery=None):
         _require(pilot_acceptance.family_of(variant) == "gi_bleed", "NOT_A_GI_ENCOUNTER")
         self.generation = generation if generation is not None else uuid4().hex
         _require(not core_gas_panel or (bound_tone and core_hb_minute and require_certified and core_source_control),
                  "GI_GAS_PANEL_REQUIRES_STRICT_BOUND_ROUTE")
+        _require(assisted_delivery is None or core_gas_panel, "GI_ASSISTED_DELIVERY_REQUIRES_STRICT_GAS_ROUTE")
         self._encounter = pilot_acceptance.Encounter(variant, application_state=application_state)
         self._certified = require_certified
         self._lineage = None
@@ -187,13 +188,16 @@ class DevelopmentEncounter:
             generation=self.generation,
             bound_tone=bound_tone,
             compare_legacy=not require_certified, acid_base=core_gas_panel,
-            congestion_witness=congestion_witness,
+            congestion_witness=congestion_witness, assisted_delivery=assisted_delivery,
         )
         session = self._encounter.shadow
         _require(session is not None and not session.failures and not session.gaps,
                  f"NO_VALID_GI_CORE_SESSION: {getattr(session, 'failures', None)!r}")
         _require(not core_hb_minute or (require_certified and core_source_control),
                  "GI_HB_MINUTE_REQUIRES_CERTIFIED_SOURCE_ROUTE")
+        _require(venous_witness is None or (core_gas_panel and venous_witness == "AUTHORED_PAIR_LINEAR"),
+                 "GI_VENOUS_WITNESS_REQUIRES_STRICT_ARTERIAL_PROFILE")
+        session._gi_venous_witness = venous_witness
         self.core_hb_minute = core_hb_minute
         self.core_gas_panel = core_gas_panel
         self.congestion_witness = congestion_witness
@@ -206,6 +210,8 @@ class DevelopmentEncounter:
                                   "model_respiratory_rate": derived["respiratory_rate"],
                                   "adapter": session.runner.adapter.version,
                                   "arrival_is_authored": True}
+            if venous_witness is not None:
+                self.arrival_model["venous_witness"] = {"name": venous_witness, "clinical_validation": False}
             if congestion_witness is not None:
                 self.arrival_model["congestion_witness"] = {
                     "name": congestion_witness, "pump_reserve": session.runner.anchors.pump_reserve,
@@ -347,6 +353,11 @@ class DevelopmentEncounter:
                 parsed, tagged = deepcopy(bundle)
                 submission = f"t{working._turns}"
                 working._turns += 1
+                if core_minute is not None and core_minute.assisted_delivery:
+                    import order_ledger
+                    _require([order_ledger.strip_tags(a) for a in tagged] == parsed["actions"],
+                             "GI_ASSISTED_TAGGED_ACTIONS_DO_NOT_MATCH")
+                    parsed = {**parsed, "actions": deepcopy(tagged)}
                 result = executor(working.state, parsed)
                 session.observe(source_before, working.state, parsed, result, tagged, submission)
                 entry = {"entry_type": "application_bundle", "decision_time_min": start,

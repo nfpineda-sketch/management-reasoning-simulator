@@ -54,6 +54,36 @@ con identidad de destino explícita y FiO2 posterior explícita. En el curso
 común el soporte aparece al minuto 1 (orden ejecutada al minuto 0) y cesa al
 6 (retiro al 5), con las fuentes registradas. Los controles rechazan una
 mera prescripción, FiO2 asumida, orden no ejecutada y retiro sin destino
-correcto. Seis pruebas focalizadas pasan. La ruta ordinaria no llama este
-puente: el núcleo sigue sin sucesión formal/certificación y faltan entradas
+correcto. Seis pruebas focalizadas pasan. En esa medición la ruta ordinaria no llamaba este
+puente: el núcleo aún no tenía sucesión formal/certificación y faltan entradas
 fisiológicas de soporte del banco. No se activa el tratamiento por defecto.
+
+## Consolidación y sucesión formal (2027-01-02)
+
+Se reunió la rama de laboratorio/encuentro ordinario de A8 con esta propuesta.
+`PHASE2_AMENDMENT_9` entra al linaje como **CANDIDATE**: cinco reversiones
+locales comprobadas, 159 fuentes, reconstrucción del cierre y de A8
+`ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b`.
+El índice abre su único registro nuevo; no se reescribió un registro anterior.
+Presión V15, norepinefrina V13 y el par llevan el mismo digesto, sin ampliar el
+dominio ni las políticas. La compuerta real falla sólo por
+`active_core_certified`. La rama A8 certificada y demo-estable se conservan.
+
+El corredor existente acepta una copia no registrada del adaptador con testigos
+de entrega asociados al identificador del ledger. No deduce las cantidades
+de IPAP/EPAP, ni concede autoridad por un testigo. Cada evento requiere recibo
+ejecutado, inicio y retirada distintos y FiO2 explícitamente vinculada. La ruta
+por minuto conserva los tags del ledger exclusivamente para ese caso.
+En soporte explícito deja de ejecutar el reloj heredado del esfuerzo respiratorio
+y publica la frecuencia entregada y las coordenadas comunes; no inventa el
+esfuerzo espontáneo (se declara no modelado). Los minutos consumidos se concilian
+con el replay final. La prueba de la ruta estricta simula **sólo en pytest**
+la aceptación del candidato; la aplicación real conserva la compuerta.
+Una espera puede interrumpirse por deterioro antes del tiempo solicitado: el
+retiro se fecha con el minuto real del recibo.
+
+La ruta ordinaria no declara por defecto ningún testigo asistido; A9 aún no
+acepta autoridad real. La etapa no representa ventilación invasiva, bolsa,
+cambios de FiO2 durante soporte sin nueva entrada, interacción espontánea NIV,
+sedación ni reclutamiento. No se ha transferido la autoridad ordinaria completa,
+ni certificado A9, ni revisado clínicamente las magnitudes.

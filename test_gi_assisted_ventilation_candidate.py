@@ -127,3 +127,85 @@ def test_actual_niv_execution_receipts_can_drive_explicit_offline_candidate():
     with pytest.raises(ValueError, match="TARGET_MISMATCH"):
         assisted_ventilation_from_receipts(first, active, values, stop_entry=last,
                                            stop_target_order_id="wrong", post_stop_fio2=.21)
+
+
+def test_existing_runner_replays_actual_niv_receipts_with_declared_delivered_values():
+    from pilot_acceptance import Encounter
+    import runtime_shadow as rs
+    from runtime_shadow_families import with_gi_assisted_delivery, ShadowPhysiologyRunner
+    from clinical_core.ventilation_support import FIELDS
+
+    encounter = Encounter("gi_bleed_57m")
+    adapter = with_gi_assisted_delivery(with_acid_base(GiHaemorrhageAdapter()),
+        {"t0:0": {k: getattr(witness(), k) for k in FIELDS}},
+        {"t1:0": {"target_order_id": "t0:0", "post_stop_fio2": .21}})
+    # The actual application's order pipeline produces the ledger and mirrored
+    # receipts. This deliberately unbound shadow test is not live authority.
+    session = rs.ShadowSession.start(encounter.state, environ={rs.FLAG: rs.MODE_SHADOW_COMPARE})
+    assert session is not None
+    session.runner = ShadowPhysiologyRunner.open("gi_bleed", encounter.variant, state=encounter.state, adapter=adapter)
+    session.ensemble = None
+    session._compare_legacy = False
+    encounter.shadow = session
+    first = encounter.order("Start BiPAP 12/6 with FiO2 60%. Reassess in 5 minutes.")
+    assert first["orders"][0]["fate"] == "EXECUTED"
+    assert not session.runner.failures, session.runner.failures
+    assert session.runner.minutes_done == 5
+    prior = [r.state_digest for r in session.runner.results]
+    last = encounter.order("Stop BiPAP. Reassess in 2 minutes.")
+    assert last["orders"][0]["fate"] == "EXECUTED"
+    assert not session.runner.failures, session.runner.failures
+    assert session.runner.minutes_done == 7
+    assert [r.state_digest for r in session.runner.results][:len(prior)] == prior
+    scenario = session.runner.replay_input().to_dict()["scenario"]
+    replay = run(*scenario_from_dict(scenario))
+    assert replay.states[1].assisted_support.source_key == "intervention:t0:0"
+    assert replay.states[5].fio2 == .6
+    assert replay.states[6].assisted_support is None
+    assert replay.states[6].fio2 == .21
+
+
+@pytest.mark.real_core_lineage
+def test_a9_lineage_candidate_rebuilds_certified_a8_and_refuses_authority():
+    from clinical_core import amendment_9 as a9
+    import runtime_shadow_evidence as evidence
+    import runtime_shadow as shadow
+    import historical_records as records
+    assert all(a9.proofs().values())
+    assert a9.amendment_8_digest_now() == a9.AMENDMENT_8_DIGEST
+    assert a9.amendment_8_verifies()["verifies"]
+    assert all(a9.historical_closure_verifies()[key] for key in
+               ("reversal_proven", "closure_digest_recomputes", "closure_record_states_it"))
+    verdict = evidence.core_lineage_verdict()
+    assert verdict["active_core"] == a9.REVISION and verdict["status"] == "CANDIDATE"
+    assert verdict["failed"] == ["active_core_certified"]
+    assert shadow.gi_development_lineage()["ok"] is False
+    assert records.index_problems() == []
+
+
+def test_preview_only_strict_minute_route_uses_delivered_support(monkeypatch):
+    # A test-only substitute for the final certification state. The production
+    # gi_development_lineage() still refuses every CANDIDATE, even with preview.
+    import runtime_shadow_evidence as ev
+    import pilot_acceptance
+    from laboratory_route.encounter import DevelopmentEncounter
+    from clinical_core.ventilation_support import FIELDS
+
+    if ev.core_lineage_verdict()["status"] != "CERTIFIED":
+        pytest.skip("requires the explicit A9 certification-preview test plugin")
+    monkeypatch.setattr(pilot_acceptance, "gi_development_lineage", ev.core_lineage_verdict)
+    declared = {"delivered": {"t0:0": {k: getattr(witness(), k) for k in FIELDS}},
+                "withdrawals": {"t1:0": {"target_order_id": "t0:0", "post_stop_fio2": .21}}}
+    e = DevelopmentEncounter("gi_bleed_57m", bound_tone=True, core_source_control=True,
+                             require_certified=True, core_hb_minute=True, core_gas_panel=True,
+                             assisted_delivery=declared)
+    start = e.order("Start BiPAP 12/6 with FiO2 60%. Reassess in 5 minutes.")
+    assert e.state["observable"]["respiratory_support"] == "NIV"
+    assert e.state["observable"]["respiratory_rate"] == 16
+    assert e.state["observable"]["work_of_breathing"] == "Not modeled during assisted ventilation"
+    assert start["development_core_surface"][-1]["fields"]["assisted_delivery"]["source_key"] == "intervention:t0:0"
+    stop_at = e.state["sim_time"]
+    stop = e.order("Stop BiPAP. Reassess in 2 minutes.")
+    assert e.state["sim_time"] > stop_at
+    assert stop["orders"][0]["executed_at_min"] == stop_at
+    assert "assisted_delivery" not in stop["development_core_surface"][-1]["fields"]

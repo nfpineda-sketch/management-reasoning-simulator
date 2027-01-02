@@ -464,6 +464,25 @@ _BODY_V12 = {**_BODY, "grant_id": GRANT_ID_V12, "grant_version": GRANT_VERSION_V
              "issued_on": "2026-12-31"}
 GRANT_FINGERPRINT_V12 = "d397ac6ed140ab1c517df4750381f1c310c35c969a5eb947a3c6a3957462988d"
 
+# Pure rebind to the A9 candidate; grants do not certify it.
+GRANT_ID_V13 = "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V13"
+GRANT_VERSION_V13 = 13
+CORE_VERSION_V13 = "PHASE2_AMENDMENT_9"
+CORE_DIGEST_V13 = "49142180abd1d90bf5165261e6ff7c73b43fd55c5a85e2b87349aba8b1e52507"
+EARLIER_GRANT_ID_V13 = "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V15"
+_BODY_V13 = {**_BODY, "grant_id": GRANT_ID_V13, "grant_version": GRANT_VERSION_V13,
+             "core_lineage": {"version_id": CORE_VERSION_V13, "digest": CORE_DIGEST_V13},
+             "extends": {"grant_id": EARLIER_GRANT_ID_V13, "pressure_scope_unchanged": True, "mutates_the_earlier_grant": False, "supersedes_the_earlier_grant": False},
+             "lineage_rebind": {"of": GRANT_ID_V12, "kind": "PURE_LINEAGE_REBIND", "from_core": {"version_id": CORE_VERSION_V12, "digest": CORE_DIGEST_V12},
+                                "to_core": {"version_id": CORE_VERSION_V13, "digest": CORE_DIGEST_V13},
+                                "snapshots_unchanged": True, "cases_unchanged": True, "domain_unchanged": True, "window_unchanged": True,
+                                "order_contract_unchanged": True, "reader_unchanged": True, "writer_unchanged": True, "policies_unchanged": True,
+                                "mutates_the_earlier_version": False, "widens_what_is_granted": False,
+                                "the_superseded_version_names_a_core_the_live_tree_no_longer_builds": GRANT_ID_V12,
+                                "decision_reference": "docs/PHASE19_ASSISTED_VENTILATION_CANDIDATE.md; user mandate 2027-01-02"},
+             "issued_on": "2027-01-02"}
+GRANT_FINGERPRINT_V13 = "089d7b18625a6007061ee43d8afe5bf62436d99ce0470cde94c4e516c94187dd"
+
 
 GRANT = _freeze({**_BODY, "fingerprint": fingerprint_of(_BODY)})
 GRANT_V2 = _freeze({**_BODY_V2, "fingerprint": fingerprint_of(_BODY_V2)})
@@ -477,7 +496,8 @@ GRANT_V9 = _freeze({**_BODY_V9, "fingerprint": fingerprint_of(_BODY_V9)})
 GRANT_V10 = _freeze({**_BODY_V10, "fingerprint": fingerprint_of(_BODY_V10)})
 GRANT_V11 = _freeze({**_BODY_V11, "fingerprint": fingerprint_of(_BODY_V11)})
 GRANT_V12 = _freeze({**_BODY_V12, "fingerprint": fingerprint_of(_BODY_V12)})
-REGISTERED_NE_GRANTS: tuple = (GRANT, GRANT_V2, GRANT_V3, GRANT_V4, GRANT_V5, GRANT_V6, GRANT_V7, GRANT_V8, GRANT_V9, GRANT_V10, GRANT_V11, GRANT_V12)
+GRANT_V13 = _freeze({**_BODY_V13, "fingerprint": fingerprint_of(_BODY_V13)})
+REGISTERED_NE_GRANTS: tuple = (GRANT, GRANT_V2, GRANT_V3, GRANT_V4, GRANT_V5, GRANT_V6, GRANT_V7, GRANT_V8, GRANT_V9, GRANT_V10, GRANT_V11, GRANT_V12, GRANT_V13)
 
 #: What each registered version pins, so a version is judged against ITS OWN declarations and not against the newest ones.
 _SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
@@ -505,6 +525,8 @@ _SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                     "fingerprint": GRANT_FINGERPRINT_V11, "rebinds": (GRANT_ID_V10, (CORE_VERSION_V10, CORE_DIGEST_V10))}),
     GRANT_ID_V12: MappingProxyType({"grant_version": GRANT_VERSION_V12, "core": (CORE_VERSION_V12, CORE_DIGEST_V12), "earlier": EARLIER_GRANT_ID_V12,
                                     "fingerprint": GRANT_FINGERPRINT_V12, "rebinds": (GRANT_ID_V11, (CORE_VERSION_V11, CORE_DIGEST_V11))}),
+    GRANT_ID_V13: MappingProxyType({"grant_version": GRANT_VERSION_V13, "core": (CORE_VERSION_V13, CORE_DIGEST_V13), "earlier": EARLIER_GRANT_ID_V13,
+                                    "fingerprint": GRANT_FINGERPRINT_V13, "rebinds": (GRANT_ID_V12, (CORE_VERSION_V12, CORE_DIGEST_V12))}),
 })
 
 #: A registered version is not thereby a version that may OPEN something: version 1 is superseded and answers only a declared historical reconstruction.
@@ -520,9 +542,10 @@ SUPERSEDED: Mapping[str, Mapping[str, str]] = MappingProxyType({
     GRANT_ID_V9: MappingProxyType({"by": GRANT_ID_V10, "why": "PURE_LINEAGE_REBIND_TO_THE_REPAIRED_PHASE2_AMENDMENT_7_CANDIDATE"}),
     GRANT_ID_V10: MappingProxyType({"by": GRANT_ID_V11, "why": "PURE_LINEAGE_REBIND_TO_THE_CANDIDATE_WHOSE_HISTORICAL_LISTING_GATE_WAS_REPAIRED"}),
     GRANT_ID_V11: MappingProxyType({"by": GRANT_ID_V12, "why": "PURE_LINEAGE_REBIND_TO_PHASE2_AMENDMENT_8"}),
+    GRANT_ID_V12: MappingProxyType({"by": GRANT_ID_V13, "why": "PURE_LINEAGE_REBIND_TO_PHASE2_AMENDMENT_9"}),
 })
 #: The one version an ordinary development run may open.
-LIVE_GRANT_ID = GRANT_ID_V12
+LIVE_GRANT_ID = GRANT_ID_V13
 
 
 def live_grant() -> Mapping[str, Any]:

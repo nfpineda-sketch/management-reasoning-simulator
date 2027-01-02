@@ -2258,6 +2258,64 @@ def arterial_gas_minute(state, anchors, profile, spo2):
 
 
 
+
+def venous_gas_minute(state, anchors, profile, derived, authored_pair):
+    """Arrival-pair linear transport witness, not mixed/peripheral equivalence.
+
+    Fick relates the *CO2 content* gap to production/flow. The pressure gap
+    is a local linear surrogate only, and oxygen demand proxies CO2 production
+    only if the respiratory quotient stays constant. Both cases already
+    author a venous and an arterial gas; their gradients set the reference,
+    not a new fitted constant. The regional share of cardiac output and
+    buffering slope are assumed unchanged, not measured. No PvO2/SvO2 or
+    base excess is invented. These assumptions live in every specimen.
+    """
+    import math
+    from clinical_core import derived as dv
+    def positive(value):
+        return (not isinstance(value, bool) and isinstance(value, (int, float))
+                and math.isfinite(value) and value > 0)
+    arterial, venous = authored_pair["abg"], authored_pair["vbg"]
+    values = (arterial.get("paco2_mm_hg"), arterial.get("ph"),
+              venous.get("pco2_mm_hg"), venous.get("ph"))
+    if not all(positive(v) for v in values):
+        raise ValueError("GI_VENOUS_WITNESS_REQUIRES_AUTHORED_PAIR")
+    pa0, pha0, pv0, phv0 = values
+    delta_p0 = pv0 - pa0
+    # Compute HCO3 from the authored pH and pressure rather than absorb
+    # rounded bicarbonate into an inconsistent arrival offset.
+    delta_h0 = .03 * (pv0 * 10 ** (phv0 - 6.1) - pa0 * 10 ** (pha0 - 6.1))
+    arrival = dv.arrival_state(anchors, profile)
+    arrival_q = dv.derive(arrival, anchors, profile).output_rel
+    flow = derived["output_rel"]
+    demand = state.aux.oxygen_demand
+    if (not derived.get("pulse_present") or not all(positive(v) for v in
+            (flow, arrival_q, demand, arrival.aux.oxygen_demand, delta_p0))):
+        raise ValueError("GI_VENOUS_WITNESS_REQUIRES_PERFUSION_AND_POSITIVE_REFERENCE")
+    multiplier = (demand / arrival.aux.oxygen_demand) / (flow / arrival_q)
+    gas = dv.respiration(state, anchors, profile)
+    if not positive(gas.paco2) or not positive(gas.bicarbonate):
+        raise ValueError("GI_VENOUS_WITNESS_REQUIRES_ARTERIAL_GAS")
+    pv = gas.paco2 + delta_p0 * multiplier
+    hv = gas.bicarbonate + delta_h0 * multiplier
+    if not all(positive(v) for v in (pv, hv)) or not positive(derived.get("lactate")):
+        raise ValueError("GI_VENOUS_WITNESS_OUTSIDE_DEFINED_BOUNDARY")
+    return {"values": {"ph": dv.carbonic_ph(hv, pv), "pco2_mm_hg": pv,
+                       "bicarbonate_mmol_l": hv, "lactate_mmol_l": derived["lactate"],
+                       "base_excess_mmol_l": None},
+            "transport": {"baseline_gap_mmhg": delta_p0, "baseline_bicarbonate_gap_mmol_l": delta_h0,
+                          "relative_flow": flow / arrival_q,
+                          "relative_demand": demand / arrival.aux.oxygen_demand,
+                          "gradient_multiplier": multiplier,
+                          "reference": "AUTHORED_ARRIVAL_ABG_VBG_PAIR",
+                          "site": "AUTHORED_VENOUS_SITE_UNSPECIFIED",
+                          "assumptions": ["FIXED_REGIONAL_FLOW_FRACTION", "FIXED_RESPIRATORY_QUOTIENT",
+                                          "LOCAL_LINEAR_CO2_PRESSURE_AND_BUFFER_SURROGATE"],
+                          "unidentified": ["PVO2", "SVO2", "BASE_EXCESS", "REGIONAL_FLOW",
+                                           "HALDANE_EFFECT", "TRANSIENT_CO2_STORAGE"],
+                          "clinical_validation": False}}
+
+
 def assisted_oxygen_probe(scenario, minute, fio2):
     """One exact private contrast: the oxygen setting of an assisted order.
 
@@ -4416,3 +4474,82 @@ def assisted_ventilation_from_receipts(start_entry, active_order, delivered, *, 
     return AssistedVentilation(identity, order["executed_at_min"], record["fio2_percent"] / 100,
                                **{name: delivered[name] for name in FIELDS},
                                stop_minute=stop, post_stop_fio2=post_stop_fio2)
+
+
+def gi_assisted_contributors(mirrored, delivered_by_order, withdrawals_by_order):
+    """Map settled NIV receipts in the existing runner, not a second physiology.
+
+    Witnesses are explicit and keyed by the actual ledger identities. No device
+    setting or final state supplies delivered breaths or pressure gradients.
+    An unrepresented or ambiguous assisted order refuses the whole mapping.
+    """
+    from clinical_core.interventions.assisted_ventilation import AssistedVentilation
+    from clinical_core.ventilation_support import FIELDS
+
+    built, active = [], None
+    seen = set()
+    for event in mirrored:
+        if event.kind in ("intubation", "ventilator_adjustment", "bag_mask"):
+            raise ValueError("GI_ASSISTED_MODE_NOT_REPRESENTED")
+        if event.kind != "niv":
+            if active is not None and event.kind == "oxygen":
+                raise ValueError("GI_ASSISTED_OXYGEN_CHANGE_REQUIRES_NEW_DELIVERED_WITNESS")
+            continue
+        identity = event.ledger_order_id
+        receipt, action = event.receipt, event.action
+        operation = receipt.get("operation")
+        if (not identity or identity in seen or receipt.get("type") != "niv"
+                or not receipt.get("label") or operation != action.get("operation")
+                or type(event.minute) is not int):
+            raise ValueError("GI_ASSISTED_SETTLED_RECEIPT_REQUIRED")
+        seen.add(identity)
+        if operation == "start":
+            values = delivered_by_order.get(identity)
+            fio2 = receipt.get("fio2_percent")
+            if (active is not None or values is None or set(values) != set(FIELDS)
+                    or type(fio2) not in (float, int) or action.get("fio2_percent") != fio2
+                    or action.get("fio2_assumed") or "assumed" in str(receipt["label"]).lower()):
+                raise ValueError("GI_ASSISTED_EXPLICIT_DELIVERED_WITNESS_REQUIRED")
+            active = (AssistedVentilation(identity, event.minute, fio2 / 100, **values),
+                      receipt.get("mode"))
+        elif operation == "stop":
+            withdrawal = withdrawals_by_order.get(identity)
+            if (active is None or not isinstance(withdrawal, dict)
+                    or set(withdrawal) != {"target_order_id", "post_stop_fio2"}
+                    or withdrawal["target_order_id"] != active[0].id
+                    or receipt.get("mode") != active[1]
+                    or withdrawal["post_stop_fio2"] != event.fio2_after):
+                raise ValueError("GI_ASSISTED_EXPLICIT_WITHDRAWAL_REQUIRED")
+            from dataclasses import replace
+            built.append(replace(active[0], stop_minute=event.minute,
+                                 post_stop_fio2=withdrawal["post_stop_fio2"]))
+            active = None
+        else:
+            raise ValueError("GI_ASSISTED_OPERATION_NOT_REPRESENTED")
+    if active is not None:
+        built.append(active[0])
+    return tuple(built)
+
+
+class GiAssistedDevelopment:
+    """Unregistered, explicit witness adapter; the existing runner owns replay."""
+    assisted_delivery_declared = True
+
+    def interventions(self, mirrored, state=None):
+        supported = gi_assisted_contributors(mirrored, self.delivered_by_order, self.withdrawals_by_order)
+        built, gaps = super().interventions(tuple(event for event in mirrored if event.kind != "niv"), state)
+        return (*built, *supported), gaps
+
+
+def with_gi_assisted_delivery(adapter, delivered_by_order, withdrawals_by_order):
+    from copy import deepcopy, copy
+    if (adapter.family != "gi_bleed" or not getattr(adapter, "acid_base_declared", False)
+            or getattr(adapter, "assisted_delivery_declared", False)):
+        raise ValueError("GI_ASSISTED_REQUIRES_ACID_BASE_DEVELOPMENT_ADAPTER")
+    cls = type(f"{type(adapter).__name__}WithAssistedDelivery", (GiAssistedDevelopment, type(adapter)), {})
+    made = copy(adapter)
+    made.__class__ = cls
+    made.version = f"{adapter.version}+assisted_delivery/A9"
+    made.delivered_by_order = deepcopy(delivered_by_order)
+    made.withdrawals_by_order = deepcopy(withdrawals_by_order)
+    return made

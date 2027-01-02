@@ -838,7 +838,8 @@ PACK_DIGEST_EXCLUDED = ("clinical_core/decision_pack_markdown.py", "clinical_cor
                         "clinical_core/amendment_7.py",
                         # PHASE2_AMENDMENT_8: su modulo de etapa. Su fisica, `oxygen_cascade.py`, SI es fuente del
                         # paquete, igual que la de la sexta y la de la septima: es fisica y el digesto debe cubrirla.
-                        "clinical_core/amendment_8.py")
+                        "clinical_core/amendment_8.py",
+                        "clinical_core/amendment_9.py")
 
 
 def pack_sources() -> dict[str, str]:

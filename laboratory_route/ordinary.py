@@ -19,7 +19,7 @@ MARK = "common_core_gi_development"
 SESSION = "_gi_ordinary_core_route"
 VERSION = "GI_ORDINARY_DEVELOPMENT_V1"
 CHECKPOINT = "common_core_gi_replay"
-REPLAY_VERSION = "GI_RECEIPT_REPLAY_V1"
+REPLAY_VERSION = "GI_RECEIPT_REPLAY_V2"
 # The page may append its own order/trace metadata outside the engine. These
 # are the engine's transaction-owned regions, not UI state.
 REGIONS = ("engine_family", "sim_time", "case_id", "variant_id", "family_state",
@@ -60,12 +60,13 @@ def _new_route(state, identity, witness):
     current = DevelopmentEncounter(case, generation=identity, bound_tone=True,
                                    core_source_control=True, require_certified=True,
                                    core_hb_minute=True, core_gas_panel=True,
-                                   application_state=state, congestion_witness=witness)
+                                   application_state=state, congestion_witness=witness, venous_witness="AUTHORED_PAIR_LINEAR")
     current._ordinary_replay = {
         "version": REPLAY_VERSION, "generation": identity, "witness": witness,
         "arrival": json.loads(_canonical(state)),
         "lineage": list(current._lineage),
-        "adapter": current.shadow.runner.adapter.version, "turns": [],
+        "adapter": current.shadow.runner.adapter.version,
+        "venous_witness": "AUTHORED_PAIR_LINEAR", "turns": [],
     }
     return current
 

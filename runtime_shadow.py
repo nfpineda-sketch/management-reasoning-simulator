@@ -489,6 +489,9 @@ class ShadowSession:
                 witness = (session._environ or {}).get("_GI_DEVELOPMENT_CONGESTION")
                 if witness is not None:
                     adapter = runtime_shadow_families.with_gi_congestion(adapter, witness)
+                assisted = (session._environ or {}).get("_GI_DEVELOPMENT_ASSISTED_DELIVERY")
+                if assisted is not None:
+                    adapter = runtime_shadow_families.with_gi_assisted_delivery(adapter, assisted["delivered"], assisted["withdrawals"])
             session.runner = runtime_shadow_families.ShadowPhysiologyRunner.open(
                 family, session.case_id, state=arrival, scenario_id=scenario_id, adapter=adapter)
             if session.runner is None:
@@ -1398,7 +1401,7 @@ def active_core() -> dict:
     return {"core_version": entry.version_id if entry is not None else "NOT_IN_THE_LINEAGE", "core_digest": live}
 
 
-def gi_development_session(state, *, generation, bound_tone, compare_legacy=True, acid_base=False, congestion_witness=None):
+def gi_development_session(state, *, generation, bound_tone, compare_legacy=True, acid_base=False, congestion_witness=None, assisted_delivery=None):
     """Open the existing GI runner for the isolated development encounter.
 
     The caller crosses through pilot_acceptance, never through a new
@@ -1413,6 +1416,10 @@ def gi_development_session(state, *, generation, bound_tone, compare_legacy=True
         if not acid_base:
             raise ValueError("GI_CONGESTION_REQUIRES_ACID_BASE")
         environment["_GI_DEVELOPMENT_CONGESTION"] = congestion_witness
+    if assisted_delivery is not None:
+        if not acid_base or set(assisted_delivery) != {"delivered", "withdrawals"}:
+            raise ValueError("GI_ASSISTED_DELIVERY_REQUIRES_EXPLICIT_WITNESSES")
+        environment["_GI_DEVELOPMENT_ASSISTED_DELIVERY"] = deepcopy(assisted_delivery)
     if bound_tone:
         import runtime_pressure_snapshot as pressure
         import runtime_tone_snapshot as tone
@@ -1422,6 +1429,17 @@ def gi_development_session(state, *, generation, bound_tone, compare_legacy=True
     if session is not None:
         session._compare_legacy = bool(compare_legacy)
     return session
+
+
+def gi_development_read(kind, *args):
+    """Closed read-only dispatch for the GI laboratory bridge."""
+    import runtime_shadow_families
+    readers = {name: getattr(runtime_shadow_families, name) for name in (
+        "legacy_load_from_core_volume", "consciousness_reading", "arterial_gas_minute",
+        "venous_gas_minute", "assisted_oxygen_probe")}
+    if kind not in readers:
+        raise ValueError("GI_DEVELOPMENT_READER_NOT_DECLARED")
+    return readers[kind](*args)
 
 
 def gi_development_lineage() -> dict:
@@ -1546,6 +1564,9 @@ CORE_LINEAGE = (
     CoreVersion("PHASE2_AMENDMENT_8", "PHASE2_AMENDMENT_7",
                 "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b",
                 "docs/revision/PHASE2_AMENDMENT_8.json", reversal="clinical_core.amendment_8"),
+    CoreVersion("PHASE2_AMENDMENT_9", "PHASE2_AMENDMENT_8",
+                "49142180abd1d90bf5165261e6ff7c73b43fd55c5a85e2b87349aba8b1e52507",
+                "docs/revision/PHASE2_AMENDMENT_9.json", reversal="clinical_core.amendment_9"),
 )
 
 

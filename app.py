@@ -11026,18 +11026,23 @@ def _render_latest_diagnostics():
                 st.write(
                     f'pH {vbg.get("ph"):.2f} · pCO₂ {vbg.get("pco2_mm_hg")} mmHg · '
                     f'HCO₃ {vbg.get("bicarbonate_mmol_l")} mmol/L · '
-                    f'Base excess {vbg.get("base_excess_mmol_l"):+g} mmol/L · '
-                    f'Lactate {vbg.get("lactate_mmol_l"):.1f} mmol/L'
+                    + (f'Base excess {vbg["base_excess_mmol_l"]:+g} mmol/L · '
+                       if vbg.get("base_excess_mmol_l") is not None else 'Base excess not determined · ')
+                    + (f'Lactate {vbg["lactate_mmol_l"]:.1f} mmol/L'
+                       if vbg.get("lactate_mmol_l") is not None else 'Lactate not determined')
                 )
             abg = diagnostics.get("abg")
             if abg:
                 st.markdown(_patient_diagnostic_heading("ABG", abg))
                 st.write(
                     f'pH {abg.get("ph"):.2f} · PaCO₂ {abg.get("paco2_mm_hg")} mmHg · '
-                    f'PaO₂ {abg.get("pao2_mm_hg")} mmHg · HCO₃ '
-                    f'{abg.get("bicarbonate_mmol_l")} mmol/L · Base excess '
-                    f'{abg.get("base_excess_mmol_l"):+g} mmol/L · FiO₂ '
-                    f'{abg.get("fio2_percent"):g}% · P/F ratio {abg.get("pf_ratio")}'
+                    + (f'PaO₂ {abg["pao2_mm_hg"]} mmHg · ' if abg.get("pao2_mm_hg") is not None
+                       else 'PaO₂ not identifiable · ')
+                    + f'HCO₃ {abg.get("bicarbonate_mmol_l")} mmol/L · '
+                    + (f'Base excess {abg["base_excess_mmol_l"]:+g} mmol/L · '
+                       if abg.get("base_excess_mmol_l") is not None else 'Base excess not determined · ')
+                    + f'FiO₂ {abg.get("fio2_percent"):g}% · P/F ratio '
+                    + (str(abg["pf_ratio"]) if abg.get("pf_ratio") is not None else 'not identifiable')
                 )
             labs = diagnostics.get("basic_labs")
             if labs:
@@ -11393,7 +11398,10 @@ def _render_staff_tools():
                 "stroke_volume_efficiency": round(h.get("stroke_volume_efficiency", 0.0), 3),
                 "afterload_factor": round(h.get("afterload_factor", 0.0), 3),
                 "cardiac_output_index": round(h.get("cardiac_output_index", 0.0), 3),
-                "oxygen_delivery": round(h.get("oxygen_delivery", 0.0), 3),
+                **({"oxygen_delivery_relative_to_arrival": round(h["core_oxygen_delivery_relative_to_arrival"], 3),
+                    "output_relative_to_arrival": round(h["core_output_relative_to_arrival"], 3)}
+                   if "core_oxygen_delivery_relative_to_arrival" in h
+                   else {"oxygen_delivery": round(h.get("oxygen_delivery", 0.0), 3)}),
                 "peripheral_flow": round(h.get("peripheral_flow", 0.0), 3),
                 "contractile_reserve": round(h.get("contractile_reserve", 1.0), 3),
                 "low_flow_burden": round(h.get("low_flow_burden", 0.0), 3),

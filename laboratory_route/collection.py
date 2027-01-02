@@ -30,7 +30,8 @@ UNRESOLVED_GAS = frozenset({"abg", "vbg"})
 
 def owned_studies(session):
     adapter = getattr(getattr(session, "runner", None), "adapter", None)
-    return {**OWNED, **({"abg": "paco2_mm_hg"} if getattr(adapter, "acid_base_declared", False) else {})}
+    return {**OWNED, **({"abg": "paco2_mm_hg"} if getattr(adapter, "acid_base_declared", False) else {}),
+            **({"vbg": "pco2_mm_hg"} if getattr(session, "_gi_venous_witness", None) == "AUTHORED_PAIR_LINEAR" else {})}
 
 
 
@@ -143,13 +144,13 @@ def core_pocus(state, duration, session, generation):
     """
     import math
     from family_engine import GI_BLEED_POCUS
-    from runtime_shadow_families import legacy_load_from_core_volume
+    from pilot_acceptance import gi_development_read
     minute, core_state, _, digest = _exact_minute(state, session, generation)
     case = state["encounter_spec"]["clinical_case"]
     result = deepcopy(case["investigations"]["pocus"]["result"])
     scale = GI_BLEED_POCUS["ivc"]
     arrival = result.get("ivc")
-    volume = legacy_load_from_core_volume(core_state.V)
+    volume = gi_development_read("legacy_load_from_core_volume", core_state.V)
     if arrival not in scale or volume is None or not math.isfinite(volume):
         raise CollectionRefused("GI_CORE_POCUS_FILLING_UNAVAILABLE")
     steps = math.floor((1 - volume) / GI_BLEED_POCUS["step"] + .5)
@@ -183,7 +184,8 @@ def collect(state: dict, diagnostic: str, duration: int, *, session: Any,
 
     Other families and unrelated studies follow the unmodified collector.
     Arterial gases are owned only by an explicitly acid-base-enabled replay;
-    the unmodified route marks the panel legacy. Venous gas is not inferred.
+    the unmodified route marks the panel legacy. Venous gas requires a separately
+    declared paired transport witness, not an arterial value relabeled as venous.
     """
     if (state.get("engine_family") == "gi_bleed" and diagnostic == "pocus"
             and session is not None and not getattr(session, "_compare_legacy", True)):
@@ -202,7 +204,7 @@ def collect(state: dict, diagnostic: str, duration: int, *, session: Any,
                     "duration_min": duration, "common_core_collection": {
                         "status": "CORE_CONGESTION_NO_VALIDATED_RADIOGRAPH_MAPPING", "state_digest": digest}}
     owned = owned_studies(session)
-    if state.get("engine_family") == "gi_bleed" and diagnostic == "vbg" and "abg" in owned:
+    if state.get("engine_family") == "gi_bleed" and diagnostic == "vbg" and "abg" in owned and "vbg" not in owned:
         raise CollectionRefused("GI_VENOUS_GAS_NOT_MODELED")
     if state.get("engine_family") != "gi_bleed" or diagnostic not in owned:
         summary = original(state, diagnostic, duration)
@@ -214,13 +216,25 @@ def collect(state: dict, diagnostic: str, duration: int, *, session: Any,
     minute, core_state, derived, digest = _exact_minute(state, session, generation)
     field = owned[diagnostic]
     gas = None
+    transport = None
     if diagnostic == "abg":
-        from runtime_shadow_families import arterial_gas_minute
+        from pilot_acceptance import gi_development_read
         try:
-            gas = arterial_gas_minute(core_state, session.runner.anchors,
+            gas = gi_development_read("arterial_gas_minute", core_state, session.runner.anchors,
                                       session.runner.profile, derived["spo2"])
         except Exception as exc:
             raise CollectionRefused("GI_ARTERIAL_GAS_UNAVAILABLE") from exc
+        value = gas[field]
+    elif diagnostic == "vbg":
+        from pilot_acceptance import gi_development_read
+        try:
+            case = state["encounter_spec"]["clinical_case"]
+            pair = {kind: case["investigations"][kind]["result"] for kind in ("abg", "vbg")}
+            candidate = gi_development_read("venous_gas_minute", core_state, session.runner.anchors,
+                                          session.runner.profile, derived, pair)
+            gas, transport = candidate["values"], candidate["transport"]
+        except Exception as exc:
+            raise CollectionRefused("GI_VENOUS_GAS_WITNESS_UNAVAILABLE") from exc
         value = gas[field]
     elif field == "hemoglobin_g_dl":
         value = core_state.hb
@@ -229,9 +243,12 @@ def collect(state: dict, diagnostic: str, duration: int, *, session: Any,
     if isinstance(value, bool) or value is None:
         raise CollectionRefused(f"CORE_VALUE_UNAVAILABLE: {field}")
     try:
-        reading = route.reading(field, value=value, drawn_at_min=minute,
-                                available_at_min=minute + duration,
-                                known_at_min=None, engine="common_core")
+        reading = (route.development_venous_reading(value=value, drawn_at_min=minute,
+                                                    available_at_min=minute + duration)
+                   if diagnostic == "vbg" else
+                   route.reading(field, value=value, drawn_at_min=minute,
+                                 available_at_min=minute + duration,
+                                 known_at_min=None, engine="common_core"))
     except route.LaboratoryRouteRefused as exc:
         raise CollectionRefused(f"CORE_VALUE_INVALID: {field}") from exc
     displayed = reading[route.PHYSIOLOGICAL_TRUTH]["value"]
@@ -239,7 +256,7 @@ def collect(state: dict, diagnostic: str, duration: int, *, session: Any,
     # domain. Calling _diagnostic first would recalculate the owned quantity.
     case = state["encounter_spec"]["clinical_case"]
     result = deepcopy(case["investigations"][diagnostic]["result"])
-    if gas is not None:
+    if diagnostic == "abg":
         # Every quantity comes from this exact state/profile; no authored or
         # legacy numerical field is carried into the collected panel.
         decimals = {"ph": 2, "paco2_mm_hg": 0, "bicarbonate_mmol_l": 1,
@@ -250,6 +267,12 @@ def collect(state: dict, diagnostic: str, duration: int, *, session: Any,
         result["report"] = ("Experimental common-core arterial panel; PaO2/PF derived from the saturation curve"
                             if gas["pao2_mm_hg"] is not None else
                             "Experimental common-core arterial panel; PaO2/PF indeterminate at saturation plateau")
+    elif diagnostic == "vbg":
+        decimals = {"ph": 2, "pco2_mm_hg": 0, "bicarbonate_mmol_l": 1, "lactate_mmol_l": 1,
+                    "base_excess_mmol_l": 1}
+        result = {key: round(val, decimals[key]) if val is not None else None for key, val in gas.items()}
+        result[field] = displayed
+        result["report"] = "Experimental venous transport approximation; sampling site and base excess not determined"
     elif diagnostic == "lactate":
         result = {field: displayed, "report": f"Lactate {displayed:g} mmol/L"}
     elif diagnostic == "hemoglobin":
@@ -273,8 +296,10 @@ def collect(state: dict, diagnostic: str, duration: int, *, session: Any,
                 "encounter_id": session.encounter_id, "generation": session.generation,
                 "state_digest": digest, "reading": reading,
                 **({"panel": {"raw_values": gas,
-                              "source": "SAME_CORE_STATE_AND_ACID_BASE_PROFILE",
+                              "source": ("SAME_CORE_STATE_WITH_AUTHORED_VENOUS_TRANSPORT_WITNESS" if transport is not None else
+                                         "SAME_CORE_STATE_AND_ACID_BASE_PROFILE"),
                               "adapter": session.runner.adapter.version,
-                              "pao2_method": "CORE_SATURATION_CURVE_INVERSE",
+                              **({"transport": transport} if transport is not None else
+                                 {"pao2_method": "CORE_SATURATION_CURVE_INVERSE"}),
                               "clinical_validation": False}} if gas is not None else {}),
             }}

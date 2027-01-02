@@ -7,14 +7,14 @@ consumed state must match the final settled episode before commit.
 """
 from copy import deepcopy
 import math
-from runtime_shadow_families import legacy_load_from_core_volume
+from pilot_acceptance import gi_development_read
 
 from laboratory_route import collection, minute_hb, surface, support
 
 
 def circulation_reading(state):
     v = state.V
-    value = legacy_load_from_core_volume(v)
+    value = gi_development_read("legacy_load_from_core_volume", v)
     if value is None or not math.isfinite(value):
         raise collection.CollectionRefused("GI_CORE_VOLUME_READING_UNAVAILABLE")
     return {"volume_ml_eq": v, "circulation": value}
@@ -31,6 +31,11 @@ def display_reading(derived, state, anchors, profile, congestion_witness=None):
     reading = surface.core_readings(derived)
     reading["glucose_mg_dl"] = int(round(glucose_reading(state)))
     reading["overload_coordinates"] = support.overload_coordinates(state, anchors, profile, congestion_witness)
+    delivered = getattr(state, "assisted_support", None)
+    if delivered is not None:
+        reading["assisted_delivery"] = {**delivered.to_dict(), "alveolar_l_min": delivered.alveolar_l_min,
+                                        "relative_venous_return": delivered.relative_venous_return,
+                                        "clinical_validation": False}
     return reading
 
 
@@ -52,9 +57,11 @@ class CoreHbMinutePort:
         self.readings = []
         self.surface_readings = []
         self.congestion_witness = getattr(session.runner.adapter, "congestion_witness", None)
+        self.assisted_delivery = getattr(session.runner.adapter, "assisted_delivery_declared", False)
 
     def _course(self, candidate, parsed, summaries, requested_until):
-        support.require_spontaneous(candidate, session=self.session, summaries=summaries)
+        if not self.assisted_delivery or support.ventilation_coordinates(candidate)["support"] not in ("NIV", "SPONTANEOUS"):
+            support.require_spontaneous(candidate, session=self.session, summaries=summaries)
         minute = candidate["sim_time"]
         family = candidate["family_state"]
         # Do not infer treatment from the physiological state. Only executed
@@ -95,6 +102,10 @@ class CoreHbMinutePort:
         now = candidate["sim_time"]
         course = self._course(candidate, parsed, summaries, requested_until)
         before, after = course.states[now:now + 2]
+        if self.assisted_delivery:
+            active = getattr(after, "assisted_support", None) is not None
+            if active != bool(candidate["family_state"].get("niv")):
+                raise collection.CollectionRefused("GI_ASSISTED_DELIVERED_BOUNDARY_MISMATCH")
         # Consecutive consumed minutes must themselves agree, even before
         # the full end-of-turn reconciliation.
         if self.readings and self.readings[-1]["end_digest"] != before.digest():
@@ -110,7 +121,8 @@ class CoreHbMinutePort:
             raise collection.CollectionRefused("GI_CORE_GLUCOSE_STATE_CHANGED")
         minute_hb.advance(candidate, start_hb=before.hb, end_hb=after.hb,
                           end_circulation=end_volume["circulation"], end_glucose=end_glucose,
-                          **({"core_congestion": True} if self.congestion_witness is not None else {}))
+                          **({"core_congestion": True} if self.congestion_witness is not None else {}),
+                          core_assisted=bool(getattr(after, "assisted_support", None)))
         if candidate["family_state"]["glucose"] != end_glucose:
             raise collection.CollectionRefused("GI_CORE_GLUCOSE_STATE_CHANGED")
         if candidate["family_state"]["circulation"] != end_volume["circulation"]:
@@ -155,6 +167,10 @@ class CoreHbMinutePort:
         expected = {k: reading[v] for k, v in surface.OBSERVABLE_FIELDS.items()}
         if any(candidate["observable"].get(k) != v for k, v in expected.items()):
             raise collection.CollectionRefused("GI_CORE_SURFACE_CHANGED")
+        if (candidate["hidden"].get("core_oxygen_delivery_relative_to_arrival") != reading["delivery_rel"]
+                or candidate["hidden"].get("core_output_relative_to_arrival") != reading["output_rel"]
+                or "oxygen_delivery" in candidate["hidden"]):
+            raise collection.CollectionRefused("GI_CORE_DELIVERY_PROXY_NOT_RETIRED")
         self.surface_readings.append({"minute": now, "state_digest": digest,
                                       "fields": reading, "source": "COMMON_CORE_DEVELOPMENT"})
 
@@ -172,6 +188,10 @@ class CoreHbMinutePort:
             final = self.surface_readings[-1]["fields"]
             if any(state["observable"].get(k) != final[v] for k, v in surface.OBSERVABLE_FIELDS.items()):
                 raise collection.CollectionRefused("GI_CORE_SURFACE_CHANGED")
+            if (state["hidden"].get("core_oxygen_delivery_relative_to_arrival") != final["delivery_rel"]
+                    or state["hidden"].get("core_output_relative_to_arrival") != final["output_rel"]
+                    or "oxygen_delivery" in state["hidden"]):
+                raise collection.CollectionRefused("GI_CORE_DELIVERY_PROXY_NOT_RETIRED")
         if not self.readings:
             return
         if (self.readings[0]["start_minute"] != self.before["sim_time"]

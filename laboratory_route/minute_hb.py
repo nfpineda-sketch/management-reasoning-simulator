@@ -18,7 +18,7 @@ from laboratory_route import source_control
 from laboratory_route.collection import CollectionRefused
 
 
-def advance(state, *, start_hb, end_hb, end_circulation, end_glucose, core_congestion=False):
+def advance(state, *, start_hb, end_hb, end_circulation, end_glucose, core_congestion=False, core_assisted=False):
     """Advance GI logistics and still-legacy domains, without legacy Hb arithmetic.
 
     The two Hb readings are supplied by the common core at actual minute
@@ -94,7 +94,8 @@ def advance(state, *, start_hb, end_hb, end_circulation, end_glucose, core_conge
         f.setdefault("procedure_events", []).append(
             {"type": "procedure", "label": airway_event, "time_min": int(state.get("sim_time", 0)) + 1, "duration_min": 0})
     # One more minute of carrying the load the last surface measured.
-    work_of_breathing.count_minute(f, bool(f.get("invasive") or f.get("niv") or f.get("bag_mask")))
+    if not core_assisted:
+        work_of_breathing.count_minute(f, bool(f.get("invasive") or f.get("niv") or f.get("bag_mask")))
     import analgesia
     pain_event = analgesia.step(state, float(state.get("observable", {}).get("sbp") or 110))
     if pain_event:

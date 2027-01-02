@@ -217,12 +217,17 @@ def severity(state):
     return round(score, 1)
 
 
-def gi_development_shadow(state, *, generation, bound_tone, compare_legacy=True, acid_base=False, congestion_witness=None):
+def gi_development_shadow(state, *, generation, bound_tone, compare_legacy=True, acid_base=False, congestion_witness=None, assisted_delivery=None):
     """The declared headless/application bridge, not another core importer."""
     import runtime_shadow
     return runtime_shadow.gi_development_session(
         state, generation=generation, bound_tone=bound_tone, compare_legacy=compare_legacy, acid_base=acid_base,
-        congestion_witness=congestion_witness)
+        congestion_witness=congestion_witness, assisted_delivery=assisted_delivery)
+
+
+def gi_development_read(kind, *args):
+    import runtime_shadow
+    return runtime_shadow.gi_development_read(kind, *args)
 
 
 def gi_development_lineage():
@@ -317,6 +322,10 @@ class Encounter:
         development_executor = getattr(self, "_development_bundle_executor", None)
         if development_executor is not None:
             execute_family_bundle = development_executor
+        assisted = (development_executor is not None and
+                    getattr(getattr(getattr(self.shadow, "runner", None), "adapter", None),
+                            "assisted_delivery_declared", False))
+        engine_action = deepcopy if assisted else order_ledger.strip_tags
         state = self.state
         if unexecuted_items.plans_only(parsed):
             return ({"executed": False, "clarification": None, "action_summaries": [], "elapsed_min": 0,
@@ -330,7 +339,7 @@ class Encounter:
                 result = None
                 if run or not held:
                     runnable = {**{k: v for k, v in parsed.items() if k != "clarification"},
-                                "actions": [order_ledger.strip_tags(a) for a in run]}
+                                "actions": [engine_action(a) for a in run]}
                     result = execute_family_bundle(state, runnable)
                     if result.get("executed") and run:
                         weight_based_doses.remember(state, runnable)
@@ -350,7 +359,7 @@ class Encounter:
             return ({"executed": False, "action_summaries": [], "elapsed_min": 0, "clarification": "weight"},
                     None, list(parsed.get("actions") or []))
         result = execute_family_bundle(
-            state, {**parsed, "actions": [order_ledger.strip_tags(a) for a in parsed.get("actions") or []]})
+            state, {**parsed, "actions": [engine_action(a) for a in parsed.get("actions") or []]})
         if result.get("executed"):
             weight_based_doses.remember(state, parsed)
         return result, None, list(parsed.get("actions") or [])

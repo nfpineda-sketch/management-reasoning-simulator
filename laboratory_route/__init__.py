@@ -134,7 +134,25 @@ def reading(field: str, *, value: Any, drawn_at_min: Any, available_at_min: Any,
     name = str(field)
     if name not in laboratory_site.FIELDS:
         raise LaboratoryRouteRefused(f"{FIELD_NOT_DECLARED}: {name!r} (declarados: {sorted(laboratory_site.FIELDS)})")
-    if laboratory_site.displayed(name, value) is None:
+    return _reading(name, value=value, displayed=laboratory_site.displayed(name, value),
+                    unit=laboratory_site.FIELDS[name]["unit"], drawn_at_min=drawn_at_min,
+                    available_at_min=available_at_min, known_at_min=known_at_min, engine=engine,
+                    truth_at_the_draw=truth_at_the_draw, version=ROUTE_VERSION)
+
+
+def development_venous_reading(*, value, drawn_at_min, available_at_min):
+    """New specimen-only field; never writes to the sealed arterial region."""
+    displayed = (round(value) if not isinstance(value, bool) and isinstance(value, (int, float))
+                 and 0 < value < float("inf") else None)
+    return _reading("pco2_mm_hg", value=value, displayed=displayed, unit="mmHg",
+                    drawn_at_min=drawn_at_min, available_at_min=available_at_min, known_at_min=None,
+                    engine="common_core_derived_venous_witness", truth_at_the_draw=False,
+                    version="GI_VENOUS_SPECIMEN_ROUTE_V1")
+
+
+def _reading(name, *, value, displayed, unit, drawn_at_min, available_at_min, known_at_min,
+             engine, truth_at_the_draw, version):
+    if displayed is None:
         raise LaboratoryRouteRefused(f"{NOT_A_FINITE_NUMBER}: {name}={value!r}")
     if not str(engine or "").strip():
         raise LaboratoryRouteRefused(f"{NO_ENGINE_NAMED}: {name}")
@@ -150,9 +168,9 @@ def reading(field: str, *, value: Any, drawn_at_min: Any, available_at_min: Any,
         raise LaboratoryRouteRefused(f"{KNOWN_BEFORE_AVAILABLE}: available={available}, known={known}")
     return {
         "field": name,
-        "unit": laboratory_site.FIELDS[name]["unit"],
+        "unit": unit,
         # LA CAPA 1 y LA CAPA 2 juntas en un solo número, y dicho: el valor ES la verdad del minuto de la muestra.
-        PHYSIOLOGICAL_TRUTH: {"minute": drawn, "value": laboratory_site.displayed(name, value),
+        PHYSIOLOGICAL_TRUTH: {"minute": drawn, "value": displayed,
                               "raw_value": float(value),
                               "is": LAYER_CONTRACT[PHYSIOLOGICAL_TRUTH]["is"],
                               "measured_by_this_route": truth_at_the_draw is None or bool(truth_at_the_draw)},
@@ -164,7 +182,7 @@ def reading(field: str, *, value: Any, drawn_at_min: Any, available_at_min: Any,
         KNOWN: {"minute": known, "is": LAYER_CONTRACT[KNOWN]["is"],
                 "nobody_has_read_it_yet": known is None},
         "engine": str(engine),
-        "route_version": ROUTE_VERSION,
+        "route_version": version,
         "is_the_patients_value": False,
         "why_not": list(authority_problems()),
     }

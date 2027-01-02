@@ -351,7 +351,7 @@ def test_una_etapa_anterior_se_pide_por_su_version_y_lo_que_no_es_miembro_falla_
     for entry in [item for item in shadow.CORE_LINEAGE if not item.reversal]:
         with pytest.raises(LookupError):
             stage(entry.version_id)
-    for malo in ("PHASE2_AMENDMENT_9", "", NEWEST_NAME):
+    for malo in ("PHASE2_AMENDMENT_NOT_REGISTERED", "", NEWEST_NAME):
         with pytest.raises(LookupError):
             stage(malo)
 
