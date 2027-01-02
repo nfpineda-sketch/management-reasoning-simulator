@@ -436,3 +436,43 @@ normal. Debe compartir los mismos puertos transaccionales del espécimen y
 los recibos del reloj, sin inventar una orden de reevaluación del residente
 para representar una actividad de la interfaz. Esto es trabajo ejecutable
 de integración, no una nueva decisión de magnitud clínica.
+
+## Undécimo avance: reloj de actividad clínica no prescriptiva
+
+El laboratorio docente GI dentro de `app.py` dispone ahora de una ruta
+transaccional para el tiempo dedicado a revisar información. No envía el
+nombre de la actividad al lector de órdenes. El intervalo consume tiempo
+fisiológico, entrega las muestras y ejecuta las órdenes efectivamente
+pendientes mediante el mismo puerto de espécimen de los turnos de órdenes.
+Una actividad no se añade a la lista de decisiones ni incrementa su contador;
+se registra en una lista separada. El registro no inventa exploraciones,
+respuestas del paciente o razonamiento del residente. Los datos siguen siendo
+de un laboratorio docente, no el Management Trace del piloto.
+
+La misma comprobación de elegibilidad de hemostasia, incluida la conciliación
+del digesto del estado anticipado contra el curso final, se aplica cuando
+la espera ocurre en una actividad no prescriptiva. En ambos pacientes,
+solicitar hemoglobina y retener sangre hasta que llegue conserva la muestra
+pendiente al minuto 4 y empieza el único contribuidor de sangre al minuto 5,
+aunque la siguiente actividad sea revisar la historia. En la mujer, la
+hemostasia al minuto 75 también se alcanza con el nuevo reloj de actividad.
+Se rechaza y descarta el intervalo entero si falla el puerto tras avanzar
+la copia privada. La ruta ordinaria sellada y la demostración no se editan.
+
+Límite: se completa un cruce logístico real de la aplicación docente; no se
+afirma que `_minute` y `_surface` hayan dejado de calcular fisiología heredada.
+Tampoco se cambia el reloj de los residentes, se concede un dominio adicional
+en producción, se completa el acoplamiento de gases, ni se cierra GI. El
+siguiente corte sigue siendo separar minuto logístico y evolución intravascular
+y neuronal, con el estado del núcleo antes de los lectores dependientes.
+
+Evidencia del undécimo avance en CPython 3.12.16: 30/30 pruebas del
+coordinador, el encuentro y el control de fuente; 2/2 controles de
+equivalencia entre actividad y reevaluación en igualdad de duración
+y recibos; una prueba de la pantalla real de `app.py` en verde con el
+punto de entrada antiguo del reloj deliberadamente envenenado. El
+barrido amplio, las regresiones y los documentos derivados se lanzaron
+por separado: no se contabilizan como terminados hasta leer sus resultados.
+
+El ejecutor de regresiones cerró **56/56 activas**, 10 retiradas. Se conserva
+la exigencia de comprobación de derivados; este checkpoint no es promoción.

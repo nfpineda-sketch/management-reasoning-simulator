@@ -85,3 +85,15 @@ def test_non_gi_fails_closed_before_calling_ports():
     outcome = successor.execute(state, {}, collector=must_not_run,
                                 release_due_orders=must_not_run)
     assert not outcome["executed"] and state == {"engine_family": "asthma"}
+
+
+@pytest.mark.parametrize("case", ("gi_bleed_57m", "gi_bleed_72f"))
+def test_activity_without_overdue_specimens_preserves_original_clock(case):
+    original = pilot_acceptance.Encounter(case)
+    candidate = pilot_acceptance.Encounter(case)
+    text = "Send a hemoglobin and lactate. Reassess in 1 minute."
+    assert candidate.order(text) == original.order(text)
+    assert successor.advance_activity(candidate.state, 20, label="information activity",
+                                      release_due_orders=predecessor._release_due_orders) == (
+        predecessor.advance_clinical_time(original.state, 20, label="information activity"))
+    assert candidate.state == original.state

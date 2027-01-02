@@ -190,6 +190,7 @@ class DevelopmentEncounter:
                  f"NO_VALID_GI_CORE_SESSION: {getattr(session, 'failures', None)!r}")
         self.core_source_control = core_source_control
         self.specimens = {}
+        self.activities = []
         self.halted = None
 
     def _check_lineage(self):
@@ -218,6 +219,15 @@ class DevelopmentEncounter:
         return self._encounter.state
 
     def order(self, text):
+        return self._advance(text=text)
+
+    def activity(self, label, minutes):
+        """Clinical time without a decision or order; preserve the same transaction."""
+        _require(isinstance(label, str) and bool(label.strip()), "MISSING_ACTIVITY_LABEL")
+        _require(type(minutes) is int and minutes > 0, "INVALID_ACTIVITY_DURATION")
+        return self._advance(activity=(label, minutes))
+
+    def _advance(self, *, text=None, activity=None):
         _require(self.halted is None, "DEVELOPMENT_ENCOUNTER_HALTED")
         if self._certified:
             try:
@@ -274,18 +284,38 @@ class DevelopmentEncounter:
             # actual validated turn, not hypothetical future orders. The real
             # session still observes the entire settled turn once, below.
             preview = deepcopy(session)
-            preview.observe(source_before, candidate, parsed,
-                            {"executed": True, "action_summaries": summaries},
-                            parsed["actions"], f"t{working._turns - 1}")
+            if parsed is None:
+                preview.observe_time(source_before, candidate, {"action_summaries": summaries})
+            else:
+                preview.observe(source_before, candidate, parsed,
+                                {"executed": True, "action_summaries": summaries},
+                                parsed["actions"], f"t{working._turns - 1}")
             source_checks.append(source_control.decide(candidate, preview, self.generation))
 
         try:
-            working._development_bundle_executor = _bind_collection(
+            executor = _bind_collection(
                 collect, release_due_orders,
                 before_minute if self.core_source_control else None,
                 _SpecimenWaitPort(journal, created))
-            entry = working.order(text)
-            del working._development_bundle_executor
+            if activity is None:
+                working._development_bundle_executor = executor
+                entry = working.order(text)
+                del working._development_bundle_executor
+            else:
+                label, duration = activity
+                result = successor.advance_activity(
+                    working.state, duration, label=label,
+                    release_due_orders=release_due_orders,
+                    before_minute=before_minute if self.core_source_control else None)
+                session.observe_time(source_before, working.state, result)
+                _require(not created, "ACTIVITY_CANNOT_CREATE_SPECIMENS")
+                entry = {
+                    "entry_type": "information_activity", "label": label,
+                    "started_at_min": start, "ended_at_min": working.minute,
+                    "elapsed_min": result["elapsed_min"],
+                    "action_summaries": deepcopy(result["action_summaries"]),
+                    "not_a_resident_order": True,
+                }
             _require(not session.failures and not session.gaps,
                      f"CORE_SESSION_HAS_UNRESOLVED_GAPS: {session.failures!r} {session.gaps!r}")
             pending = {}
@@ -353,9 +383,9 @@ class DevelopmentEncounter:
             # Availability is not proof of cognition: do not write a known-at
             # minute. Record only what could actually be read at this decision.
             entry["development_laboratory"] = {
-                "decision_minute": start,
-                "released_history_before_decision": list(before_ids),
-                "current_results_before_decision": latest_before,
+                ("decision_minute" if activity is None else "activity_started_at_min"): start,
+                ("released_history_before_decision" if activity is None else "released_history_before_activity"): list(before_ids),
+                ("current_results_before_decision" if activity is None else "current_results_before_activity"): latest_before,
                 "collected": list(created),
                 "available_after_response": [
                     key for key, item in journal.items() if item["released_at_min"] is not None],
@@ -366,4 +396,6 @@ class DevelopmentEncounter:
             raise
         self._encounter = working
         self.specimens = journal
+        if activity is not None:
+            self.activities.append(entry)
         return entry

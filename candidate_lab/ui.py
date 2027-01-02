@@ -390,12 +390,34 @@ def page(st: Any, decision: Mapping, *, session_factory=None, extra_reader=None)
                 st.session_state.setdefault(TURNS_KEY, []).append(turn)
                 st.rerun()
 
+    if gi_mode and not st.session_state.get(HALT_KEY):
+        # This is elapsed clinical activity, not an invented reassessment or
+        # order. It does not record answers, clinical findings or reasoning
+        # that the faculty member did not actually supply.
+        with st.expander("Time spent gathering clinical information"):
+            activity = st.text_input("Describe the information activity", key="_candidate_lab_activity")
+            duration = st.number_input("Minutes spent", min_value=1, max_value=120,
+                                       value=1, step=1, key="_candidate_lab_activity_minutes")
+            if st.button("Advance activity time", key="_candidate_lab_activity_send"):
+                if not str(activity or "").strip():
+                    st.error("Describe the activity before advancing time.")
+                else:
+                    try:
+                        turn = session.activity(str(activity), int(duration))
+                    except LabRefused as refusal:
+                        st.session_state[HALT_KEY] = str(refusal)
+                        st.error(f"CANDIDATE PHYSIOLOGY LAB STOPPED: {refusal}")
+                    else:
+                        st.session_state.setdefault(TURNS_KEY, []).append(turn)
+                        st.rerun()
+
     # -- 4 · lo que el turno hizo --------------------------------------------------------------------------
     turns = list(st.session_state.get(TURNS_KEY) or ())
     if turns:
         st.subheader("What each turn did")
-        st.table([{"Minute": _cell(turn.get("decision_time_min")), "To": _cell(turn.get("response_time_min")),
-                   "Order": _cell(turn.get("text")), "Ran": _cell(turn.get("executed")),
+        st.table([{"Minute": _cell(turn.get("decision_time_min", turn.get("activity_started_at_min"))),
+                   "To": _cell(turn.get("response_time_min", turn.get("activity_ended_at_min"))),
+                   ("Activity / order" if gi_mode else "Order"): _cell(turn.get("text")), "Ran": _cell(turn.get("executed")),
                    "Core minute": _cell(turn.get("core_minute")),
                    "Orders read": _cell([f"{o.get('class')}:{o.get('fate')}" for o in turn.get("orders") or ()])}
                   for turn in turns])

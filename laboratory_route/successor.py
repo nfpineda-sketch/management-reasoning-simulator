@@ -154,3 +154,39 @@ def execute(state, parsed, *, collector, release_due_orders, before_minute=None,
     state.update(candidate)
     return {"executed": True, "clarification": None, "action_summaries": summaries, "reassess_delay": reassess,
             "elapsed_min": elapsed, "interrupted": interrupted, "events": event_provenance.snapshot(watch.events)}
+
+
+def advance_activity(state, minutes, *, label="", release_due_orders, before_minute=None):
+    """Successor of the non-order clinical clock, with the same specimen port.
+
+    An activity contains no authored order. Its label is a description, never
+    parsed as an instruction. With the original release port and no checkpoint,
+    this preserves the predecessor's ordinary interval semantics for GI.
+    A result already due at the start of the interval is released immediately
+    rather than leaving an associated held order waiting for another result.
+    """
+    if state.get("engine_family") != "gi_bleed":
+        raise ValueError("GI_DEVELOPMENT_ACTIVITY_REQUIRES_GI")
+    minutes = max(0, int(minutes or 0))
+    candidate = deepcopy(state)
+    _initialize(candidate)
+    if candidate["family_state"].get("vf_at") is not None or candidate["family_state"].get("arrest_at") is not None:
+        return {"elapsed_min": 0, "action_summaries": []}
+    summaries = _release_due_diagnostics(candidate, int(candidate.get("sim_time", 0)))
+    if summaries:
+        summaries.extend(release_due_orders(candidate))
+    for _ in range(minutes):
+        if before_minute is not None:
+            before_minute(candidate, None, summaries)
+        _minute(candidate)
+        candidate["sim_time"] = int(candidate.get("sim_time", 0)) + 1
+        _surface(candidate)
+        _discharge_return(candidate)
+        arrived = _release_due_diagnostics(candidate, candidate["sim_time"])
+        summaries.extend(arrived)
+        if arrived:
+            summaries.extend(release_due_orders(candidate))
+    summaries.extend(candidate.get("family_state", {}).pop("procedure_events", []))
+    state.clear()
+    state.update(candidate)
+    return {"elapsed_min": minutes, "action_summaries": summaries, "label": str(label)}

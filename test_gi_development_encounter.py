@@ -232,3 +232,65 @@ def test_legacy_snapshot_failure_is_not_hidden_in_the_comparison_route(monkeypat
     with pytest.raises(CollectionRefused, match="legacy_snapshot"):
         enc.order("Reassess in 5 minutes.")
     assert enc.halted and enc.state == before
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_non_order_activity_releases_exact_sample_without_fabricating_order(case):
+    enc = DevelopmentEncounter(case, require_certified=True)
+    enc.order("Order a hemoglobin and wait for the result, then transfuse 2 units of packed red cells.")
+    ledger, entries, turns = deepcopy(enc.encounter.ledger), len(enc.entries), enc.encounter._turns
+    enc.activity("Review history", 3)
+    assert enc.state["sim_time"] == 4
+    assert all(x["released_result"] is None for x in enc.specimens.values())
+    step = enc.activity("Examine the patient", 6)
+    assert step["started_at_min"] == 4 and step["ended_at_min"] == 10
+    release, = [s["specimen_release"] for s in step["action_summaries"] if s.get("specimen_release")]
+    assert release["executed_at_min"] == release["available_at_min"] == 5
+    assert enc.state["family_state"]["blood_delivered_units"] > 0
+    assert enc.encounter._turns == turns and len(enc.entries) == entries
+    assert enc.encounter.ledger == ledger
+    assert len(enc.activities) == 2 and all(a["not_a_resident_order"] for a in enc.activities)
+    assert enc.shadow.runner.minutes_done == 10
+    blood = [c for c in enc.shadow.runner.replay_input().to_dict()["scenario"]["contributors"]
+             if c["type"] == "packed_red_cells"]
+    assert len(blood) == 1 and blood[0]["start_minute"] == 5
+
+
+def test_non_order_activity_source_control_and_rollback(monkeypatch):
+    import laboratory_route.source_control as source
+    from test_gi_development_source_control import VOLUME, CONSULT
+    enc = DevelopmentEncounter(CASES[1], bound_tone=True, core_source_control=True, require_certified=True)
+    enc.order(VOLUME)
+    enc.order(CONSULT)
+    first = enc.state["sim_time"]
+    count = len(enc.entries)
+    halted = enc.activity("Review the transfer record", 75 - first)
+    assert enc.state["sim_time"] == 75
+    assert len(enc.entries) == count
+    assert halted["development_source_control"][0]["completed_at"] == 75
+    before, specimens, activities = deepcopy(enc.state), deepcopy(enc.specimens), deepcopy(enc.activities)
+    # Refuse a subsequent clock step rather than publishing a partially
+    # advanced patient, even if the refusal is after local physiology ran.
+    import laboratory_route.successor as successor
+    original = successor.advance_activity
+    def fail(*args, **kwargs):
+        original(*args, **kwargs)
+        raise CollectionRefused("ACTIVITY_PORT_REFUSED")
+    monkeypatch.setattr(successor, "advance_activity", fail)
+    with pytest.raises(CollectionRefused, match="ACTIVITY_PORT_REFUSED"):
+        enc.activity("Examine", 1)
+    assert enc.state == before and enc.specimens == specimens and enc.activities == activities
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_same_elapsed_time_and_receipts_give_same_core_course(case):
+    a, b = [DevelopmentEncounter(case, generation="parity", require_certified=True) for _ in range(2)]
+    for enc in (a, b):
+        enc.order("Order a hemoglobin and wait for the result, then transfuse 2 units of packed red cells.")
+    a.activity("Review information", 10)
+    b.order("Reassess in 10 minutes.")
+    assert a.state["sim_time"] == b.state["sim_time"] == 11
+    assert a.state["family_state"]["blood_delivered_units"] == b.state["family_state"]["blood_delivered_units"]
+    assert tuple((m.minute, m.state_digest, m.derived) for m in a.shadow.minutes) == tuple(
+        (m.minute, m.state_digest, m.derived) for m in b.shadow.minutes)
+    assert len(a.entries) == 1 and len(b.entries) == 2

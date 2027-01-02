@@ -257,3 +257,29 @@ def test_application_reports_treatment_minute_inside_long_reassessment(monkeypat
     table = next(t.value for t in app.table if "Status" in t.value.columns and "Specimen" in t.value.columns)
     assert table.iloc[0]["Status"] == "EXECUTED" and table.iloc[0]["Executed at"] == 5
     assert session.enc.state["family_state"]["blood_delivered_units"] > 0
+
+
+def test_application_activity_uses_same_specimen_clock_without_creating_order(monkeypatch, tmp_path):
+    import family_engine
+    def forbidden(*args, **kwargs):
+        raise AssertionError("GI faculty activity must not invoke the legacy clock entry point")
+    app = _application(monkeypatch, tmp_path)
+    app.run()
+    app.button[0].click().run()
+    assert not app.exception and "_candidate_lab_session" in app.session_state
+    session = app.session_state["_candidate_lab_session"]
+    _send(app, "Order a hemoglobin and wait for the result, then transfuse 2 units of packed red cells.")
+    count = len(session.enc.entries)
+    monkeypatch.setattr(family_engine, "advance_clinical_time", forbidden)
+    next(x for x in app.text_input if x.label == "Describe the information activity").set_value("Review history")
+    next(x for x in app.number_input if x.label == "Minutes spent").set_value(10)
+    next(x for x in app.button if x.label == "Advance activity time").click().run()
+    assert not app.exception and "_candidate_lab_gi_halt" not in app.session_state, [x.value for x in app.error]
+    assert len(session.enc.entries) == count and session.minute == 11
+    evidence = session.route_evidence()
+    release, = evidence["specimen_linked_execution"]
+    assert release["executed_at_min"] == release["available_at_min"] == 5
+    assert len(evidence["information_activities"]) == 1
+    assert len(evidence["decision_information"]) == count
+    assert evidence["information_activities"][0]["not_a_resident_order"]
+    assert not session.clock_problems()

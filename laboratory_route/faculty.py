@@ -26,21 +26,45 @@ class FacultySession(LabSession):
         self._route_refused = False
 
     def order(self, text):
+        return self._atomic(lambda: super(FacultySession, self).order(text))
+
+    def activity(self, label, minutes):
+        def perform():
+            self.require_configuration()
+            before_gaps = list(self.enc.shadow.gaps)
+            entry = self.enc.activity(label, minutes)
+            return {
+                "entry_type": "information_activity", "text": str(label),
+                "activity_started_at_min": entry["started_at_min"],
+                "activity_ended_at_min": entry["ended_at_min"],
+                "executed": bool(entry["elapsed_min"]), "orders": [],
+                "core_minute": self.core_minute,
+                "unrepresented_by_the_core": [gap for gap in self.enc.shadow.gaps
+                                               if gap not in before_gaps],
+                "clock_problems": self.clock_problems(), "panel": self.panel(),
+                "not_a_resident_order": True,
+            }
+        return self._atomic(perform)
+
+    def _atomic(self, operation):
         if self._route_refused:
             raise LabRefused("GI_DEVELOPMENT_ENCOUNTER_PAUSED")
         # The encounter replaces these objects only after a valid turn.
         # Retain their original identity until the faculty reader accepts
         # the result as well, so a presentation error cannot commit a turn.
         original, original_specimens = self.enc.encounter, self.enc.specimens
+        original_activities = list(self.enc.activities)
         try:
-            return super().order(text)
+            return operation()
         except CollectionRefused as exc:
             self._route_refused = True
             self.enc._encounter, self.enc.specimens = original, original_specimens
+            self.enc.activities = original_activities
             raise LabRefused(str(exc)) from exc
         except LabRefused:
             self._route_refused = True
             self.enc._encounter, self.enc.specimens = original, original_specimens
+            self.enc.activities = original_activities
             raise
         except Exception as exc:
             # The transactional encounter has already refused publication.
@@ -48,6 +72,7 @@ class FacultySession(LabSession):
             # contents or a clinical outcome.
             self._route_refused = True
             self.enc._encounter, self.enc.specimens = original, original_specimens
+            self.enc.activities = original_activities
             raise LabRefused(f"GI_DEVELOPMENT_TECHNICAL_FAILURE: {type(exc).__name__}") from exc
 
     def route_evidence(self):
@@ -69,20 +94,23 @@ class FacultySession(LabSession):
                 "available_at_min": reading[AVAILABILITY]["minute"] if reading is not None else None,
                 "status": "HELD_FOR_SPECIMEN" if reading is not None else "SPECIMEN_IDENTITY_UNRESOLVED",
             })
+        timeline = sorted([*self.enc.entries, *self.enc.activities],
+                          key=lambda t: t.get("decision_time_min", t.get("started_at_min", 0)))
         return {
             "status": "GI_DEVELOPMENT_ROUTE_NOT_RUNTIME_AUTHORITY",
             "legacy_comparison": "NOT_PERFORMED_GI_APPLICATION_ROUTE",
             "specimens": deepcopy(self.enc.specimens),
-            "source_checks": [deepcopy(check) for turn in self.enc.entries
+            "source_checks": [deepcopy(check) for turn in timeline
                               for check in turn.get("development_source_control", ())],
             "decision_information": [deepcopy(turn["development_laboratory"])
                                      for turn in self.enc.entries
                                      if "development_laboratory" in turn],
+            "information_activities": deepcopy(self.enc.activities),
             "specimen_linked_pending": waiting,
             "specimen_linked_execution": [
                 {**deepcopy(summary["specimen_release"]), "order_type": summary.get("type"),
                  "order_label": summary.get("label")}
-                for turn in self.enc.entries for summary in turn.get("action_summaries", ())
+                for turn in timeline for summary in turn.get("action_summaries", ())
                 if summary.get("specimen_release") is not None
             ],
             "halted": bool(self.enc.halted or self._route_refused),
