@@ -46,9 +46,23 @@ def test_raw_bundle_and_activity_never_call_old_minute(monkeypatch):
         ordinary.activity(state, live, "Examination", 1, **config)
     assert state == before
     monkeypatch.setenv(ordinary.FLAG, "on")
+    # An old attempt without provenance remains closed. The new checkpoint
+    # can be replayed from JSON into a completely empty session.
+    legacy_saved = deepcopy(state)
+    legacy_saved.pop(ordinary.CHECKPOINT)
     with pytest.raises(CollectionRefused, match="CANNOT_REOPEN"):
-        ordinary.activity(state, {}, "Examination", 1, **config)
-    assert state == before
+        ordinary.activity(legacy_saved, {}, "Examination", 1, **config)
+    import json
+    restored = json.loads(json.dumps(state))
+    restarted = {}
+    ordinary.activity(restored, restarted, "Examination", 1, **config)
+    ordinary.activity(state, live, "Examination", 1, **config)
+    assert ordinary._regions(restored) == ordinary._regions(state)
+    assert restarted[ordinary.SESSION].specimens == live[ordinary.SESSION].specimens
+    corrupted = deepcopy(restored)
+    corrupted[ordinary.CHECKPOINT]["turns"][0]["proof"]["minute"] += 1
+    with pytest.raises(CollectionRefused, match="REPLAY_RECEIPT_MISMATCH"):
+        ordinary.activity(corrupted, {}, "Examination", 1, **config)
 
 
 def test_ordinary_actual_resident_page(monkeypatch, tmp_path):
@@ -96,6 +110,16 @@ def test_ordinary_actual_resident_page(monkeypatch, tmp_path):
     assert saved["payload"]["session"]["state"][ordinary.MARK] == app.session_state["state"][ordinary.MARK]
     assert saved["payload"]["session"]["management_trace"][-1]["common_core_development_v1"]["arrival_model"] == (
         trace[-1]["common_core_development_v1"]["arrival_model"])
+    # A cold process can restore the serialized database attempt and advance
+    # without re-running the original clinical decision through a parser.
+    durable = deepcopy(saved["payload"]["session"]["state"])
+    cold = {}
+    config = {"account": True, "generation": app.session_state["_attempt_id"]}
+    restored = ordinary.route(durable, cold, **config)
+    assert restored.shadow.digests() == app.session_state[ordinary.SESSION].shadow.digests()
+    assert restored.specimens == app.session_state[ordinary.SESSION].specimens
+    assert ordinary.activity(durable, cold, "Examination", 1, **config)["elapsed_min"] == 1
+    assert durable["sim_time"] == state["sim_time"] + 1
 
 
 def test_ordinary_resident_crosses_source_control_boundary(monkeypatch, tmp_path):

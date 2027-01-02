@@ -983,7 +983,7 @@ def _pending_results_now():
 def _gi_ordinary_requested(state):
     return state.get("engine_family") == "gi_bleed" and (
         bool(os.environ.get("MRS_GI_ORDINARY_DEVELOPMENT", "").strip())
-        or "common_core_gi_development" in state)
+        or "common_core_gi_development" in state or "common_core_gi_replay" in state)
 
 
 def _gi_ordinary_configuration():

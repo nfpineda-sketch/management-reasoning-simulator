@@ -20,6 +20,10 @@ def test_actual_niv_receipt_is_represented_but_not_committed():
     assert evidence["set_ipap_cmh2o"] == 12 and evidence["set_epap_cmh2o"] == 6
     assert evidence["effective_alveolar_ventilation"] is None
     assert evidence["positive_pressure_hemodynamic_effect"] is None
+    probe = evidence["fio2_core_probe"]
+    assert probe["control"]["fio2"] == .21 and probe["oxygen_component_only"]["fio2"] == .60
+    assert probe["oxygen_component_only"]["spo2"] > probe["control"]["spo2"]
+    assert probe["imposed_ventilation_effect"] is None and probe["positive_pressure_effect"] is None
 
 
 def test_actual_refused_overload_names_core_channels_and_unresolved_coupling():
@@ -113,3 +117,51 @@ def test_reference_knee_cannot_be_crossed_within_guard_of_bound_gi_profile():
     from clinical_core.calibration import REGISTRY
     early = replace(p, congestion_preload_knee=REGISTRY["congestion_preload_knee"].lower)
     assert dv.congestion_rate(state, a, early) > 0
+
+def test_ventilation_and_venous_return_are_independent_on_exact_core_state():
+    from runtime_shadow_families import assisted_ventilation_projection
+    e = strict("gi_bleed_57m")
+    e.order("Reassess in 5 minutes.")
+    scenario = e.shadow.runner.replay_input().to_dict()["scenario"]
+    course, anchors, profile = e.shadow.replay_primitive()(scenario)
+    core = course.states[-1]
+    # Explicit synthetic measurement fixture, no patient/device defaults.
+    values = dict(delivered_rate_per_min=10, delivered_tidal_ml=600, dead_space_ml=100,
+                  reference_alveolar_l_min=5, reference_paco2_mm_hg=40,
+                  systemic_filling_pressure_mmhg=10, right_atrial_pressure_mmhg=2,
+                  venous_resistance_mmhg_per_l_min=2)
+    def project(**changes):
+        return assisted_ventilation_projection(core, anchors, profile, **{**values, **changes})
+    base = project()
+    plus_breaths = project(delivered_rate_per_min=20)
+    plus_rap = project(right_atrial_pressure_mmhg=6)
+    assert base["state_digest"] == core.digest()
+    assert plus_breaths["paco2_mm_hg"] == base["paco2_mm_hg"] / 2
+    assert plus_breaths["ph"] > base["ph"]
+    assert plus_breaths["venous_return_reference_l_min"] == base["venous_return_reference_l_min"]
+    assert plus_rap["venous_return_reference_l_min"] == base["venous_return_reference_l_min"] / 2
+    assert plus_rap["paco2_mm_hg"] == base["paco2_mm_hg"]
+    assert plus_rap["blood_volume_ml_eq"] == core.V
+    assert plus_rap["systemic_map_effect"] is None
+    with pytest.raises(ValueError, match="EXPLICIT_DELIVERED"):
+        project(delivered_tidal_ml=None)
+
+
+def test_previously_refused_source_course_reaches_real_horizon_without_overload_heuristic(monkeypatch):
+    from test_gi_paths_independent_candidate import run_bound_source
+    import family_engine
+    from laboratory_route import minute_hb, surface, successor
+    def retired(*args, **kwargs):
+        raise AssertionError("legacy minute/surface/overload must not be invoked")
+    for module in (family_engine, successor):
+        monkeypatch.setattr(module, "_minute", retired)
+        monkeypatch.setattr(module, "_surface", retired)
+    for module in (family_engine, minute_hb, surface):
+        monkeypatch.setattr(module, "transfusion_overload", retired)
+    encounter, data = run_bound_source("gi_bleed_57m", "blood", strict=True, gas=True,
+                                       congestion_witness="REFERENCE")
+    assert data["refusal"] is None
+    assert data["actual_horizon"] == encounter.encounter.minute == 240
+    assert any(t["source_checks"] for t in data["turns"])
+    assert encounter.state["family_state"]["common_core_congestion"]["legacy_overload_authority"] is False
+    assert not encounter.state["family_state"].get("transfusion_overload_units")

@@ -48,9 +48,25 @@ def ventilation_coordinates(state):
     }
 
 
-def require_spontaneous(state):
+def require_spontaneous(state, *, session=None, summaries=()):
     evidence = ventilation_coordinates(state)
     if evidence["support"] != "SPONTANEOUS":
+        # Exact receipt-driven oxygen-only contrast at the committed boundary.
+        # Do not use an assumed setting or date an in-turn release earlier.
+        minute = state["sim_time"]
+        receipts = [r for r in summaries if r.get("type") in ("niv", "intubation", "ventilator_adjustment")
+                    and r.get("fio2_percent") is not None]
+        active = state.get("treatments", {}).get("active_orders", {})
+        assumed = evidence["support"] == "NIV" and active.get("niv", {}).get("fio2_assumed", False)
+        if (session is not None and session.runner.minutes_done == minute and len(receipts) == 1
+                and not assumed
+                and receipts[0]["fio2_percent"] / 100 == evidence["fio2_setting"]):
+            from runtime_shadow_families import assisted_oxygen_probe
+            try:
+                scenario = session.runner.replay_input().to_dict()["scenario"]
+                evidence["fio2_core_probe"] = assisted_oxygen_probe(scenario, minute, evidence["fio2_setting"])
+            except Exception as exc:
+                evidence["fio2_core_probe_refused"] = str(exc)
         raise SupportRefused("GI_CORE_SURFACE_VENTILATION_UNRESOLVED", evidence)
 
 

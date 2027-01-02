@@ -6,6 +6,8 @@ This environment cannot coexist with the public demo, a pilot, a certification
 preview or a separate authority mode. A failed or lost session never falls back.
 """
 from copy import deepcopy
+from hashlib import sha256
+import json
 import os
 
 from laboratory_route.collection import CollectionRefused
@@ -16,15 +18,17 @@ CONGESTION_FLAG = "MRS_GI_CONGESTION_WITNESS"
 MARK = "common_core_gi_development"
 SESSION = "_gi_ordinary_core_route"
 VERSION = "GI_ORDINARY_DEVELOPMENT_V1"
+CHECKPOINT = "common_core_gi_replay"
+REPLAY_VERSION = "GI_RECEIPT_REPLAY_V1"
 # The page may append its own order/trace metadata outside the engine. These
 # are the engine's transaction-owned regions, not UI state.
 REGIONS = ("engine_family", "sim_time", "case_id", "variant_id", "family_state",
-           "observable", "hidden", "treatments", "diagnostics", "diagnostic_history")
+           "observable", "hidden", "treatments", "diagnostics", "diagnostic_history", "encounter_spec")
 
 
 def requested(state):
     return state.get("engine_family") == "gi_bleed" and (
-        bool(os.environ.get(FLAG, "").strip()) or MARK in state)
+        bool(os.environ.get(FLAG, "").strip()) or MARK in state or CHECKPOINT in state)
 
 
 def require_configuration(*, account, on_cloud, in_secrets=False):
@@ -36,6 +40,83 @@ def require_configuration(*, account, on_cloud, in_secrets=False):
             or os.environ.get("MRS_OFFLINE_CASES") != "1" or not account
             or any(os.environ.get(key, "").strip() not in ("", "off") for key in conflict)):
         raise CollectionRefused("GI_ORDINARY_DEVELOPMENT_CONFIGURATION_REFUSED")
+
+
+
+def _canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def _digest(value):
+    return sha256(_canonical(value).encode()).hexdigest()
+
+
+def _regions(state):
+    return {k: state.get(k) for k in REGIONS}
+
+
+def _new_route(state, identity, witness):
+    case = state["encounter_spec"]["variant_id"]
+    current = DevelopmentEncounter(case, generation=identity, bound_tone=True,
+                                   core_source_control=True, require_certified=True,
+                                   core_hb_minute=True, core_gas_panel=True,
+                                   application_state=state, congestion_witness=witness)
+    current._ordinary_replay = {
+        "version": REPLAY_VERSION, "generation": identity, "witness": witness,
+        "arrival": json.loads(_canonical(state)),
+        "lineage": list(current._lineage),
+        "adapter": current.shadow.runner.adapter.version, "turns": [],
+    }
+    return current
+
+
+def _proof(current, entry):
+    return {"state": _digest(_regions(current.state)),
+            "receipts": _digest({k: entry.get(k) for k in (
+                "action_summaries", "development_source_control", "development_hb_minutes",
+                "development_core_surface", "development_laboratory")}),
+            "specimens": _digest(current.specimens),
+            "minute": current.state["sim_time"]}
+
+
+def _perform(current, event):
+    if event["kind"] == "bundle" and set(event) == {"kind", "parsed", "tagged"}:
+        return current.execute_parsed(event["parsed"], event["tagged"])
+    if event["kind"] == "activity" and set(event) == {"kind", "label", "minutes"}:
+        return current.activity(event["label"], event["minutes"])
+    raise CollectionRefused("GI_ORDINARY_REPLAY_EVENT_INVALID")
+
+
+def _restore(state, identity, witness):
+    # Only committed event receipts are replayed through the identical port.
+    # No pickle, no client code, no second physiology, no legacy replay.
+    saved = state.get(CHECKPOINT)
+    try:
+        if (not isinstance(saved, dict) or saved.get("version") != REPLAY_VERSION
+                or saved.get("generation") != identity or saved.get("witness") != witness
+                or not isinstance(saved.get("turns"), list) or not saved["turns"]):
+            raise CollectionRefused("GI_ORDINARY_CANNOT_REOPEN_TREATED_OR_RESUMED_ATTEMPT")
+        arrival = deepcopy(saved["arrival"])
+        if (arrival.get("sim_time") != 0 or MARK in arrival or CHECKPOINT in arrival
+                or arrival.get("engine_family") != "gi_bleed"):
+            raise CollectionRefused("GI_ORDINARY_REPLAY_ARRIVAL_INVALID")
+        current = _new_route(arrival, identity, witness)
+        fresh = current._ordinary_replay
+        if any(_canonical(fresh[k]) != _canonical(saved[k]) for k in fresh if k != "turns"):
+            raise CollectionRefused("GI_ORDINARY_REPLAY_LINEAGE_OR_CONFIGURATION_CHANGED")
+        for record in saved["turns"]:
+            entry = _perform(current, record["event"])
+            if _proof(current, entry) != record["proof"]:
+                raise CollectionRefused("GI_ORDINARY_REPLAY_RECEIPT_MISMATCH")
+            fresh["turns"].append(deepcopy(record))
+        if _digest(_regions(current.state)) != _digest(_regions(state)):
+            raise CollectionRefused("GI_ORDINARY_REPLAY_STATE_MISMATCH")
+        current.encounter.state = deepcopy(state)
+        return current
+    except CollectionRefused:
+        raise
+    except Exception as exc:
+        raise CollectionRefused("GI_ORDINARY_REPLAY_INVALID_OR_UNAVAILABLE") from exc
 
 
 def route(state, live, *, generation, account, on_cloud=False, in_secrets=False):
@@ -53,27 +134,35 @@ def route(state, live, *, generation, account, on_cloud=False, in_secrets=False)
     if current is not None and current.congestion_witness != witness:
         raise CollectionRefused("GI_ORDINARY_CONGESTION_WITNESS_CHANGED")
     if current is None:
-        if marker is not None or state.get("sim_time") != 0:
+        if marker is not None:
+            if marker != {"version": VERSION, "generation": identity}:
+                raise CollectionRefused("GI_ORDINARY_ATTEMPT_MARKER_MISMATCH")
+            current = _restore(state, identity, witness)
+        elif state.get("sim_time") != 0 or CHECKPOINT in state:
             raise CollectionRefused("GI_ORDINARY_CANNOT_REOPEN_TREATED_OR_RESUMED_ATTEMPT")
-        case = state["encounter_spec"]["variant_id"]
-        current = DevelopmentEncounter(case, generation=identity, bound_tone=True,
-                                       core_source_control=True, require_certified=True,
-                                       core_hb_minute=True, core_gas_panel=True,
-                                       application_state=state, congestion_witness=witness)
+        else:
+            current = _new_route(state, identity, witness)
+        # Install nothing until the complete replay and final state match.
         live[SESSION] = current
     elif marker != {"version": VERSION, "generation": identity}:
         raise CollectionRefused("GI_ORDINARY_ATTEMPT_MARKER_MISMATCH")
+    if marker is not None and _digest(state.get(CHECKPOINT)) != _digest(current._ordinary_replay):
+        raise CollectionRefused("GI_ORDINARY_REPLAY_CHECKPOINT_CHANGED")
     if current.halted:
         raise CollectionRefused("GI_ORDINARY_ATTEMPT_HALTED")
-    if any(state.get(k) != current.state.get(k) for k in REGIONS):
+    if _digest(_regions(state)) != _digest(_regions(current.state)):
         raise CollectionRefused("GI_ORDINARY_ENGINE_STATE_CHANGED_OUTSIDE_PORT")
     # Retain current UI metadata, while all engine regions have been checked.
     current.encounter.state = deepcopy(state)
     return current
 
 
-def publish(state, current, entry):
+def publish(state, current, entry, event):
+    checkpoint = deepcopy(current._ordinary_replay)
+    checkpoint["turns"].append({"event": json.loads(_canonical(event)), "proof": _proof(current, entry)})
+    current._ordinary_replay = checkpoint
     committed = deepcopy(current.state)
+    committed[CHECKPOINT] = deepcopy(checkpoint)
     committed[MARK] = {"version": VERSION, "generation": current.generation}
     evidence = {
         "status": VERSION, "generation": current.generation,
@@ -85,6 +174,7 @@ def publish(state, current, entry):
         "clinical_validation": False,
     }
     current.encounter.state[MARK] = deepcopy(committed[MARK])
+    current.encounter.state[CHECKPOINT] = deepcopy(checkpoint)
     state.clear()
     state.update(committed)
     return evidence
@@ -92,17 +182,19 @@ def publish(state, current, entry):
 
 def execute(state, live, parsed, tagged_actions, **configuration):
     current = route(state, live, **configuration)
-    entry = current.execute_parsed(parsed, tagged_actions)
+    event = {"kind": "bundle", "parsed": deepcopy(parsed), "tagged": deepcopy(tagged_actions)}
+    entry = _perform(current, event)
     result = deepcopy(entry["application_result"])
-    result["common_core_development"] = publish(state, current, entry)
+    result["common_core_development"] = publish(state, current, entry, event)
     return result
 
 
 def activity(state, live, label, minutes, **configuration):
     current = route(state, live, **configuration)
-    entry = current.activity(label, minutes)
+    event = {"kind": "activity", "label": label, "minutes": minutes}
+    entry = _perform(current, event)
     return {"elapsed_min": entry["elapsed_min"], "action_summaries": entry["action_summaries"],
-            "common_core_development": publish(state, current, entry)}
+            "common_core_development": publish(state, current, entry, event)}
 
 
 def examination_finding(state, region):

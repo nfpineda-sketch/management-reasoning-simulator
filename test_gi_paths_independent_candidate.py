@@ -126,7 +126,7 @@ def test_candidate_neither_reauthors_original_nor_invents_an_order():
     assert historical.PATHS == original
 
 
-def run_bound_source(case, extra=None, *, strict=False, gas=False):
+def run_bound_source(case, extra=None, *, strict=False, gas=False, congestion_witness=None):
     """R4 with the same bound pressure/tone as the faculty page.
 
     Preserve failure and success as separate observations. An explicit
@@ -135,7 +135,8 @@ def run_bound_source(case, extra=None, *, strict=False, gas=False):
     from test_gi_development_source_control import VOLUME, CONSULT, LABS, HORIZON, RESCUE
     encounter = DevelopmentEncounter(case, generation=f"review-source-{case}-{extra}",
                                      bound_tone=True, core_source_control=True,
-                                     require_certified=strict, core_hb_minute=strict, core_gas_panel=gas)
+                                     require_certified=strict, core_hb_minute=strict, core_gas_panel=gas,
+                                     congestion_witness=congestion_witness)
     refusal = None
 
     def submit(text):

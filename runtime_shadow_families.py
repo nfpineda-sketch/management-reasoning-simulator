@@ -2257,6 +2257,78 @@ def arterial_gas_minute(state, anchors, profile, spo2):
     return values
 
 
+
+def assisted_oxygen_probe(scenario, minute, fio2):
+    """One exact private contrast: the oxygen setting of an assisted order.
+
+    This is NOT execution of ventilation. The bound core has no intervention
+    for imposed alveolar ventilation or pleural pressure. The probe uses the
+    existing oxygen contributor, not an oxygenation formula outside the core.
+    """
+    from clinical_core import integration
+    from clinical_core.interventions.oxygen import Oxygen
+    anchors, contributors, _, profile = integration.scenario_from_dict(scenario)
+    control = integration.run(anchors, contributors, minute + 1, profile)
+    oxygen = Oxygen(f"gi_support_oxygen_probe_{minute}", minute, fio2)
+    treated = integration.run(anchors, (*contributors, oxygen), minute + 1, profile)
+    if control.states[minute].digest() != treated.states[minute].digest():
+        raise ValueError("GI_SUPPORT_PROBE_REWROTE_PREFIX")
+    return {
+        "minute": minute + 1, "prefix_digest": control.states[minute].digest(),
+        "control": {"fio2": control.states[-1].fio2, "spo2": control.derived()[-1].spo2},
+        "oxygen_component_only": {"fio2": treated.states[-1].fio2, "spo2": treated.derived()[-1].spo2},
+        "positive_pressure_effect": None, "imposed_ventilation_effect": None,
+        "status": "PRIVATE_CORE_OXYGEN_CONTRAST_NOT_ASSISTED_VENTILATION",
+    }
+
+
+def assisted_ventilation_projection(state, anchors, profile, *,
+                                    delivered_rate_per_min, delivered_tidal_ml, dead_space_ml,
+                                    reference_alveolar_l_min, reference_paco2_mm_hg,
+                                    systemic_filling_pressure_mmhg, right_atrial_pressure_mmhg,
+                                    venous_resistance_mmhg_per_l_min):
+    """Executable inputs for a future common assisted-ventilation channel.
+
+    The measured (not prescribed) ventilation and venous pressure gradient are
+    independent. Use the core's own demand, HCO3 and PaCO2/pH relations. No
+    pressure-to-tidal-volume inference, no airway-pressure-to-RAP assumption,
+    no conversion of venous return into systemic MAP, no change to blood V.
+    Values are a steady-state candidate at this exact state, not a temporal
+    PaCO2 equilibration model; no clinical parameter is selected here.
+    """
+    import math
+    from clinical_core import derived as dv, ventilation as cv
+    values = (delivered_rate_per_min, delivered_tidal_ml, dead_space_ml,
+              reference_alveolar_l_min, reference_paco2_mm_hg,
+              systemic_filling_pressure_mmhg, right_atrial_pressure_mmhg,
+              venous_resistance_mmhg_per_l_min)
+    if (any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in values)
+            or min(delivered_rate_per_min, delivered_tidal_ml, reference_alveolar_l_min,
+                   reference_paco2_mm_hg, venous_resistance_mmhg_per_l_min) <= 0
+            or not 0 <= dead_space_ml < delivered_tidal_ml):
+        raise ValueError("GI_ASSISTED_VENTILATION_REQUIRES_EXPLICIT_DELIVERED_AND_PRESSURE_INPUTS")
+    if not state.R.pulse_present:
+        raise ValueError("GI_ASSISTED_VENTILATION_PROBE_REQUIRES_PERFUSION")
+    alveolar = delivered_rate_per_min * (delivered_tidal_ml - dead_space_ml) / 1000
+    demand = state.aux.oxygen_demand / anchors.metabolic_demand_baseline
+    capacity = alveolar / reference_alveolar_l_min
+    relative = cv.effective_ventilation(capacity, demand)
+    paco2 = cv.paco2_from_ventilation(relative, reference_paco2_mm_hg)
+    bicarbonate = dv.respiration(state, anchors, profile).bicarbonate
+    # A simple pressure-gradient reference, not a right-heart equilibrium
+    # solve; a nonpositive gradient does not create negative forward return.
+    gradient = systemic_filling_pressure_mmhg - right_atrial_pressure_mmhg
+    return {"minute": state.minute, "state_digest": state.digest(), "blood_volume_ml_eq": state.V,
+            "delivered_rate_per_min": delivered_rate_per_min, "delivered_tidal_ml": delivered_tidal_ml,
+            "dead_space_ml": dead_space_ml, "effective_alveolar_l_min": alveolar,
+            "relative_metabolic_demand": demand, "relative_ventilation": relative,
+            "paco2_mm_hg": paco2, "bicarbonate_mmol_l": bicarbonate,
+            "ph": dv.carbonic_ph(bicarbonate, paco2),
+            "venous_return_pressure_gradient_mmhg": gradient,
+            "venous_return_reference_l_min": max(0, gradient) / venous_resistance_mmhg_per_l_min,
+            "systemic_map_effect": None, "clinical_validation": False,
+            "status": "EXPLICIT_STEADY_STATE_ASSISTED_VENTILATION_CANDIDATE"}
+
 # == P13-03: las dos etiquetas de perfusión, derivadas del relleno capilar que el núcleo YA gobierna ============
 #
 # QUÉ PROBLEMA CIERRA. El panel del laboratorio publica `extremities` y `peripheral_perfusion` como

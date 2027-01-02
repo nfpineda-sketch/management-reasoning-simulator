@@ -54,7 +54,7 @@ class CoreHbMinutePort:
         self.congestion_witness = getattr(session.runner.adapter, "congestion_witness", None)
 
     def _course(self, candidate, parsed, summaries, requested_until):
-        support.require_spontaneous(candidate)
+        support.require_spontaneous(candidate, session=self.session, summaries=summaries)
         minute = candidate["sim_time"]
         family = candidate["family_state"]
         # Do not infer treatment from the physiological state. Only executed
