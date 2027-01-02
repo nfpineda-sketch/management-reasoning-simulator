@@ -1,10 +1,12 @@
 """Development turn coordinator, successor of the sealed GI bundle boundary.
 
 The body preserves the predecessor's action ordering, simulated clocks,
-interruption logic and transaction. Only collection and held-result release
-are explicit dependencies. All physiological calculation remains in the
-existing engine; the collector selects the independently traced common-core
-sample. No runtime code cloning or monkeypatching is involved. This is not a
+interruption logic and transaction outside its explicit ports. Collection,
+held-result release and the before-minute source check remain dependencies.
+The optional specimen-wait port schedules owned waits at their decision
+minute, before a prolonged reassessment. Physiological calculation remains
+in the existing engines; the collector selects the independently traced
+common-core sample. No runtime code cloning or monkeypatching is involved. This is not a
 runtime authority grant. The predecessor equivalence is tested structurally
 and with accepted encounter turns; the sealed predecessor is unchanged.
 """
@@ -18,7 +20,7 @@ from family_engine import (
 )
 
 
-def execute(state, parsed, *, collector, release_due_orders, before_minute=None):
+def execute(state, parsed, *, collector, release_due_orders, before_minute=None, specimen_waits=None):
     """Execute a fully validated bundle atomically; all clocks are simulated minutes."""
     if state.get("engine_family") != "gi_bleed":
         return _failure("The development specimen route is restricted to GI hemorrhage.")
@@ -99,6 +101,11 @@ def execute(state, parsed, *, collector, release_due_orders, before_minute=None)
     import event_provenance
     watch = event_provenance.Watch(candidate, source_order_ids=[
         a["_order_id"] for a in actions + waiting_orders if a.get("_order_id")])
+    # Watch captures all source order ids before owned waits leave this list.
+    if specimen_waits is not None:
+        waiting_orders = specimen_waits.register(candidate, waiting_orders, summaries, started_at)
+    if specimen_waits is not None:
+        summaries.extend(specimen_waits.release(candidate))
     requested_until, interrupted = started_at + elapsed, None
     for minute in range(1, elapsed + 1):
         if before_minute is not None:
@@ -109,6 +116,8 @@ def execute(state, parsed, *, collector, release_due_orders, before_minute=None)
         _discharge_return(candidate)
         for summary in due.pop(candidate["sim_time"], []):
             summaries.append(_release_diagnostic(candidate, summary, candidate["sim_time"]))
+        if specimen_waits is not None:
+            summaries.extend(specimen_waits.release(candidate))
         # A result that an earlier turn left pending comes back at its own
         # minute, inside whatever the resident happens to be doing then -- and
         # an order that was waiting for it runs then too.

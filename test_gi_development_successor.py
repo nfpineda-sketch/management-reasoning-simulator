@@ -9,13 +9,14 @@ import pilot_acceptance
 from laboratory_route import successor
 
 
-def test_only_two_ports_change_the_sealed_turn_coordinator():
+def test_only_explicit_ports_change_the_sealed_turn_coordinator():
     old = ast.parse(inspect.getsource(predecessor.execute_family_bundle)).body[0]
     new = ast.parse(inspect.getsource(successor.execute)).body[0]
     # The successor is GI-only and adds two explicit required dependencies.
-    assert [arg.arg for arg in new.args.kwonlyargs] == ["collector", "release_due_orders", "before_minute"]
-    assert len(new.args.kw_defaults) == 3 and new.args.kw_defaults[:2] == [None, None]
+    assert [arg.arg for arg in new.args.kwonlyargs] == ["collector", "release_due_orders", "before_minute", "specimen_waits"]
+    assert len(new.args.kw_defaults) == 4 and new.args.kw_defaults[:2] == [None, None]
     assert isinstance(new.args.kw_defaults[2], ast.Constant) and new.args.kw_defaults[2].value is None
+    assert isinstance(new.args.kw_defaults[3], ast.Constant) and new.args.kw_defaults[3].value is None
     new.args = old.args
     new.name = old.name
     # Drop only dispatch guards: both implementations then run the same GI body.
@@ -28,6 +29,24 @@ def test_only_two_ports_change_the_sealed_turn_coordinator():
                 and isinstance(n.target, ast.Name) and n.target.id == "minute")
     assert ast.unparse(loop.body[0]) == "if before_minute is not None:\n    before_minute(candidate, parsed, summaries)"
     loop.body.pop(0)
+    # The only new scheduling steps are the declared optional port: register
+    # before the initial result releases, and read after a result could arrive.
+    port_nodes = [n for n in new.body if isinstance(n, ast.If)
+                  and ast.unparse(n.test) == "specimen_waits is not None"]
+    assert [ast.unparse(n.body[0]) for n in port_nodes] == [
+        "waiting_orders = specimen_waits.register(candidate, waiting_orders, summaries, started_at)",
+        "summaries.extend(specimen_waits.release(candidate))",
+    ]
+    watch = next(n for n in new.body if isinstance(n, ast.Assign)
+                 and any(isinstance(t, ast.Name) and t.id == "watch" for t in n.targets))
+    assert new.body.index(watch) < new.body.index(port_nodes[0]) < new.body.index(loop)
+    for n in port_nodes:
+        new.body.remove(n)
+    in_loop = [n for n in loop.body if isinstance(n, ast.If)
+               and ast.unparse(n.test) == "specimen_waits is not None"]
+    assert [ast.unparse(n.body[0]) for n in in_loop] == [
+        "summaries.extend(specimen_waits.release(candidate))"]
+    loop.body.remove(in_loop[0])
     names = {"collector": "_diagnostic", "release_due_orders": "_release_due_orders"}
     counts = dict.fromkeys(names, 0)
     for n in ast.walk(new):

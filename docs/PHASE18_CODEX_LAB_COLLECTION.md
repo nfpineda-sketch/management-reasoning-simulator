@@ -383,3 +383,56 @@ ni se activa un panel de gases incompleto para obtener un numerador mayor.
 Las trayectorias docentes y los controles falsadores de esta rama se pueden
 seguir usando mientras se construye ese corte; no dependen de repetir la
 certificación del núcleo activo para cada cambio de aplicación.
+
+## Décimo avance: reloj causal de tratamiento y retiro de una dependencia
+
+La ruta de la aplicación reveló dos defectos adicionales. No eran parámetros
+ni cambios de certificación:
+
+1. Con la orden compuesta `Reassess in 20 minutes. Order a hemoglobin and
+   wait for the result, then transfuse 2 units of packed red cells.`, la
+   muestra estaba publicada al minuto **5**, pero la cola registraba el
+   tratamiento recién al minuto **20**. El sucesor conserva el lector y el
+   ejecutor de tratamientos, y registra las esperas de las muestras bajo su
+   propiedad antes de avanzar el reloj. La liberación usa el recibo de esa
+   muestra y su historia, incluso si viene dentro de un turno largo. En
+   ambos pacientes el contribuidor de sangre empieza ahora al minuto **5**;
+   al minuto 20 hay sangre efectivamente entregada, en contraste con cero
+   de la ruta heredada bajo esa misma orden. Las esperas de otros estudios
+   siguen en el puerto original; la equivalencia estructural del sucesor
+   sin los puertos opcionales permanece exigida. La pantalla muestra por
+   separado la espera, la identidad de muestra y la ejecución real.
+2. Al envenenar el colector heredado en la aplicación, la orden se negaba
+   aun cuando el colector de la muestra ya no lo usaba: `legacy_snapshot`
+   recalcula **lactato** como parte de la comparación. En la ruta GI docente
+   certificada se retira esa dependencia de comparación, no se oculta su
+   error: se declara `NOT_PERFORMED_GI_APPLICATION_ROUTE`, y no se inventa
+   ningún valor de coincidencia. Los modos de comparación y las sesiones
+   cabeza de investigación conservan la instantánea heredada y su negativa
+   si falla. El control negativo de la pantalla prohíbe llamar al colector
+   heredado para las muestras de su propiedad; ahora transcurre, conserva el
+   resultado anterior, espera la muestra exacta y ejecuta una sola vez.
+
+Los dos cambios son de logística y responsabilidad de lectura, no de la
+magnitud fisiológica. No eliminan `family_engine._minute` ni `_surface`,
+no conceden gases, ni sustituyen el resto de los lectores del encuentro.
+Los resultados de revisión viejos siguen identificados por su árbol: no se
+modifican sus bytes para que parezcan producidos con este reloj sucesor.
+
+Verificación del noveno avance (`aa4198d`): los dos AppTest de `app.py`
+hasta 240 min verdes, 116 pruebas del bloque de censo y entorno, 56/56
+regresiones y los controles de aislamiento focalizados. En el décimo avance,
+19 pruebas del coordinador y del encuentro después de preservar también los
+identificadores de orden del `Watch`; las dos pruebas adicionales de la
+aplicación pasan, incluida la negativa del colector antiguo. Esta evidencia
+es focalizada y se ejecutó con CPython 3.12.16, no es certificación de CI en
+el entorno de referencia. El barrido completo del nuevo recorrido sigue
+siendo una comprobación distinta del candidato anterior.
+
+El corte siguiente incluye además `family_engine.advance_clinical_time`:
+`app.py` lo llama para actividades clínicas que consumen tiempo, y su bucle
+invoca el liberador heredado directamente. No se ha sustituido esa ruta
+normal. Debe compartir los mismos puertos transaccionales del espécimen y
+los recibos del reloj, sin inventar una orden de reevaluación del residente
+para representar una actividad de la interfaz. Esto es trabajo ejecutable
+de integración, no una nueva decisión de magnitud clínica.

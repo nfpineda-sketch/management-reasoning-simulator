@@ -193,3 +193,42 @@ def test_first_sample_held_order_releases_at_actual_result_minute():
     assert release["specimen_release"]["executed_at_min"] == 5
     assert [c["start_minute"] for c in development.encounter.shadow.runner.replay_input().to_dict()
             ["scenario"]["contributors"] if c["type"] == "packed_red_cells"] == [5]
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_fresh_specimen_releases_treatment_inside_a_long_same_turn(case):
+    text = ("Reassess in 20 minutes. Order a hemoglobin and wait for the result, "
+            "then transfuse 2 units of packed red cells.")
+    development, legacy = DevelopmentEncounter(case), pilot_acceptance.Encounter(case)
+    actual = development.order(text)
+    control = legacy.order(text)
+    assert actual["executed"] and actual["response_time_min"] == 20
+    assert control["executed"] and control["response_time_min"] == 20
+    release, = [s for s in actual["action_summaries"] if s.get("specimen_release")]
+    proof = release["specimen_release"]
+    assert proof["available_at_min"] == proof["executed_at_min"] == 5
+    assert proof["sample_result"]["collected_at_min"] == 0
+    assert any(s.get("released_after") == "hemoglobin" for s in control["action_summaries"])
+    blood = [c for c in development.shadow.runner.replay_input().to_dict()["scenario"]["contributors"]
+             if c["type"] == "packed_red_cells"]
+    assert len(blood) == 1 and blood[0]["start_minute"] == 5
+    # The control waits until the end of the turn: no blood has been delivered.
+    assert development.state["family_state"]["blood_delivered_units"] > 0
+    assert legacy.state["family_state"]["blood_delivered_units"] == 0
+
+
+def test_legacy_snapshot_failure_is_not_hidden_in_the_comparison_route(monkeypatch):
+    import family_engine
+    enc = DevelopmentEncounter(CASES[0])
+    before = deepcopy(enc.state)
+    original = family_engine._diagnostic
+
+    def refused(state, diagnostic, duration):
+        if diagnostic == "lactate":
+            raise RuntimeError("legacy comparison sentinel")
+        return original(state, diagnostic, duration)
+
+    monkeypatch.setattr(family_engine, "_diagnostic", refused)
+    with pytest.raises(CollectionRefused, match="legacy_snapshot"):
+        enc.order("Reassess in 5 minutes.")
+    assert enc.halted and enc.state == before

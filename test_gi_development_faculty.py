@@ -190,3 +190,70 @@ def test_guard_reads_the_real_certification_status_not_a_preview_wrapper(monkeyp
     assert refused["ok"] is False
     previewed.real = lambda entry: rs.CERTIFIED
     assert rs.gi_development_lineage()["ok"] is True
+
+
+def test_application_treatment_waits_for_identified_fresh_sample_not_legacy_result(monkeypatch, tmp_path):
+    import family_engine
+    from laboratory_route.collection import OWNED
+    original = family_engine._diagnostic
+    legacy_calls = []
+
+    def poison(state, diagnostic, duration):
+        if diagnostic in OWNED:
+            legacy_calls.append(diagnostic)
+            raise AssertionError("owned study must not use the legacy diagnostic")
+        return original(state, diagnostic, duration)
+
+    app = _application(monkeypatch, tmp_path)
+    app.run()
+    app.button[0].click().run()
+    assert not app.exception and "_candidate_lab_session" in app.session_state, [x.value for x in app.error]
+    session = app.session_state["_candidate_lab_session"]
+    monkeypatch.setattr(family_engine, "_diagnostic", poison)
+    _send(app, "Send a hemoglobin. Reassess in 5 minutes.")
+    assert "_candidate_lab_gi_halt" not in app.session_state, [x.value for x in app.error]
+    _send(app, "Send a lactate. Reassess in 1 minute.")
+    assert "_candidate_lab_gi_halt" not in app.session_state, [x.value for x in app.error]
+    _send(app, "Order a hemoglobin and wait for the result, then transfuse 2 units of packed red cells.")
+    evidence = session.route_evidence()
+    held, = evidence["specimen_linked_pending"]
+    identity = held["specimen_id"]
+    assert held["available_at_min"] == 11 and held["status"] == "HELD_FOR_SPECIMEN"
+    assert evidence["specimens"][identity]["released_result"] is None
+    assert not evidence["specimen_linked_execution"]
+    assert any("Specimen-linked treatment status" == s.value for s in app.subheader)
+    table = next(t.value for t in app.table if "Status" in t.value.columns and "Specimen" in t.value.columns)
+    assert table.iloc[0]["Status"] == "HELD_FOR_SPECIMEN"
+    _send(app, "Reassess in 3 minutes.")
+    assert session.route_evidence()["specimen_linked_pending"][0]["specimen_id"] == identity
+    _send(app, "Reassess in 1 minute.")
+    evidence = session.route_evidence()
+    assert not evidence["specimen_linked_pending"] and not legacy_calls
+    receipt, = evidence["specimen_linked_execution"]
+    assert receipt["specimen_id"] == identity
+    assert receipt["executed_at_min"] == receipt["available_at_min"] == 11
+    table = next(t.value for t in app.table if "Status" in t.value.columns and "Specimen" in t.value.columns)
+    assert table.iloc[0]["Status"] == "EXECUTED" and table.iloc[0]["Executed at"] == 11
+    blood = [c for c in session.enc.shadow.runner.replay_input().to_dict()["scenario"]["contributors"]
+             if c["type"] == "packed_red_cells"]
+    assert len(blood) == 1 and blood[0]["start_minute"] == 11
+
+
+def test_application_reports_treatment_minute_inside_long_reassessment(monkeypatch, tmp_path):
+    app = _application(monkeypatch, tmp_path)
+    app.run()
+    app.button[0].click().run()
+    assert not app.exception and "_candidate_lab_session" in app.session_state
+    session = app.session_state["_candidate_lab_session"]
+    _send(app, "Reassess in 20 minutes. Order a hemoglobin and wait for the result, "
+               "then transfuse 2 units of packed red cells.")
+    assert "_candidate_lab_gi_halt" not in app.session_state
+    evidence = session.route_evidence()
+    assert session.minute == 20
+    assert evidence["legacy_comparison"] == "NOT_PERFORMED_GI_APPLICATION_ROUTE"
+    assert not session.enc.shadow.runner.compared
+    release, = evidence["specimen_linked_execution"]
+    assert release["available_at_min"] == release["executed_at_min"] == 5
+    table = next(t.value for t in app.table if "Status" in t.value.columns and "Specimen" in t.value.columns)
+    assert table.iloc[0]["Status"] == "EXECUTED" and table.iloc[0]["Executed at"] == 5
+    assert session.enc.state["family_state"]["blood_delivered_units"] > 0

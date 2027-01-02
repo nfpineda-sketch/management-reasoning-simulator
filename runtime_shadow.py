@@ -380,6 +380,9 @@ class ShadowSession:
     _released_seen: set = field(default_factory=set)
     turns: int = 0
     _runner_failures: int = 0
+    # Only the explicit GI application development route retires the legacy
+    # comparison. Ordinary shadows retain every comparison and failure.
+    _compare_legacy: bool = True
     #: P3-140: the witnesses of a declared development region, each its own run beside ``runner``. None for
     #: a family that declares no live region (GI), whose session is then exactly what it was.
     ensemble: Any = None
@@ -861,12 +864,13 @@ class ShadowSession:
             return
         from clinical_core import legacy_adapter
         legacy = None
-        try:
-            legacy = legacy_adapter.snapshot(after)
-        except Exception as error:
-            # A legacy snapshot that cannot be built is not a reason to stop the shadow: the minute runs
-            # and is recorded as NOT compared, which is the honest reading of it.
-            self.failures.append(_failure(minute, "legacy_snapshot", error, MAPPING_GAP))
+        if self._compare_legacy:
+            try:
+                legacy = legacy_adapter.snapshot(after)
+            except Exception as error:
+                # A legacy snapshot that cannot be built is not a reason to stop the shadow: the minute runs
+                # and is recorded as NOT compared, which is the honest reading of it.
+                self.failures.append(_failure(minute, "legacy_snapshot", error, MAPPING_GAP))
         self.runner.mirror(self.mirrored)
         self.runner.advance(minute, state=self._mapping_state(), legacy=legacy)
         for gap in list(self.runner.gaps):
@@ -1387,7 +1391,7 @@ def active_core() -> dict:
     return {"core_version": entry.version_id if entry is not None else "NOT_IN_THE_LINEAGE", "core_digest": live}
 
 
-def gi_development_session(state, *, generation, bound_tone):
+def gi_development_session(state, *, generation, bound_tone, compare_legacy=True):
     """Open the existing GI runner for the isolated development encounter.
 
     The caller crosses through pilot_acceptance, never through a new
@@ -1399,7 +1403,10 @@ def gi_development_session(state, *, generation, bound_tone):
         import runtime_tone_snapshot as tone
         environment.update({pressure.SNAPSHOT_FLAG: pressure.SNAPSHOT_ID,
                             tone.TONE_SNAPSHOT_FLAG: tone.SNAPSHOT_ID})
-    return ShadowSession.start(state, environ=environment, generation=generation)
+    session = ShadowSession.start(state, environ=environment, generation=generation)
+    if session is not None:
+        session._compare_legacy = bool(compare_legacy)
+    return session
 
 
 def gi_development_lineage() -> dict:

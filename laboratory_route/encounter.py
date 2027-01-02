@@ -23,7 +23,7 @@ SEALED_SOURCE = "60b24ec7191845daa26b20c4a163af0bec39a42f9d6ce98eacb57f2170404ed
 STATUS = "DEVELOPMENT_SPECIMEN_NOT_A_RUNTIME_GRANT"
 
 
-def _bind_collection(collector, release_due_orders=None, before_minute=None):
+def _bind_collection(collector, release_due_orders=None, before_minute=None, specimen_waits=None):
     """Bind the explicitly scoped specimen ports; fail closed on source drift."""
     source = Path(family_engine.__file__).read_bytes()
     original = family_engine.execute_family_bundle
@@ -36,7 +36,7 @@ def _bind_collection(collector, release_due_orders=None, before_minute=None):
                    release_due_orders=(release_due_orders
                                        if release_due_orders is not None
                                        else family_engine._release_due_orders),
-                   before_minute=before_minute)
+                   before_minute=before_minute, specimen_waits=specimen_waits)
 
 
 def _identifier(summary):
@@ -125,6 +125,44 @@ def _release_for_exact_specimen(state, journal, created):
     return summaries
 
 
+class _SpecimenWaitPort:
+    """Respect the minute of an explicit wait even inside a long turn.
+
+    Non-owned waits keep the sealed scheduling behavior. This adapter neither
+    executes treatment nor predicts its result; the existing scheduler does
+    that once the matching specimen is available.
+    """
+    def __init__(self, journal, created):
+        self.journal, self.created = journal, created
+
+    def register(self, state, waiting, summaries, now):
+        late = []
+        for action in waiting:
+            study = action.get("after_result")
+            if study not in collection.OWNED:
+                late.append(action)
+                continue
+            state["family_state"].setdefault("deferred_orders", []).append({
+                "after_result": study, "action": deepcopy(action), "requested_at_min": now,
+            })
+            summaries.append({"type": "deferred", "duration_min": 0, "after_result": study,
+                              "label": family_engine._deferred_label(state, action, study)})
+        return late
+
+    def release(self, state):
+        family = state["family_state"]
+        held = family.get("deferred_orders") or []
+        owned = [item for item in held if item.get("after_result") in collection.OWNED]
+        if not owned:
+            return []
+        family["deferred_orders"] = owned
+        receipts = _release_for_exact_specimen(state, self.journal, self.created)
+        remaining = {id(item) for item in family.get("deferred_orders") or []}
+        remaining.update(id(item) for item in held if item.get("after_result") not in collection.OWNED)
+        family["deferred_orders"] = [item for item in held if id(item) in remaining]
+        return receipts
+
+
 class DevelopmentEncounter:
     """An opt-in test-room encounter, with transactional specimen provenance.
 
@@ -145,6 +183,7 @@ class DevelopmentEncounter:
             self._encounter.state,
             generation=self.generation,
             bound_tone=bound_tone,
+            compare_legacy=not require_certified,
         )
         session = self._encounter.shadow
         _require(session is not None and not session.failures and not session.gaps,
@@ -243,7 +282,8 @@ class DevelopmentEncounter:
         try:
             working._development_bundle_executor = _bind_collection(
                 collect, release_due_orders,
-                before_minute if self.core_source_control else None)
+                before_minute if self.core_source_control else None,
+                _SpecimenWaitPort(journal, created))
             entry = working.order(text)
             del working._development_bundle_executor
             _require(not session.failures and not session.gaps,

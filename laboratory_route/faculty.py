@@ -7,8 +7,8 @@ from copy import deepcopy
 
 from candidate_lab import LabRefused
 from candidate_lab.session import LabSession
-from laboratory_route import SPECIMEN
-from laboratory_route.collection import CollectionRefused
+from laboratory_route import AVAILABILITY, SPECIMEN
+from laboratory_route.collection import CollectionRefused, OWNED
 from laboratory_route.encounter import DevelopmentEncounter
 
 
@@ -51,16 +51,37 @@ class FacultySession(LabSession):
             raise LabRefused(f"GI_DEVELOPMENT_TECHNICAL_FAILURE: {type(exc).__name__}") from exc
 
     def route_evidence(self):
+        # These are actual scheduler entries, not a reconstruction from the
+        # order text or the last result under the same study name.
+        waiting = []
+        for item in self.enc.state["family_state"].get("deferred_orders") or ():
+            if item.get("after_result") not in OWNED:
+                continue
+            identity = item.get("development_specimen_id")
+            record = self.enc.specimens.get(identity)
+            reading = record["collection"]["reading"] if record is not None else None
+            waiting.append({
+                "specimen_id": identity, "diagnostic_type": item["after_result"],
+                "requested_at_min": item["requested_at_min"],
+                "order_type": item["action"].get("type"),
+                "order_label": item["action"].get("agent") or item["action"].get("fluid_type")
+                               or item["action"].get("device"),
+                "available_at_min": reading[AVAILABILITY]["minute"] if reading is not None else None,
+                "status": "HELD_FOR_SPECIMEN" if reading is not None else "SPECIMEN_IDENTITY_UNRESOLVED",
+            })
         return {
             "status": "GI_DEVELOPMENT_ROUTE_NOT_RUNTIME_AUTHORITY",
+            "legacy_comparison": "NOT_PERFORMED_GI_APPLICATION_ROUTE",
             "specimens": deepcopy(self.enc.specimens),
             "source_checks": [deepcopy(check) for turn in self.enc.entries
                               for check in turn.get("development_source_control", ())],
             "decision_information": [deepcopy(turn["development_laboratory"])
                                      for turn in self.enc.entries
                                      if "development_laboratory" in turn],
+            "specimen_linked_pending": waiting,
             "specimen_linked_execution": [
-                deepcopy(summary["specimen_release"])
+                {**deepcopy(summary["specimen_release"]), "order_type": summary.get("type"),
+                 "order_label": summary.get("label")}
                 for turn in self.enc.entries for summary in turn.get("action_summaries", ())
                 if summary.get("specimen_release") is not None
             ],
@@ -87,7 +108,8 @@ def render(st, session):
     evidence = session.route_evidence()
     st.subheader("GI development route: actual specimens and source decisions")
     st.caption("Common-core collection and source eligibility, in this development encounter only. "
-               "Not a live authority grant or clinical validation. Blood gases remain outside the route.")
+               "Not a live authority grant or clinical validation. Blood gases remain outside the route. "
+               "The legacy comparison snapshot is not calculated in this route; no match is inferred.")
     rows = []
     for identity, item in evidence["specimens"].items():
         reading = item["collection"]["reading"]
@@ -101,6 +123,21 @@ def render(st, session):
         st.table(rows)
     else:
         st.caption("No owned specimens have been collected.")
+    waiting = evidence["specimen_linked_pending"]
+    released = evidence["specimen_linked_execution"]
+    if waiting or released:
+        st.subheader("Specimen-linked treatment status")
+        # No value from a pending specimen reaches this table either.
+        st.table([{"Treatment": item["order_label"] or item["order_type"],
+                   "Study": item["diagnostic_type"], "Specimen": item["specimen_id"],
+                   "Result due/available": item["available_at_min"],
+                   "Executed at": None, "Status": item["status"]}
+                  for item in waiting] +
+                 [{"Treatment": item["order_label"] or item["order_type"],
+                   "Study": item["diagnostic_type"], "Specimen": item["specimen_id"],
+                   "Result due/available": item["available_at_min"],
+                   "Executed at": item["executed_at_min"], "Status": "EXECUTED"}
+                  for item in released])
     if evidence["source_checks"]:
         st.table(evidence["source_checks"])
     if evidence["untransferred_gas_studies"]:
