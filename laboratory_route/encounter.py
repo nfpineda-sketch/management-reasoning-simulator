@@ -172,12 +172,12 @@ class DevelopmentEncounter:
     not retry using legacy measurements. A failure stops this attempt.
     """
     def __init__(self, variant, *, generation=None, bound_tone=False, core_source_control=False,
-                 require_certified=False, core_hb_minute=False, core_gas_panel=False):
+                 require_certified=False, core_hb_minute=False, core_gas_panel=False, application_state=None):
         _require(pilot_acceptance.family_of(variant) == "gi_bleed", "NOT_A_GI_ENCOUNTER")
         self.generation = generation if generation is not None else uuid4().hex
         _require(not core_gas_panel or (bound_tone and core_hb_minute and require_certified and core_source_control),
                  "GI_GAS_PANEL_REQUIRES_STRICT_BOUND_ROUTE")
-        self._encounter = pilot_acceptance.Encounter(variant)
+        self._encounter = pilot_acceptance.Encounter(variant, application_state=application_state)
         self._certified = require_certified
         self._lineage = None
         if require_certified:
@@ -195,10 +195,20 @@ class DevelopmentEncounter:
                  "GI_HB_MINUTE_REQUIRES_CERTIFIED_SOURCE_ROUTE")
         self.core_hb_minute = core_hb_minute
         self.core_gas_panel = core_gas_panel
+        self.arrival_model = None
+        if core_gas_panel:
+            _, _, derived, digest = collection._exact_minute(
+                self._encounter.state, session, self.generation)
+            self.arrival_model = {"state_digest": digest,
+                                  "authored_respiratory_rate": self._encounter.state["observable"]["respiratory_rate"],
+                                  "model_respiratory_rate": derived["respiratory_rate"],
+                                  "adapter": session.runner.adapter.version,
+                                  "arrival_is_authored": True}
         self.core_source_control = core_source_control
         self.specimens = {}
         self.activities = []
         self.halted = None
+        self.halted_evidence = None
 
     def _check_lineage(self):
         result = pilot_acceptance.gi_development_lineage()
@@ -234,7 +244,15 @@ class DevelopmentEncounter:
         _require(type(minutes) is int and minutes > 0, "INVALID_ACTIVITY_DURATION")
         return self._advance(activity=(label, minutes))
 
-    def _advance(self, *, text=None, activity=None):
+    def execute_parsed(self, parsed, tagged_actions):
+        """The ordinary page has already parsed, gated and split this bundle.
+
+        Reuse the transactional port without parsing, judging or opening a
+        second management trace. The caller still owns its order ledger.
+        """
+        return self._advance(bundle=(parsed, tagged_actions))
+
+    def _advance(self, *, text=None, activity=None, bundle=None):
         _require(self.halted is None, "DEVELOPMENT_ENCOUNTER_HALTED")
         if self._certified:
             try:
@@ -314,7 +332,18 @@ class DevelopmentEncounter:
                 collect, release_due_orders,
                 before_minute if self.core_source_control else None,
                 _SpecimenWaitPort(journal, created, collection.owned_studies(session)), core_minute)
-            if activity is None:
+            if bundle is not None:
+                parsed, tagged = deepcopy(bundle)
+                submission = f"t{working._turns}"
+                working._turns += 1
+                result = executor(working.state, parsed)
+                session.observe(source_before, working.state, parsed, result, tagged, submission)
+                entry = {"entry_type": "application_bundle", "decision_time_min": start,
+                         "response_time_min": working.minute,
+                         "action_summaries": deepcopy(result.get("action_summaries") or []),
+                         "application_result": result}
+                working.entries.append(entry)
+            elif activity is None:
                 working._development_bundle_executor = executor
                 entry = working.order(text)
                 del working._development_bundle_executor
@@ -417,6 +446,7 @@ class DevelopmentEncounter:
             }
         except Exception as exc:
             self.halted = str(exc)
+            self.halted_evidence = deepcopy(getattr(exc, "evidence", None))
             raise
         self._encounter = working
         self.specimens = journal

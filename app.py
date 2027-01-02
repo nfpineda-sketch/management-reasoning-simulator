@@ -175,6 +175,10 @@ if os.environ.get("MRS_TRAJECTORY_PACKAGE", "").strip():
         st.stop()
 
 
+if os.environ.get("MRS_GI_ORDINARY_DEVELOPMENT", "").strip():
+    st.warning("Experimental GI physiology · ordinary development encounter only · not clinically validated")
+
+
 def _gi_pilot_encounter():
     """True while this session runs (or has just closed) a pilot encounter."""
     return bool(_GI_PILOT.get("enabled")) and _gi_pilot_ui.session(st) is not None
@@ -976,6 +980,35 @@ def _pending_results_now():
         return []
 
 
+def _gi_ordinary_requested(state):
+    return state.get("engine_family") == "gi_bleed" and (
+        bool(os.environ.get("MRS_GI_ORDINARY_DEVELOPMENT", "").strip())
+        or "common_core_gi_development" in state)
+
+
+def _gi_ordinary_configuration():
+    from account_portal import _on_streamlit_cloud
+    from candidate_lab import _in_secrets
+    return {"generation": st.session_state.get("_attempt_id"),
+            "account": bool(ACCOUNT_CONTEXT and ACCOUNT_CONTEXT.get("user")),
+            "on_cloud": _on_streamlit_cloud(),
+            "in_secrets": _in_secrets(st, "MRS_GI_ORDINARY_DEVELOPMENT")}
+
+
+def _gi_ordinary_bundle(state, parsed, tagged):
+    from laboratory_route import ordinary
+    from laboratory_route.collection import CollectionRefused
+    try:
+        return ordinary.execute(state, st.session_state, parsed, tagged, **_gi_ordinary_configuration())
+    except CollectionRefused as error:
+        st.warning("Experimental GI encounter paused: " + str(error))
+        return {"executed": False, "elapsed_min": 0, "action_summaries": [],
+                "clarification": "Experimental physiology refused this turn; no time or treatment committed.",
+                "common_core_development": {"status": "REFUSED_NOT_COMMITTED", "reason": str(error),
+                                            "support_evidence": deepcopy(getattr(error, "evidence", None)),
+                                            "clinical_validation": False}}
+
+
 def spend_clinical_time(minutes, *, activity, request, response=""):
     """Let an information activity cost what it costs, and record it.
 
@@ -1007,7 +1040,16 @@ def spend_clinical_time(minutes, *, activity, request, response=""):
         # before its own engine call: a first question must not leave the encounter without the experiment its configuration asked for. With the
         # authority flag off (the default) this is one dictionary lookup and nothing opens.
         _runtime_authority_site()
-    result = advance_clinical_time(state, minutes, label=activity)
+    if _gi_ordinary_requested(state):
+        from laboratory_route import ordinary
+        from laboratory_route.collection import CollectionRefused
+        try:
+            result = ordinary.activity(state, st.session_state, activity, int(minutes), **_gi_ordinary_configuration())
+        except CollectionRefused as error:
+            st.warning("Experimental GI encounter paused: " + str(error))
+            return None
+    else:
+        result = advance_clinical_time(state, minutes, label=activity)
     if _shadow is not None:
         # Phase 3 (P3-167): observation only, after the engine let the time pass. It reads the engine's own
         # receipts of the interval (a held order it ran) and never the question or the examination.
@@ -1063,6 +1105,8 @@ def record_information_activity(activity, request, response, started, result, be
             (st.session_state.state.get("treatments") or {}).get("administered_medications", [])),
         "state_before": deepcopy(before),
         "state_after": deepcopy(after),
+        **({"common_core_development_v1": deepcopy(result["common_core_development"])}
+           if "common_core_development" in result else {}),
     })
 
 
@@ -1146,6 +1190,9 @@ def record_management_trace(learner_input, parsed, result, state_before, state_a
         # Phase 1 WP6: observe the complete Phase-0 trace turn in shadow only.
         from contracts_v2 import trace as trace_contracts_v2
         trace_contracts_v2.shadow_from_legacy_trace(event)
+    if "common_core_development" in result:
+        event["common_core_development_v1"] = deepcopy(result["common_core_development"])
+        event.setdefault("trace_extensions", []).append("common_core_development_v1")
     st.session_state.management_trace.append(event)
     return event
 
@@ -9480,7 +9527,8 @@ def execute_bundle(parsed):
                 if run or not held_actions:
                     runnable = {**{k: v for k, v in parsed.items() if k != "clarification"},
                                 "actions": [_ledger.strip_tags(a) for a in run]}
-                    result = execute_family_bundle(state, runnable)
+                    result = (_gi_ordinary_bundle(state, runnable, run)
+                              if _gi_ordinary_requested(state) else execute_family_bundle(state, runnable))
                     if result.get("executed") and run:
                         weight_based_doses.remember(state, runnable)
                 if held_actions:
@@ -9529,8 +9577,9 @@ def execute_bundle(parsed):
             return {"executed": False, "action_summaries": [], "elapsed_min": 0,
                     "clarification": _held_order_prompt(
                         parsed, weight_based_doses.question_for(parsed, waiting, state))}
-        result = execute_family_bundle(state, {**parsed, "actions": [_ledger.strip_tags(a)
-                                                                      for a in parsed.get("actions") or []]})
+        runnable = {**parsed, "actions": [_ledger.strip_tags(a) for a in parsed.get("actions") or []]}
+        result = (_gi_ordinary_bundle(state, runnable, parsed.get("actions") or [])
+                  if _gi_ordinary_requested(state) else execute_family_bundle(state, runnable))
         if result.get("executed"):
             weight_based_doses.remember(state, parsed)
         if not result.get("executed") and result.get("clarification"):

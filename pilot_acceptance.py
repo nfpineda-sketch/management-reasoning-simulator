@@ -232,7 +232,7 @@ def gi_development_lineage():
 class Encounter:
     """One case on the family branch of the page's order path, without Streamlit."""
 
-    def __init__(self, variant, seed=SEED):
+    def __init__(self, variant, seed=SEED, *, application_state=None):
         import encounter_generator
         # `TD-820`: el estado inicial se lee del cargador de PRODUCCION, no del arnes de prueba. Medido: este
         # modulo es ALCANZABLE desde las cinco raices del tiempo de ejecucion --es uno de los dos importadores
@@ -245,9 +245,9 @@ class Encounter:
         from catalog_trajectories import initial_state
         family = family_of(variant)
         self.variant = variant
-        self.state = encounter_generator.generate_encounter(
+        self.state = (encounter_generator.generate_encounter(
             LAUNCH[family], initial_state(), seed=seed, family_id=family,
-            variant_id=variant)["state"]
+            variant_id=variant)["state"] if application_state is None else deepcopy(application_state))
         self.arrival = deepcopy(self.state["observable"])
         self.ledger, self.entries, self._turns = [], [], 0
         # Phase 3 (P3-1): None unless the shadow flag is on and this family is enabled. The legacy engine

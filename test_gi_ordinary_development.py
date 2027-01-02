@@ -1,0 +1,139 @@
+"""The ordinary page hands its actual settled bundle to one core transaction."""
+from copy import deepcopy
+import pytest
+
+from laboratory_route import ordinary
+from laboratory_route.collection import CollectionRefused
+from laboratory_route import successor
+from family_parser import parse_family_actions
+from test_doses_by_solution_and_by_weight import start, submit, widget
+import pilot_acceptance
+
+
+def setup(monkeypatch):
+    import candidate_lab
+    for flag in (*candidate_lab.AUTHORITY_FLAGS, *candidate_lab.PILOT_FLAGS,
+                 *candidate_lab.OTHER_ENVIRONMENTS, candidate_lab.CERTIFICATION_PREVIEW_FLAG,
+                 candidate_lab.FLAG, candidate_lab.SHADOW_FLAG):
+        monkeypatch.delenv(flag, raising=False)
+    monkeypatch.setenv("MRS_OFFLINE_CASES", "1")
+    monkeypatch.setenv(ordinary.FLAG, "on")
+
+
+def test_raw_bundle_and_activity_never_call_old_minute(monkeypatch):
+    setup(monkeypatch)
+    state = pilot_acceptance.Encounter("gi_bleed_57m").state
+    live = {}
+    config = {"account": True, "generation": "actual-attempt"}
+    def old(*args, **kwargs):
+        raise AssertionError("the legacy minute/surface ran")
+    monkeypatch.setattr(successor, "_minute", old)
+    monkeypatch.setattr(successor, "_surface", old)
+    parsed = parse_family_actions("Send an arterial blood gas. Reassess in 1 minute.")
+    result = ordinary.execute(state, live, parsed, parsed["actions"], **config)
+    assert result["executed"] and state[ordinary.MARK]["generation"] == "actual-attempt"
+    assert ordinary.SESSION in live
+    assert result["common_core_development"]["minute_receipts"]
+    assert "abg" not in state["diagnostics"]
+    activity = ordinary.activity(state, live, "Examination", 10, **config)
+    assert activity["elapsed_min"] == 10 and "abg" in state["diagnostics"]
+    assert activity["common_core_development"]["surface"]
+    assert state["observable"] == live[ordinary.SESSION].state["observable"]
+    before = deepcopy(state)
+    monkeypatch.delenv(ordinary.FLAG)
+    assert ordinary.requested(state)
+    with pytest.raises(CollectionRefused, match="CONFIGURATION_REFUSED"):
+        ordinary.activity(state, live, "Examination", 1, **config)
+    assert state == before
+    monkeypatch.setenv(ordinary.FLAG, "on")
+    with pytest.raises(CollectionRefused, match="CANNOT_REOPEN"):
+        ordinary.activity(state, {}, "Examination", 1, **config)
+    assert state == before
+
+
+def test_ordinary_actual_resident_page(monkeypatch, tmp_path):
+    setup(monkeypatch)
+    app = start(tmp_path, monkeypatch, "gi_bleed_57m", "R2-05")
+    assert not app.exception
+    assert app.session_state["_attempt_id"]
+    def old(*args, **kwargs):
+        raise AssertionError("ordinary page called retired legacy physiology")
+    monkeypatch.setattr(successor, "_minute", old)
+    monkeypatch.setattr(successor, "_surface", old)
+    import family_engine
+    monkeypatch.setattr(family_engine, "_minute", old)
+    monkeypatch.setattr(family_engine, "_surface", old)
+    submit(app, "Send an arterial blood gas. Reassess in 10 minutes.")
+    assert not app.exception
+    state = app.session_state["state"]
+    assert state.get(ordinary.MARK), [w.value for w in app.warning]
+    assert "abg" in state["diagnostics"]
+    trace = app.session_state["management_trace"]
+    assert trace[-1]["common_core_development_v1"]["surface"]
+    assert "common_core_development_v1" in trace[-1]["trace_extensions"]
+    widget(app.radio, "Encounter").set_value("Examine").run()
+    widget(app.selectbox, "Examine").set_value("General appearance").run()
+    widget(app.button, "Examine patient").click().run()
+    assert not app.exception
+    assert app.session_state["management_trace"][-1]["common_core_development_v1"]["surface"]
+    # Treatment must traverse the normal learner reasoning gate and the
+    # common-core transaction, not a direct headless test shortcut.
+    submit(app, "My working model is that reduced preload contributes to poor perfusion. "
+                "My priority is to improve perfusion. Give 500 mL normal saline IV. "
+                "I expect improved blood pressure and capillary refill. Reassess blood pressure, heart rate, mental status, and perfusion in 5 minutes.")
+    assert not app.exception
+    trace = app.session_state["management_trace"]
+    assert trace[-1]["execution_status"] == "executed", (trace[-1], [w.value for w in app.warning])
+    assert trace[-1]["common_core_development_v1"]["minute_receipts"]
+    assert app.session_state["state"]["treatments"]["total_crystalloid_ml"] > 0
+    order_ids = {o.get("order_id", o.get("id")) for o in trace[-1]["orders"]}
+    mirrors = app.session_state[ordinary.SESSION].shadow.mirrored
+    assert any(m.kind == "fluid" and m.ledger_order_id in order_ids for m in mirrors)
+    # Verify the real persistence route, not just a Python object in the page.
+    from account_store import AccountStore
+    store = AccountStore(f"sqlite:///{tmp_path / 'accounts.sqlite3'}", allow_sqlite=True)
+    saved = store.get_attempt(app.session_state["_account_token"], app.session_state["_attempt_id"])
+    assert saved["payload"]["session"]["state"][ordinary.MARK] == app.session_state["state"][ordinary.MARK]
+    assert saved["payload"]["session"]["management_trace"][-1]["common_core_development_v1"]["arrival_model"] == (
+        trace[-1]["common_core_development_v1"]["arrival_model"])
+
+
+def test_ordinary_resident_crosses_source_control_boundary(monkeypatch, tmp_path):
+    """R4 on the actual learner page, not a faculty route or a synthetic timeline."""
+    setup(monkeypatch)
+    app = start(tmp_path, monkeypatch, "gi_bleed_72f", "R2-05")
+    import family_engine
+    def old(*args, **kwargs):
+        raise AssertionError("ordinary source control used retired legacy physiology")
+    for module in (successor, family_engine):
+        monkeypatch.setattr(module, "_minute", old)
+        monkeypatch.setattr(module, "_surface", old)
+    commands = [
+        "My working model is that reduced circulating volume from GI bleeding contributes to poor perfusion. "
+        "My priority is to improve perfusion. Give 1 litre of normal saline over 15 minutes. "
+        "Transfuse 2 units of packed red cells. I expect improved blood pressure and capillary refill. "
+        "Reassess blood pressure, heart rate, mental status and perfusion in 15 minutes.",
+        "My working model is that ongoing bleeding drives shock. My priority is control of the bleeding. "
+        "Consult gastroenterology for urgent endoscopy. I expect bleeding to stop and perfusion to improve. "
+        "Reassess blood pressure and perfusion in 15 minutes.",
+        "Reassess blood pressure and perfusion in 30 minutes.",
+        "Send a hemoglobin and lactate. Reassess in 15 minutes.",
+    ]
+    for command in commands:
+        submit(app, command)
+        assert not app.exception
+        last = app.session_state["management_trace"][-1]
+        assert last.get("common_core_development_v1", {}).get("status") == ordinary.VERSION, (
+            last.get("execution_status"), last.get("clarification"), [w.value for w in app.warning])
+    state = app.session_state["state"]
+    assert state["family_state"]["endoscopy_at"] is not None
+    for _ in range(8):
+        current = app.session_state["state"]["sim_time"]
+        if current >= 240:
+            break
+        submit(app, f"Reassess blood pressure and perfusion in {min(30,240-current)} minutes.")
+        assert not app.exception
+        assert app.session_state["state"]["sim_time"] > current
+    assert app.session_state["state"]["sim_time"] == 240
+    trace = app.session_state["management_trace"]
+    assert any(e.get("common_core_development_v1", {}).get("source_control") for e in trace)

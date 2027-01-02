@@ -32,10 +32,10 @@ def candidate_steps(path_id):
     return steps
 
 
-def run_candidate(case, path_id, *, strict=False):
+def run_candidate(case, path_id, *, strict=False, gas=False):
     encounter = DevelopmentEncounter(case, generation=f"r5-{case}-{path_id}",
                                      bound_tone=True, require_certified=strict,
-                                     core_source_control=strict, core_hb_minute=strict)
+                                     core_source_control=strict, core_hb_minute=strict, core_gas_panel=gas)
     pending = candidate_steps(path_id)
     given, last, decisions = [], None, []
     while encounter.encounter.minute < mt.HORIZON_MIN:
@@ -126,7 +126,7 @@ def test_candidate_neither_reauthors_original_nor_invents_an_order():
     assert historical.PATHS == original
 
 
-def run_bound_source(case, extra=None, *, strict=False):
+def run_bound_source(case, extra=None, *, strict=False, gas=False):
     """R4 with the same bound pressure/tone as the faculty page.
 
     Preserve failure and success as separate observations. An explicit
@@ -135,7 +135,7 @@ def run_bound_source(case, extra=None, *, strict=False):
     from test_gi_development_source_control import VOLUME, CONSULT, LABS, HORIZON, RESCUE
     encounter = DevelopmentEncounter(case, generation=f"review-source-{case}-{extra}",
                                      bound_tone=True, core_source_control=True,
-                                     require_certified=strict, core_hb_minute=strict)
+                                     require_certified=strict, core_hb_minute=strict, core_gas_panel=gas)
     refusal = None
 
     def submit(text):

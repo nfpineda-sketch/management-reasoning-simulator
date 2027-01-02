@@ -9,7 +9,7 @@ from copy import deepcopy
 import math
 from runtime_shadow_families import legacy_load_from_core_volume
 
-from laboratory_route import collection, minute_hb, surface
+from laboratory_route import collection, minute_hb, surface, support
 
 
 def circulation_reading(state):
@@ -27,16 +27,17 @@ def glucose_reading(state):
     return value
 
 
-def display_reading(derived, state):
+def display_reading(derived, state, anchors, profile):
     reading = surface.core_readings(derived)
     reading["glucose_mg_dl"] = int(round(glucose_reading(state)))
+    reading["overload_coordinates"] = support.overload_coordinates(state, anchors, profile)
     return reading
 
 
 def retired_clock(state):
     family = state["family_state"]
     return tuple((key, key in family, family.get(key)) for key in
-                 ("perfusion_recovered_min", "mental_recovered", "anchored_level"))
+                 ("perfusion_recovered_min", "mental_recovered", "anchored_level", "hemostasis_relief"))
 
 
 class CoreHbMinutePort:
@@ -52,6 +53,7 @@ class CoreHbMinutePort:
         self.surface_readings = []
 
     def _course(self, candidate, parsed, summaries, requested_until):
+        support.require_spontaneous(candidate)
         minute = candidate["sim_time"]
         family = candidate["family_state"]
         # Do not infer treatment from the physiological state. Only executed
@@ -132,7 +134,9 @@ class CoreHbMinutePort:
         if not self.readings or self.readings[-1]["end_minute"] != now:
             self._course(candidate, parsed, summaries, requested_until)
         current = self.course.states[now]
-        reading = display_reading(self.derived[now].to_dict(), current)
+        reading = display_reading(self.derived[now].to_dict(), current,
+                                  self.session.runner.anchors, self.session.runner.profile)
+        support.require_supported_overload(candidate, reading["overload_coordinates"])
         volume = circulation_reading(current)
         if candidate["family_state"]["circulation"] != volume["circulation"]:
             raise collection.CollectionRefused("GI_CORE_CIRCULATION_STATE_CHANGED")
@@ -155,7 +159,8 @@ class CoreHbMinutePort:
             for receipt in self.surface_readings:
                 minute = receipt["minute"]
                 final_state = final_course.states[minute]
-                expected = display_reading(derived_surface[minute].to_dict(), final_state)
+                expected = display_reading(derived_surface[minute].to_dict(), final_state,
+                                           self.session.runner.anchors, self.session.runner.profile)
                 if (final_state.digest() != receipt["state_digest"] or expected != receipt["fields"]):
                     raise collection.CollectionRefused("GI_CORE_SURFACE_DISAGREES_WITH_REPLAY")
             final = self.surface_readings[-1]["fields"]

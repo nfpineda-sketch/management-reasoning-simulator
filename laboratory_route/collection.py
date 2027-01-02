@@ -133,6 +133,42 @@ def _exact_minute(state: Mapping, session: Any, generation: Any, *, allow_unsett
     return minute, core_state, derived, digest
 
 
+
+def core_pocus(state, duration, session, generation):
+    """Use the declared IVC/cavity teaching scale on the actual core volume.
+
+    No elapsed-since-haemostasis variable infers myocardial contractility.
+    The authored scan remains the arrival observation; later contractility
+    has no validated core -> ultrasound mapping and is said to be unknown.
+    """
+    import math
+    from family_engine import GI_BLEED_POCUS
+    from runtime_shadow_families import legacy_load_from_core_volume
+    minute, core_state, _, digest = _exact_minute(state, session, generation)
+    case = state["encounter_spec"]["clinical_case"]
+    result = deepcopy(case["investigations"]["pocus"]["result"])
+    scale = GI_BLEED_POCUS["ivc"]
+    arrival = result.get("ivc")
+    volume = legacy_load_from_core_volume(core_state.V)
+    if arrival not in scale or volume is None or not math.isfinite(volume):
+        raise CollectionRefused("GI_CORE_POCUS_FILLING_UNAVAILABLE")
+    steps = math.floor((1 - volume) / GI_BLEED_POCUS["step"] + .5)
+    position = max(0, min(len(scale) - 1, scale.index(arrival) + steps))
+    result["ivc"] = scale[position]
+    if minute > 0 and "lv" in result:
+        result["lv"] = GI_BLEED_POCUS["lv"][position].replace(" with {contraction}", "")
+        result["lv"] += "; contractility not determined by the candidate core"
+    result.pop("report", None)
+    result.update(collected_at_min=minute, time_min=minute)
+    state["diagnostics"]["pocus"] = deepcopy(result)
+    state["diagnostic_history"].append({"diagnostic_type": "pocus", "result": deepcopy(result)})
+    return {"type": "diagnostic", "diagnostic_type": "pocus", "result": result,
+            "duration_min": duration, "common_core_collection": {
+                "status": "CORE_FILLING_WITH_DECLARED_ULTRASOUND_SCALE",
+                "state_digest": digest, "volume_ml_eq": core_state.V, "circulation": volume,
+                "contractility": ("AUTHORED_ARRIVAL" if minute == 0 else "NO_VALIDATED_CORE_MAPPING"),
+            }}
+
 def collect(state: dict, diagnostic: str, duration: int, *, session: Any,
             generation: Any, original: Any) -> dict:
     """Collect a GI specimen without reading the legacy owned measurement.
@@ -147,6 +183,9 @@ def collect(state: dict, diagnostic: str, duration: int, *, session: Any,
     Arterial gases are owned only by an explicitly acid-base-enabled replay;
     the unmodified route marks the panel legacy. Venous gas is not inferred.
     """
+    if (state.get("engine_family") == "gi_bleed" and diagnostic == "pocus"
+            and session is not None and not getattr(session, "_compare_legacy", True)):
+        return core_pocus(state, duration, session, generation)
     owned = owned_studies(session)
     if state.get("engine_family") == "gi_bleed" and diagnostic == "vbg" and "abg" in owned:
         raise CollectionRefused("GI_VENOUS_GAS_NOT_MODELED")

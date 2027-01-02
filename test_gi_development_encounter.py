@@ -335,11 +335,11 @@ def test_core_hb_owns_each_actual_minute_with_delayed_order_and_activity(case, m
     assert [r["minute"] for r in surfaces] == list(range(1, 31))
     for receipt in surfaces:
         i = receipt["minute"]
-        assert receipt["fields"] == display_reading(derived[i].to_dict(), course.states[i])
+        assert receipt["fields"] == display_reading(derived[i].to_dict(), course.states[i], enc.shadow.runner.anchors, enc.shadow.runner.profile)
         assert receipt["state_digest"] == course.states[i].digest()
     assert set(OBSERVABLE_FIELDS) == {"sbp","dbp","map","crt","hr","respiratory_rate","spo2","mental_status","glucose_mg_dl"}
     assert {k: enc.state["observable"][k] for k in OBSERVABLE_FIELDS} == {
-        k: display_reading(derived[-1].to_dict(), course.states[-1])[v] for k,v in OBSERVABLE_FIELDS.items()}
+        k: display_reading(derived[-1].to_dict(), course.states[-1], enc.shadow.runner.anchors, enc.shadow.runner.profile)[v] for k,v in OBSERVABLE_FIELDS.items()}
     assert len(set(r["end_hb"] for r in readings)) > 1
     assert len(enc.entries) == 1 and len(enc.activities) == 1
 
@@ -502,12 +502,8 @@ def test_monitoring_is_recorded_logistics_not_a_missing_physiological_contributo
 def test_pocus_and_respiratory_load_consume_settled_core_volume(case, monkeypatch):
     from test_gi_bleed_pocus import SCAN, TWO_UNITS, ivc_position
     from laboratory_route.minute_port import circulation_reading
-    calls = []
-    original = fe._gi_bleed_pocus
-
     def record(result, f):
-        calls.append(f["circulation"])
-        return original(result, f)
+        raise AssertionError("retired legacy POCUS recovery reader ran")
 
     monkeypatch.setattr(fe, "_gi_bleed_pocus", record)
     observed = []
@@ -520,13 +516,15 @@ def test_pocus_and_respiratory_load_consume_settled_core_volume(case, monkeypatc
         course, _, _ = enc.shadow.replay_primitive()(core)
         assert r == circulation_reading(course.states[-1])
         assert enc.state["family_state"]["circulation"] == r["circulation"]
-        enc.order(SCAN)
-        assert calls[-1] == r["circulation"]
+        entry = enc.order(SCAN)
+        reading = next(item["common_core_collection"] for item in entry["action_summaries"]
+                       if item.get("diagnostic_type") == "pocus")
+        assert reading["circulation"] == r["circulation"]
+        assert reading["contractility"] == "NO_VALIDATED_CORE_MAPPING"
         current = enc.entries[-1]["development_hb_minutes"][-1]["end_volume"]
         assert enc.state["family_state"]["respiratory_load"] == current["circulation"]
         observed.append((ivc_position(enc.state["diagnostics"]["pocus"]),
                          enc.state["observable"]["work_of_breathing"]))
-    assert len(calls) == 2 and calls[0] > calls[1]
     assert observed[0][0] < observed[1][0]
     assert observed[0][1] != observed[1][1]
 

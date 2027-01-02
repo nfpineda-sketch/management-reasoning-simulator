@@ -80,11 +80,8 @@ def advance(state, *, start_hb, end_hb, end_circulation, end_glucose):
                                                   f.get("transfusion_overload_units", 0.0) + blood)
             f.setdefault("transfusion_overload_at", f["elapsed"])
     f["glucose"] = end_glucose
-    # Recovery is conditional: it reverses if the bleeding is not controlled
-    # or the anemia returns.
-    recovering = f.get("endoscopy_at") is not None and end_hb >= GI_BLEED["recovery_min_hemoglobin"]
-    relief = f.get("hemostasis_relief", 0.0)
-    f["hemostasis_relief"] = relief + ((1 if recovering else 0) - relief) / GI_BLEED["recovery_tau_min"]
+    # The former haemostasis-recovery clock has no reader on this route:
+    # pulse is core-derived; POCUS reads volume and does not invent contraction.
     # The exact existing inverse-volume reader is applied by the port.
     # Do not clip to the former legacy circulation interval.
     f["circulation"] = end_circulation

@@ -157,7 +157,9 @@ def test_hb_successor_keeps_gi_projection_except_explicit_core_readings():
         "f['hemoglobin'] += blood * 0.85": None,
         "f['hemoglobin'] - blood * 0.85": "start_hb",
         "_endoscopy_minute(state)": None,
-        "and f['hemoglobin'] >= GI_BLEED['recovery_min_hemoglobin']": "and end_hb >= GI_BLEED['recovery_min_hemoglobin']",
+        "recovering = f.get('endoscopy_at') is not None and f['hemoglobin'] >= GI_BLEED['recovery_min_hemoglobin']": None,
+        "relief = f.get('hemostasis_relief', 0.0)": None,
+        "f['hemostasis_relief'] = relief + ((1 if recovering else 0) - relief) / GI_BLEED['recovery_tau_min']": None,
         "f['hemoglobin'] -= (0.009 + 0.006 * f['anticoagulant_exposure']) * bleeding": None,
         "f['hemoglobin'] = _clamp(f['hemoglobin'], 3, 18)": "f['hemoglobin'] = end_hb",
     }
