@@ -54,18 +54,27 @@ def require_spontaneous(state):
         raise SupportRefused("GI_CORE_SURFACE_VENTILATION_UNRESOLVED", evidence)
 
 
-def overload_coordinates(state, anchors, profile):
+def overload_coordinates(state, anchors, profile, witness=None):
     return {
         "volume_ml_eq": state.V, "lung_water": state.L, "gas_exchange_impairment": state.G,
         "pump": state.P, "pump_reserve": anchors.pump_reserve,
+        "preload_knee": profile.congestion_preload_knee,
         "lung_water_to_gas_declared": profile.lung_water_to_gas_exchange_gain is not None,
         "gas_to_oxygen_declared": profile.spo2_per_gas_exchange_unit is not None,
+        **({"witness": witness, "clinical_validation": False, "legacy_overload_authority": False}
+           if witness is not None else {}),
         "status": ("CORE_CONGESTION_COORDINATES_ONLY" if profile.lung_water_to_gas_exchange_gain is not None
                    else "GAS_EFFECT_OF_CONGESTION_UNDECLARED"),
     }
 
 
 def require_supported_overload(candidate, evidence):
+    if evidence.get("legacy_overload_authority") is False:
+        if not (evidence["lung_water_to_gas_declared"] and evidence["gas_to_oxygen_declared"]):
+            raise SupportRefused("GI_CORE_CONGESTION_WITNESS_INCOMPLETE", evidence)
+        if candidate["family_state"].get("transfusion_overload_units"):
+            raise SupportRefused("GI_CORE_LEGACY_OVERLOAD_NOT_RETIRED", evidence)
+        return
     from family_engine import transfusion_overload
     risk = transfusion_overload(candidate)
     if risk > 0:

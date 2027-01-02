@@ -12,6 +12,7 @@ from laboratory_route.collection import CollectionRefused
 from laboratory_route.encounter import DevelopmentEncounter
 
 FLAG = "MRS_GI_ORDINARY_DEVELOPMENT"
+CONGESTION_FLAG = "MRS_GI_CONGESTION_WITNESS"
 MARK = "common_core_gi_development"
 SESSION = "_gi_ordinary_core_route"
 VERSION = "GI_ORDINARY_DEVELOPMENT_V1"
@@ -46,6 +47,11 @@ def route(state, live, *, generation, account, on_cloud=False, in_secrets=False)
     if current is not None and current.generation != identity:
         current = None
     marker = state.get(MARK)
+    witness = os.environ.get(CONGESTION_FLAG, "REFERENCE")
+    if witness not in ("REFERENCE", "LOW_RESERVE", "LOW_RESERVE_EARLY_KNEE"):
+        raise CollectionRefused("GI_ORDINARY_CONGESTION_WITNESS_INVALID")
+    if current is not None and current.congestion_witness != witness:
+        raise CollectionRefused("GI_ORDINARY_CONGESTION_WITNESS_CHANGED")
     if current is None:
         if marker is not None or state.get("sim_time") != 0:
             raise CollectionRefused("GI_ORDINARY_CANNOT_REOPEN_TREATED_OR_RESUMED_ATTEMPT")
@@ -53,7 +59,7 @@ def route(state, live, *, generation, account, on_cloud=False, in_secrets=False)
         current = DevelopmentEncounter(case, generation=identity, bound_tone=True,
                                        core_source_control=True, require_certified=True,
                                        core_hb_minute=True, core_gas_panel=True,
-                                       application_state=state)
+                                       application_state=state, congestion_witness=witness)
         live[SESSION] = current
     elif marker != {"version": VERSION, "generation": identity}:
         raise CollectionRefused("GI_ORDINARY_ATTEMPT_MARKER_MISMATCH")
@@ -97,3 +103,14 @@ def activity(state, live, label, minutes, **configuration):
     entry = current.activity(label, minutes)
     return {"elapsed_min": entry["elapsed_min"], "action_summaries": entry["action_summaries"],
             "common_core_development": publish(state, current, entry)}
+
+
+def examination_finding(state, region):
+    """Never reuse a negative arrival lung examination after modeled congestion."""
+    from family_engine import examination_finding as original
+    coordinates = state.get("family_state", {}).get("common_core_congestion") or {}
+    if (MARK in state and region == "Respiratory"
+            and coordinates.get("legacy_overload_authority") is False
+            and coordinates.get("lung_water", 0) > 0):
+        return "Current lung auscultation findings not determined by the experimental model."
+    return original(state, region)

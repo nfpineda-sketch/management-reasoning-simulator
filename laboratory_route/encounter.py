@@ -172,7 +172,7 @@ class DevelopmentEncounter:
     not retry using legacy measurements. A failure stops this attempt.
     """
     def __init__(self, variant, *, generation=None, bound_tone=False, core_source_control=False,
-                 require_certified=False, core_hb_minute=False, core_gas_panel=False, application_state=None):
+                 require_certified=False, core_hb_minute=False, core_gas_panel=False, application_state=None, congestion_witness=None):
         _require(pilot_acceptance.family_of(variant) == "gi_bleed", "NOT_A_GI_ENCOUNTER")
         self.generation = generation if generation is not None else uuid4().hex
         _require(not core_gas_panel or (bound_tone and core_hb_minute and require_certified and core_source_control),
@@ -187,6 +187,7 @@ class DevelopmentEncounter:
             generation=self.generation,
             bound_tone=bound_tone,
             compare_legacy=not require_certified, acid_base=core_gas_panel,
+            congestion_witness=congestion_witness,
         )
         session = self._encounter.shadow
         _require(session is not None and not session.failures and not session.gaps,
@@ -195,6 +196,7 @@ class DevelopmentEncounter:
                  "GI_HB_MINUTE_REQUIRES_CERTIFIED_SOURCE_ROUTE")
         self.core_hb_minute = core_hb_minute
         self.core_gas_panel = core_gas_panel
+        self.congestion_witness = congestion_witness
         self.arrival_model = None
         if core_gas_panel:
             _, _, derived, digest = collection._exact_minute(
@@ -204,6 +206,15 @@ class DevelopmentEncounter:
                                   "model_respiratory_rate": derived["respiratory_rate"],
                                   "adapter": session.runner.adapter.version,
                                   "arrival_is_authored": True}
+            if congestion_witness is not None:
+                self.arrival_model["congestion_witness"] = {
+                    "name": congestion_witness, "pump_reserve": session.runner.anchors.pump_reserve,
+                    "preload_knee": session.runner.profile.congestion_preload_knee,
+                    "gas_exchange": {name: getattr(session.runner.profile, name) for name in (
+                        "lung_water_to_gas_exchange_gain", "spo2_per_gas_exchange_unit",
+                        "oxygen_response_loss_per_gas_exchange_unit")},
+                    "source": "GI_REFERENCE_RESERVE_BAND_AND_SYNTHETIC_COMMON_GAS_REFERENCE",
+                    "clinical_validation": False}
         self.core_source_control = core_source_control
         self.specimens = {}
         self.activities = []

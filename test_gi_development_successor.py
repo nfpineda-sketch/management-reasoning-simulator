@@ -156,6 +156,9 @@ def test_hb_successor_keeps_gi_projection_except_explicit_core_readings():
         "f['hemoglobin'] -= fluid * g['hemodilution_g_dl_per_ml']": None,
         "f['hemoglobin'] += blood * 0.85": None,
         "f['hemoglobin'] - blood * 0.85": "start_hb",
+        "if blood:\n    if not replacing_a_haemorrhage": "if blood and (not core_congestion):\n    if not replacing_a_haemorrhage",
+        "if f.get('transfusion_overload_units') and (not f.get('transfusion_overload_reported')):":
+            "if not core_congestion and f.get('transfusion_overload_units') and (not f.get('transfusion_overload_reported')):",
         "_endoscopy_minute(state)": None,
         "recovering = f.get('endoscopy_at') is not None and f['hemoglobin'] >= GI_BLEED['recovery_min_hemoglobin']": None,
         "relief = f.get('hemostasis_relief', 0.0)": None,

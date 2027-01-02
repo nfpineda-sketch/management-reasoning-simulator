@@ -12135,7 +12135,10 @@ def _clinical_encounter_workspace():
                 if st.button(_record_words("Examine patient")):
                     observed = st.session_state.state["observable"]
                     if st.session_state.state.get("engine_family"):
-                        from family_engine import examination_finding
+                        if _gi_ordinary_requested(st.session_state.state):
+                            from laboratory_route.ordinary import examination_finding
+                        else:
+                            from family_engine import examination_finding
                         finding = examination_finding(st.session_state.state, area)
                     elif area == "General appearance":
                         from patient_appearance import appearance_summary

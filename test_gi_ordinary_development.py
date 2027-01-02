@@ -167,3 +167,49 @@ def test_oxygen_plateau_is_honest_on_the_resident_page_and_in_review(monkeypatch
     finite["diagnostics"]["abg"].update(pao2_mm_hg=91, pf_ratio=433)
     for language in ("en", "es"):
         assert "PaO₂ 91 mmHg, P/F 433" in render(finite, language)
+
+
+def test_ordinary_reduced_reserve_case_exposes_core_congestion(monkeypatch, tmp_path):
+    setup(monkeypatch)
+    monkeypatch.setenv(ordinary.CONGESTION_FLAG, "LOW_RESERVE_EARLY_KNEE")
+    app = start(tmp_path, monkeypatch, "gi_bleed_72f", "R2-05")
+    import family_engine
+    from laboratory_route import minute_hb, surface
+    def old(*args, **kwargs):
+        raise AssertionError("retired minute, surface or transfusion rule")
+    for module in (successor, family_engine):
+        monkeypatch.setattr(module, "_minute", old)
+        monkeypatch.setattr(module, "_surface", old)
+    for module in (minute_hb, surface):
+        monkeypatch.setattr(module, "transfusion_overload", old)
+    commands = [
+        "My working model is that reduced circulating volume from GI bleeding contributes to poor perfusion. "
+        "My priority is to improve perfusion. Give 1 litre of normal saline over 15 minutes. "
+        "Transfuse 2 units of packed red cells. I expect improved blood pressure and capillary refill. "
+        "Reassess blood pressure, heart rate, mental status and perfusion in 15 minutes.",
+        "My working model is that ongoing bleeding drives shock. My priority is control of the bleeding. "
+        "Consult gastroenterology for urgent endoscopy. I expect bleeding to stop and perfusion to improve. "
+        "Reassess blood pressure and perfusion in 15 minutes.",
+        "Reassess blood pressure and perfusion in 30 minutes.",
+        "Send a hemoglobin and lactate. Reassess in 15 minutes.",
+    ]
+    # Explicitly excessive synthetic stress test, NOT treatment advice.
+    commands.extend(["My working model is unresolved anemia. My priority is blood delivery. "
+                     "Transfuse 4 units of packed red cells over 15 minutes. "
+                     "I expect hemoglobin to rise. Reassess blood pressure, breathing and oxygen saturation in 15 minutes."] * 2)
+    commands += ["Reassess blood pressure and oxygen saturation in 15 minutes.",
+                 "Send an arterial blood gas. Reassess in 10 minutes."]
+    for command in commands:
+        submit(app, command)
+        assert not app.exception
+        last = app.session_state["management_trace"][-1]
+        assert last.get("common_core_development_v1", {}).get("status") == ordinary.VERSION, (
+            last.get("execution_status"), [w.value for w in app.warning])
+    state = app.session_state["state"]
+    coordinates = state["family_state"]["common_core_congestion"]
+    assert coordinates["lung_water"] > 0 and coordinates["gas_exchange_impairment"] > 0
+    assert state["observable"]["spo2"] < 96
+    assert not state["family_state"].get("transfusion_overload_units")
+    assert "not determined" in ordinary.examination_finding(state, "Respiratory")
+    trace = app.session_state["management_trace"]
+    assert trace[-1]["common_core_development_v1"]["surface"][-1]["fields"]["overload_coordinates"] == coordinates

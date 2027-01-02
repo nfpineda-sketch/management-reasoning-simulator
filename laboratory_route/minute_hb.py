@@ -18,7 +18,7 @@ from laboratory_route import source_control
 from laboratory_route.collection import CollectionRefused
 
 
-def advance(state, *, start_hb, end_hb, end_circulation, end_glucose):
+def advance(state, *, start_hb, end_hb, end_circulation, end_glucose, core_congestion=False):
     """Advance GI logistics and still-legacy domains, without legacy Hb arithmetic.
 
     The two Hb readings are supplied by the common core at actual minute
@@ -71,7 +71,7 @@ def advance(state, *, start_hb, end_hb, end_circulation, end_glucose):
     state["treatments"]["total_crystalloid_ml"] = round(f["fluid_delivered_ml"], 1)
     state["treatments"]["cumulative_crystalloid_ml"] = round(f["fluid_delivered_ml"], 1)
     state["treatments"]["packed_red_cells_units"] = round(f["blood_delivered_units"], 3)
-    if blood:
+    if blood and not core_congestion:
         # Volume the patient did not need is volume all the same -- unless it is replacing a
         # haemorrhage that is still active, where the haemoglobin alone cannot say so (TD-21).
         if (not replacing_a_haemorrhage
@@ -127,7 +127,7 @@ def advance(state, *, start_hb, end_hb, end_circulation, end_glucose):
         f["ketamine_mg"] *= math.exp(-1 / KETAMINE["tau_min"])
         if f["ketamine_mg"] < .5:
             f["ketamine_mg"] = 0.0
-    if f.get("transfusion_overload_units") and not f.get("transfusion_overload_reported"):
+    if not core_congestion and f.get("transfusion_overload_units") and not f.get("transfusion_overload_reported"):
         if transfusion_overload(state) >= .5:
             f["transfusion_overload_reported"] = True
             f.setdefault("procedure_events", []).append(

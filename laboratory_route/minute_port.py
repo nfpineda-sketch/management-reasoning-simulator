@@ -27,10 +27,10 @@ def glucose_reading(state):
     return value
 
 
-def display_reading(derived, state, anchors, profile):
+def display_reading(derived, state, anchors, profile, congestion_witness=None):
     reading = surface.core_readings(derived)
     reading["glucose_mg_dl"] = int(round(glucose_reading(state)))
-    reading["overload_coordinates"] = support.overload_coordinates(state, anchors, profile)
+    reading["overload_coordinates"] = support.overload_coordinates(state, anchors, profile, congestion_witness)
     return reading
 
 
@@ -51,6 +51,7 @@ class CoreHbMinutePort:
         self.derived = None
         self.readings = []
         self.surface_readings = []
+        self.congestion_witness = getattr(session.runner.adapter, "congestion_witness", None)
 
     def _course(self, candidate, parsed, summaries, requested_until):
         support.require_spontaneous(candidate)
@@ -108,7 +109,8 @@ class CoreHbMinutePort:
         if candidate["family_state"]["glucose"] != start_glucose:
             raise collection.CollectionRefused("GI_CORE_GLUCOSE_STATE_CHANGED")
         minute_hb.advance(candidate, start_hb=before.hb, end_hb=after.hb,
-                          end_circulation=end_volume["circulation"], end_glucose=end_glucose)
+                          end_circulation=end_volume["circulation"], end_glucose=end_glucose,
+                          **({"core_congestion": True} if self.congestion_witness is not None else {}))
         if candidate["family_state"]["glucose"] != end_glucose:
             raise collection.CollectionRefused("GI_CORE_GLUCOSE_STATE_CHANGED")
         if candidate["family_state"]["circulation"] != end_volume["circulation"]:
@@ -135,7 +137,8 @@ class CoreHbMinutePort:
             self._course(candidate, parsed, summaries, requested_until)
         current = self.course.states[now]
         reading = display_reading(self.derived[now].to_dict(), current,
-                                  self.session.runner.anchors, self.session.runner.profile)
+                                  self.session.runner.anchors, self.session.runner.profile,
+                                  self.congestion_witness)
         support.require_supported_overload(candidate, reading["overload_coordinates"])
         volume = circulation_reading(current)
         if candidate["family_state"]["circulation"] != volume["circulation"]:
@@ -145,6 +148,8 @@ class CoreHbMinutePort:
         digest = current.digest()
         clock = retired_clock(candidate)
         surface.surface(candidate, reading)
+        if self.congestion_witness is not None:
+            candidate["family_state"]["common_core_congestion"] = deepcopy(reading["overload_coordinates"])
         if retired_clock(candidate) != clock:
             raise collection.CollectionRefused("GI_CORE_RETIRED_RECOVERY_CLOCK_CHANGED")
         expected = {k: reading[v] for k, v in surface.OBSERVABLE_FIELDS.items()}
@@ -160,7 +165,8 @@ class CoreHbMinutePort:
                 minute = receipt["minute"]
                 final_state = final_course.states[minute]
                 expected = display_reading(derived_surface[minute].to_dict(), final_state,
-                                           self.session.runner.anchors, self.session.runner.profile)
+                                           self.session.runner.anchors, self.session.runner.profile,
+                                           self.congestion_witness)
                 if (final_state.digest() != receipt["state_digest"] or expected != receipt["fields"]):
                     raise collection.CollectionRefused("GI_CORE_SURFACE_DISAGREES_WITH_REPLAY")
             final = self.surface_readings[-1]["fields"]

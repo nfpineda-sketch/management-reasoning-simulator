@@ -158,6 +158,8 @@ def core_pocus(state, duration, session, generation):
     if minute > 0 and "lv" in result:
         result["lv"] = GI_BLEED_POCUS["lv"][position].replace(" with {contraction}", "")
         result["lv"] += "; contractility not determined by the candidate core"
+    if getattr(session.runner.adapter, "congestion_witness", None) is not None and core_state.L > 0:
+        result["lungs"] = "Current lung ultrasound findings not determined by the experimental model"
     result.pop("report", None)
     result.update(collected_at_min=minute, time_min=minute)
     state["diagnostics"]["pocus"] = deepcopy(result)
@@ -186,6 +188,19 @@ def collect(state: dict, diagnostic: str, duration: int, *, session: Any,
     if (state.get("engine_family") == "gi_bleed" and diagnostic == "pocus"
             and session is not None and not getattr(session, "_compare_legacy", True)):
         return core_pocus(state, duration, session, generation)
+    if (state.get("engine_family") == "gi_bleed" and diagnostic == "chest_xray"
+            and session is not None and getattr(session.runner.adapter, "congestion_witness", None) is not None):
+        minute, core_state, _, digest = _exact_minute(state, session, generation)
+        if core_state.L > 0:
+            # Neither the authored negative film nor a fabricated edema film
+            # is a valid observation of the current congestion witness.
+            result = {"report": "Current chest radiograph findings not determined by the experimental model",
+                      "collected_at_min": minute, "time_min": minute}
+            state["diagnostics"][diagnostic] = deepcopy(result)
+            state["diagnostic_history"].append({"diagnostic_type": diagnostic, "result": deepcopy(result)})
+            return {"type": "diagnostic", "diagnostic_type": diagnostic, "result": result,
+                    "duration_min": duration, "common_core_collection": {
+                        "status": "CORE_CONGESTION_NO_VALIDATED_RADIOGRAPH_MAPPING", "state_digest": digest}}
     owned = owned_studies(session)
     if state.get("engine_family") == "gi_bleed" and diagnostic == "vbg" and "abg" in owned:
         raise CollectionRefused("GI_VENOUS_GAS_NOT_MODELED")

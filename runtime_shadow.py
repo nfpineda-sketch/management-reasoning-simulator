@@ -486,6 +486,9 @@ class ShadowSession:
                 if adapter is None:
                     raise ValueError("GI_ACID_BASE_REQUIRES_BOUND_ADAPTER")
                 adapter = runtime_shadow_families.with_acid_base(adapter)
+                witness = (session._environ or {}).get("_GI_DEVELOPMENT_CONGESTION")
+                if witness is not None:
+                    adapter = runtime_shadow_families.with_gi_congestion(adapter, witness)
             session.runner = runtime_shadow_families.ShadowPhysiologyRunner.open(
                 family, session.case_id, state=arrival, scenario_id=scenario_id, adapter=adapter)
             if session.runner is None:
@@ -1395,7 +1398,7 @@ def active_core() -> dict:
     return {"core_version": entry.version_id if entry is not None else "NOT_IN_THE_LINEAGE", "core_digest": live}
 
 
-def gi_development_session(state, *, generation, bound_tone, compare_legacy=True, acid_base=False):
+def gi_development_session(state, *, generation, bound_tone, compare_legacy=True, acid_base=False, congestion_witness=None):
     """Open the existing GI runner for the isolated development encounter.
 
     The caller crosses through pilot_acceptance, never through a new
@@ -1406,6 +1409,10 @@ def gi_development_session(state, *, generation, bound_tone, compare_legacy=True
         if compare_legacy or not bound_tone:
             raise ValueError("GI_ACID_BASE_REQUIRES_STRICT_BOUND_ROUTE")
         environment["_GI_DEVELOPMENT_ACID_BASE"] = "on"
+    if congestion_witness is not None:
+        if not acid_base:
+            raise ValueError("GI_CONGESTION_REQUIRES_ACID_BASE")
+        environment["_GI_DEVELOPMENT_CONGESTION"] = congestion_witness
     if bound_tone:
         import runtime_pressure_snapshot as pressure
         import runtime_tone_snapshot as tone

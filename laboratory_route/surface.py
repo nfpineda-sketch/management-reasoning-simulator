@@ -41,7 +41,8 @@ def surface(state, readings):
         raise CollectionRefused("GI_CORE_SURFACE_TERMINAL_MISMATCH")
     if f.get("invasive") or f.get("niv") or f.get("bag_mask"):
         raise CollectionRefused("GI_CORE_SURFACE_VENTILATION_UNRESOLVED")
-    if transfusion_overload(state) > 0:
+    if (readings.get("overload_coordinates", {}).get("legacy_overload_authority") is not False
+            and transfusion_overload(state) > 0):
         raise CollectionRefused("GI_CORE_SURFACE_TRANSFUSION_OVERLOAD_UNRESOLVED")
     import analgesia, inotrope_support
     f, family = (state['family_state'], state['engine_family'])

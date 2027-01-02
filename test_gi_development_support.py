@@ -3,7 +3,7 @@ from copy import deepcopy
 
 import pytest
 
-from laboratory_route import support
+from laboratory_route import support, SPECIMEN
 from laboratory_route.collection import CollectionRefused
 from test_gi_development_arterial_panel import strict
 
@@ -50,3 +50,66 @@ def test_controlled_ventilation_dimensional_probe_has_no_default():
     assert increased["paco2_mm_hg"] == neutral["paco2_mm_hg"] / 2
     with pytest.raises(CollectionRefused, match="EXPLICIT_VALID_INPUTS"):
         support.controlled_ventilation_candidate(**{**inputs, "dead_space_ml": None})
+
+
+@pytest.mark.parametrize("witness,expected", [
+    ("REFERENCE", False), ("LOW_RESERVE", False), ("LOW_RESERVE_EARLY_KNEE", True)])
+def test_congestion_is_a_core_consequence_of_delivered_volume_not_units(witness, expected, monkeypatch):
+    from laboratory_route.encounter import DevelopmentEncounter
+    from test_gi_development_source_control import VOLUME, CONSULT, LABS
+    import family_engine
+    def retired(*args, **kwargs):
+        raise AssertionError("legacy overload rule was read")
+    # The old evaluator cannot even be called by the new minute or surface.
+    from laboratory_route import minute_hb, surface
+    for m in (minute_hb, surface):
+        monkeypatch.setattr(m, "transfusion_overload", retired)
+    monkeypatch.setattr(family_engine, "transfusion_overload", retired)
+    e = DevelopmentEncounter("gi_bleed_72f", bound_tone=True, core_source_control=True,
+                             require_certified=True, core_hb_minute=True, core_gas_panel=True,
+                             congestion_witness=witness)
+    for order in (VOLUME, CONSULT, "Reassess in 30 minutes.", LABS,
+                  *["Transfuse 4 units of packed red cells over 15 minutes. Reassess in 15 minutes."] * 2,
+                  "Reassess in 15 minutes.", "Send an arterial blood gas. Reassess in 10 minutes."):
+        assert e.order(order)["executed"]
+    coords = e.state["family_state"]["common_core_congestion"]
+    assert e.state["sim_time"] == 130
+    assert (coords["lung_water"] > 0) == expected
+    assert (coords["gas_exchange_impairment"] > 0) == expected
+    assert (e.state["observable"]["spo2"] < 96) == expected
+    assert not e.state["family_state"].get("transfusion_overload_units")
+    assert coords["legacy_overload_authority"] is False
+    assert coords["clinical_validation"] is False
+    scenario = e.shadow.runner.replay_input().to_dict()["scenario"]
+    course, _, _ = e.shadow.replay_primitive()(scenario)
+    assert coords["lung_water"] == course.states[-1].L
+    assert coords["gas_exchange_impairment"] == course.states[-1].G
+    assert e.state["observable"]["spo2"] == course.derived()[-1].spo2
+    sample = next(s for s in e.specimens.values() if s["diagnostic_type"] == "abg")
+    minute = sample["collection"]["reading"][SPECIMEN]["minute"]
+    assert sample["collection"]["panel"]["raw_values"]["sao2_percent"] == course.derived()[minute].spo2
+    if expected:
+        # No stale clear lung findings are allowed in this branch.
+        assert e.order("Perform a bedside ultrasound. Reassess in 5 minutes.")["executed"]
+        assert "not determined" in e.state["diagnostics"]["pocus"]["lungs"]
+        assert e.order("Obtain a chest X-ray. Reassess in 15 minutes.")["executed"]
+        assert "not determined" in e.state["diagnostics"]["chest_xray"]["report"]
+
+
+def test_reference_knee_cannot_be_crossed_within_guard_of_bound_gi_profile():
+    from clinical_core import derived as dv
+    from laboratory_route.encounter import DevelopmentEncounter
+    from dataclasses import replace
+    import math
+    e = DevelopmentEncounter("gi_bleed_57m", bound_tone=True, core_source_control=True,
+                             require_certified=True, core_hb_minute=True, core_gas_panel=True,
+                             congestion_witness="LOW_RESERVE")
+    a, p = e.shadow.runner.anchors, e.shadow.runner.profile
+    # Analytical inversion of the very same core curve, at P = 1.
+    need = -p.preload_curve_scale_ml * math.log1p(-p.congestion_preload_knee) - dv.arrival_filling(a, p)
+    assert need > 3000
+    state = dv.arrival_state(a, p).evolve(V=3000)
+    assert dv.congestion_rate(state, a, p) == 0
+    from clinical_core.calibration import REGISTRY
+    early = replace(p, congestion_preload_knee=REGISTRY["congestion_preload_knee"].lower)
+    assert dv.congestion_rate(state, a, early) > 0

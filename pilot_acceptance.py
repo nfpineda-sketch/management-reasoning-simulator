@@ -217,11 +217,12 @@ def severity(state):
     return round(score, 1)
 
 
-def gi_development_shadow(state, *, generation, bound_tone, compare_legacy=True, acid_base=False):
+def gi_development_shadow(state, *, generation, bound_tone, compare_legacy=True, acid_base=False, congestion_witness=None):
     """The declared headless/application bridge, not another core importer."""
     import runtime_shadow
     return runtime_shadow.gi_development_session(
-        state, generation=generation, bound_tone=bound_tone, compare_legacy=compare_legacy, acid_base=acid_base)
+        state, generation=generation, bound_tone=bound_tone, compare_legacy=compare_legacy, acid_base=acid_base,
+        congestion_witness=congestion_witness)
 
 
 def gi_development_lineage():

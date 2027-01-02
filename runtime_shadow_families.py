@@ -2176,6 +2176,49 @@ def with_acid_base(adapter: Any) -> Any:
     return made
 
 
+
+class GiCongestionDevelopment:
+    """GI-specific profile declaration; the core owns every L/G delta.
+
+    The reserve band is the published GI candidate, not the ACS band.
+    The reference gas-exchange gains are synthetic witnesses, not patient
+    calibration. Neither the bank nor any registered adapter is changed.
+    """
+    congestion_witness = None
+
+    def anchors(self, case_id, point, state=None):
+        from dataclasses import replace
+        from clinical_core.gi_reference import pump_reserve_band
+        base = super().anchors(case_id, point, state)
+        band = pump_reserve_band(case_id)
+        value = band.midpoint if self.congestion_witness == "REFERENCE" else band.lower
+        return replace(base, pump_reserve=value,
+                       declared={**dict(base.declared), "pump_reserve": "synthetic_probe"})
+
+    def profile(self, point):
+        from clinical_core.gas_exchange_architecture import gas_profile
+        base = gas_profile(super().profile(point))
+        if self.congestion_witness != "LOW_RESERVE_EARLY_KNEE":
+            return base
+        from dataclasses import replace
+        from clinical_core import calibration
+        return replace(base, congestion_preload_knee=calibration.REGISTRY["congestion_preload_knee"].lower)
+
+
+def with_gi_congestion(adapter, witness):
+    import copy
+    if (witness not in ("REFERENCE", "LOW_RESERVE", "LOW_RESERVE_EARLY_KNEE")
+            or adapter.family != "gi_bleed" or not getattr(adapter, "acid_base_declared", False)
+            or getattr(adapter, "congestion_witness", None) is not None):
+        raise ValueError("GI_CONGESTION_REQUIRES_EXPLICIT_GI_ACID_BASE_WITNESS")
+    made = copy.copy(adapter)
+    base = type(adapter)
+    made.__class__ = type(f"{base.__name__}WithCongestion", (GiCongestionDevelopment, base), {})
+    made.congestion_witness = witness
+    made.version = f"{adapter.version}+gi_congestion/{witness}"
+    return made
+
+
 def acid_base_minute(state: Any, anchors: Any, profile: Any) -> dict | None:
     """Las diez cantidades del gas para UN minuto, por su propio nombre del núcleo, o `None` si el perfil no declara
     la vía. Nunca lanza: un perfil sin la vía no es un error, es la configuración de hoy de cinco de las seis
