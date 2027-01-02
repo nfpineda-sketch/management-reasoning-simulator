@@ -299,6 +299,11 @@ class Encounter:
         import weight_based_doses
         from family_engine import execute_family_bundle
         from pending_family_orders import hold_incomplete_bundle
+        # An explicitly constructed development encounter may supply a scoped
+        # executor. Every ordinary acceptance encounter keeps the sealed default.
+        development_executor = getattr(self, "_development_bundle_executor", None)
+        if development_executor is not None:
+            execute_family_bundle = development_executor
         state = self.state
         if unexecuted_items.plans_only(parsed):
             return ({"executed": False, "clarification": None, "action_summaries": [], "elapsed_min": 0,

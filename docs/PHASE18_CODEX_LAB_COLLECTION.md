@@ -25,3 +25,51 @@ Si falta el minuto, la sesión, la identidad del intento, hay huecos o el digest
 ### Estado de verificación al guardar el checkpoint
 
 12/12 focalizadas repetidas con Streamlit 1.66.0. La tanda anterior conjunta (ruta, sitio, aislamiento y 10 pruebas del candidato antes de añadir los dos controles negativos) dio 81/81. `run_regressions.py`: 56/56 activas, 10 retiradas. El selector pide los seis bloques, todos despachados; quedan por cerrar los bloques ampliados de censo, curricular, documentos/lectores. La referencia de CI es CPython 3.11.18; esta ejecución local usó 3.12.16. Se guarda este checkpoint **sólo en la rama experimental para continuidad**, no como candidato de integración verificado. Los resultados pendientes deben repetirse sobre el SHA publicado si el entorno se pierde; no promover ni fusionar hasta cerrarlos. Se programaron puntos de continuidad en la nube hasta el domingo.
+
+## Segundo avance: encuentro transaccional de desarrollo
+
+`laboratory_route.encounter.DevelopmentEncounter` abre una sesión de sombra de GI
+con identidad propia y ejecuta el pipeline real de órdenes del encuentro sin
+Streamlit. El punto opcional en `pilot_acceptance.Encounter._execute` no tiene
+llamador en la aplicación; el camino ordinario continúa usando el ejecutor
+sellado. En la sala de pruebas, se liga el mismo objeto de código del ejecutor
+a un espacio de nombres privado con sólo la función de toma de muestra
+sustituida. No hay monkeypatch global ni una segunda fórmula fisiológica. Se
+exige el SHA-256 de la fuente sellada; cualquier cambio obliga a reconsiderar
+este punto de extensión. Es **un adaptador de prueba transitorio**, no una
+sucesión certificada del motor sellado.
+
+Cada turno ocurre sobre una copia del encuentro, de su sesión de sombra y del
+diario de especímenes. Se concilian identidad, valor, digest y tiempos de
+extracción y entrega contra la cola real, el resultado publicado y su
+historial; sólo entonces se acepta la copia. Ante una negativa se conserva el
+encuentro previo y se detiene ese intento (sin fallback). El diario separa
+resultados previamente publicados, la última lectura de cada estudio y lo que
+el residente efectivamente conoce (no inferido). No se persiste el diario en
+la aplicación ni se conecta aún al Management Trace.
+
+### Medición sobre ambos pacientes: dos brazos, mismas órdenes
+
+Orden: reevaluar a 20 min; hemoglobina y lactato más la transfusión ya declarada
+de 2 U, reevaluar en 1 min; reevaluar en 35 min; volver a pedir ambos estudios,
+reevaluar en 10 min. Ambas rutas llegan al minuto 66, con cuatro especímenes
+del núcleo por paciente y sin huecos de sombra. La muestra y la entrega siguen
+separadas por cinco minutos, aun cuando el tratamiento cambie al paciente.
+
+| caso | toma → entrega | Hb núcleo / heredado (g/dL) | lactato núcleo / heredado (mmol/L) |
+|---|---|---:|---:|
+| GI 57m | 20 → 25 | 6,7 / 6,5 | 4,4 / 4,5 |
+| GI 57m | 56 → 61 | 7,8 / 7,2 | 4,4 / 3,9 |
+| GI 72f | 20 → 25 | 6,4 / 6,2 | 3,4 / 3,5 |
+| GI 72f | 56 → 61 | 7,5 / 6,9 | 3,4 / 2,9 |
+
+Las observaciones fuera del laboratorio son idénticas en los dos brazos.
+La falta de movimiento del lactato del núcleo durante este curso es un
+resultado, **no** una aprobación clínica ni una calibración, y no se
+corrigió a mano. Tampoco se transfirió el gas (requiere coherencia del panel
+completo). El alcance permanece experimental: no aumenta el numerador de
+autoridad de la aplicación, no cierra R2/R3, no cierra R4 ni R5 y no cambia
+`COMMON_CORE_RUNTIME_AUTHORITY` ni `demo-estable`. El siguiente paso es la
+sucesión explícita de la frontera de extracción del motor (con sus lectores,
+concesión, persistencia, y verificación de la aplicación), conservando los
+controles de este experimento; no promover el mecanismo de enlace privado.
