@@ -1,5 +1,6 @@
 """Unsealed research proposal: delivered breaths and filling, not an NIV order mapping."""
 from dataclasses import replace
+import json
 
 import pytest
 from test_gi_ordinary_development import gi_ordinary_preview_fixture
@@ -167,7 +168,7 @@ def test_existing_runner_replays_actual_niv_receipts_with_declared_delivered_val
 
 
 @pytest.mark.real_core_lineage
-def test_a9_lineage_candidate_rebuilds_certified_a8_and_refuses_authority():
+def test_a9_lineage_rebuilds_certified_a8_and_respects_real_certification():
     from clinical_core import amendment_9 as a9
     import runtime_shadow_evidence as evidence
     import runtime_shadow as shadow
@@ -178,10 +179,28 @@ def test_a9_lineage_candidate_rebuilds_certified_a8_and_refuses_authority():
     assert all(a9.historical_closure_verifies()[key] for key in
                ("reversal_proven", "closure_digest_recomputes", "closure_record_states_it"))
     verdict = evidence.core_lineage_verdict()
-    assert verdict["active_core"] == a9.REVISION and verdict["status"] == "CANDIDATE"
-    assert verdict["failed"] == ["active_core_certified"]
-    assert shadow.gi_development_lineage()["ok"] is False
+    assert verdict["active_core"] == a9.REVISION
+    # This check remains meaningful both before and after the certification.
+    # Read the actual (not previewed) record independently of the gate.
+    declared = json.loads((a9.ROOT / "docs/revision/PHASE2_AMENDMENT_9.json").read_text())["certification"]["status"]
+    assert declared in ("CANDIDATE", "CERTIFIED")
+    assert verdict["status"] == declared
+    assert verdict["failed"] == (["active_core_certified"] if declared == "CANDIDATE" else [])
+    assert shadow.gi_development_lineage()["ok"] is (declared == "CERTIFIED")
     assert records.index_problems() == []
+    # A8's serialized shape AND generated dataclass repr belong to the
+    # historical view. Restoring the view must restore the live A9 field.
+    from dataclasses import fields
+    from clinical_core.derived import arrival_state
+    anchors, _, profile = data("gi_bleed_57m")
+    state = arrival_state(anchors, profile)
+    assert "assisted_support" in {f.name for f in fields(CoreState)}
+    assert "assisted_support=" in repr(state)
+    with a9.closure_view():
+        assert "assisted_support" not in {f.name for f in fields(CoreState)}
+        assert "assisted_support=" not in repr(state)
+    assert "assisted_support" in {f.name for f in fields(CoreState)}
+    assert "assisted_support=" in repr(state)
 
 
 def test_preview_only_strict_minute_route_uses_delivered_support(monkeypatch):

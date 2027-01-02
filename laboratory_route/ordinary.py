@@ -16,7 +16,7 @@ from laboratory_route.encounter import DevelopmentEncounter
 FLAG = "MRS_GI_ORDINARY_DEVELOPMENT"
 CONGESTION_FLAG = "MRS_GI_CONGESTION_WITNESS"
 ASSISTED_FLAG = "MRS_GI_ASSISTED_DELIVERY"
-ASSISTED_REPLAY_VERSION = "GI_RECEIPT_REPLAY_V7_FROZEN_SCOPE"
+ASSISTED_REPLAY_VERSION = "GI_RECEIPT_REPLAY_V8_FROZEN_SCOPE"
 MARK = "common_core_gi_development"
 SESSION = "_gi_ordinary_core_route"
 VERSION = "GI_ORDINARY_DEVELOPMENT_V1"
@@ -220,7 +220,8 @@ def frozen_scope_evidence(state, entry, specimens):
     direct core readings. In particular, a refusal/unknown is not a value.
     The historical denominator never shrinks.
     """
-    from laboratory_route.surface import OBSERVABLE_FIELDS
+    from laboratory_route.surface import OBSERVABLE_FIELDS, explicit_observation_projection
+    from laboratory_route.organ import reconcile_unmodeled
 
     o = state["observable"]
     minute = state["sim_time"]
@@ -231,22 +232,35 @@ def frozen_scope_evidence(state, entry, specimens):
     for key, source in OBSERVABLE_FIELDS.items():
         if source in fields and o.get(key) is not None and o.get(key) == fields[source]:
             rows[key] = {"status": "DIRECT_CORE_RECEIPT", "state_digest": proof["state_digest"]}
-    # The existing port validates pulse before publishing. It still refuses
-    # a non-pulsatile state: do not present this as general rhythm support.
-    if proof and o.get("pulse_present") is True:
-        rows["pulse_present"] = {"status": "CORE_PULSE_GUARD_PRESENT_ONLY", "state_digest": proof["state_digest"]}
-    if proof:
-        for key in ("extremities", "peripheral_perfusion"):
-            rows[key] = {"status": "CORE_CRT_WITH_AUTHORED_ARRIVAL_MAPPING", "state_digest": proof["state_digest"]}
-    rows["respiratory_support"] = {"status": "EXECUTED_SUPPORT_LOGISTICS"}
-    rows["visual"] = {"status": "AUTHORED_OR_PARTIAL_VISUAL_MAPPING"}
-    for key in ("pain_score", "discomfort", "work_of_breathing"):
-        rows[key] = {"status": "OBSERVATION_NOT_INFERRED_FROM_CORE"}
-    thermal = (fields.get("organ_models") or {}).get("thermal")
-    if thermal and o.get("temperature_c") == round(thermal["temperature_c"], 1):
-        rows["temperature_c"] = {"status": "DIRECT_CORE_RECEIPT", "state_digest": proof["state_digest"]}
-    elif state.get("hidden", {}).get("gi_temperature_observation"):
-        rows["temperature_c"] = {"status": "AUTHORED_ARRIVAL_ONLY"}
+    # Audit the actual projection, not merely the presence of a receipt.
+    # No observation is upgraded to a direct physiological result.
+    if proof and fields.get("respiratory_coordinates") is not None:
+        expected = explicit_observation_projection(state, fields)
+        statuses = {
+            "pulse_present": "CORE_PULSE_GUARD_PRESENT_ONLY",
+            "extremities": "CORE_CRT_WITH_AUTHORED_ARRIVAL_MAPPING",
+            "peripheral_perfusion": "CORE_CRT_WITH_AUTHORED_ARRIVAL_MAPPING",
+            "respiratory_support": "EXECUTED_SUPPORT_LOGISTICS",
+            "visual": "AUTHORED_OR_PARTIAL_VISUAL_MAPPING",
+            "pain_score": "OBSERVATION_NOT_INFERRED_FROM_CORE",
+            "discomfort": "OBSERVATION_NOT_INFERRED_FROM_CORE",
+            "work_of_breathing": "OBSERVATION_NOT_INFERRED_FROM_CORE",
+        }
+        for key, value in expected.items():
+            if o.get(key) == value and (value is not None or key not in o):
+                rows[key] = {"status": statuses[key], "state_digest": proof["state_digest"],
+                             "value": deepcopy(value)}
+        thermal = (fields.get("organ_models") or {}).get("thermal")
+        if thermal and o.get("temperature_c") == round(thermal["temperature_c"], 1):
+            rows["temperature_c"] = {"status": "DIRECT_CORE_RECEIPT", "state_digest": proof["state_digest"]}
+        elif thermal is None:
+            try:
+                reconcile_unmodeled(state, fields)
+            except CollectionRefused:
+                pass
+            else:
+                rows["temperature_c"] = {"status": "AUTHORED_ARRIVAL_ONLY",
+                                          "value": o.get("temperature_c")}
     # The result visible now must be the actual released specimen, not a
     # late read of the patient's current value or an arrival investigation.
     for composite in FROZEN_LABORATORY:
@@ -266,6 +280,10 @@ def frozen_scope_evidence(state, entry, specimens):
     return {
         "denominator": len(FROZEN_OBSERVABLES) + len(FROZEN_LABORATORY),
         "verified_direct_core_receipts": sum(r["status"] == "DIRECT_CORE_RECEIPT" for r in rows.values()),
+        "verified_source_boundaries": sum(r["status"] not in
+            ("NOT_VERIFIED_THIS_TURN", "NO_UNAMBIGUOUS_RELEASED_CORE_SPECIMEN") for r in rows.values()),
+        "unverified_fields": [k for k, r in rows.items() if r["status"] in
+            ("NOT_VERIFIED_THIS_TURN", "NO_UNAMBIGUOUS_RELEASED_CORE_SPECIMEN")],
         "fields": rows,
         "clinical_validation": False,
     }

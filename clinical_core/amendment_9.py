@@ -10,6 +10,7 @@ import hashlib
 from pathlib import Path
 from . import amendment_8 as a8
 from . import tone_domain as x1
+from . import state as _state
 
 ROOT = a8.ROOT
 CORE_DIR = a8.CORE_DIR
@@ -31,6 +32,7 @@ EXECUTABLE_ADDITIONS = ("clinical_core/ventilation_support.py",)
 TUPLES_ADDED = {"PACK_DIGEST_EXCLUDED": ("clinical_core/amendment_9.py",)}
 NEW_PROFILE_FIELDS = ()
 NEW_STATE_FIELDS = ("assisted_support",)
+_STATE_FIELDS = _state.CoreState.__dataclass_fields__
 
 REVERSAL = {'clinical_core/decision_pack.py': (('                        "clinical_core/amendment_7.py",\n'
                                      '                        # PHASE2_AMENDMENT_8: su modulo de etapa. Su '
@@ -473,6 +475,22 @@ def closure_sources_of(sources: dict) -> dict:
     return _through(a8.closure_sources_of, a8_sources(sources))
 
 
+def _earlier_state_repr(self) -> str:
+    # A frozen predecessor hashes reference courses with default=str. The
+    # generated repr retains later dataclass fields even when they are UNSET.
+    # Restore the A8 state representation, just as A4 restores Anchors.
+    shown = ", ".join(f"{name}={getattr(self, name)!r}" for name, field in _STATE_FIELDS.items()
+                      if name not in NEW_STATE_FIELDS and field.repr)
+    return f"{type(self).__qualname__}({shown})"
+
+
+def _hide_the_state_fields(patch) -> None:
+    patch.setattr(_state.CoreState, "__dataclass_fields__",
+                  {name: field for name, field in _STATE_FIELDS.items()
+                   if name not in NEW_STATE_FIELDS})
+    patch.setattr(_state.CoreState, "__repr__", _earlier_state_repr)
+
+
 def _widen_a8_view(patch) -> None:
     """Everything the eighth amendment's own view needs to read THROUGH this stage: its text, its source map and its
     listing of the package, plus its own files hidden from the earlier listings."""
@@ -480,7 +498,9 @@ def _widen_a8_view(patch) -> None:
     patch.setattr(a8, "_live", a8_text)
     patch.setattr(a8, "_live_text", a8_text)
     patch.setattr(a8, "_REAL_LIVE_CORE_SOURCES", lambda: a8_sources(_REAL_LIVE_CORE_SOURCES()))
-    # No profile field is added. The optional support is absent from unset serialized states.
+    # No profile field is added. Serialized states omit unset support, but
+    # the earlier dataclass shape and repr also belong to the frozen view.
+    _hide_the_state_fields(patch)
 
 
 class _A8File(type(CORE_DIR)):

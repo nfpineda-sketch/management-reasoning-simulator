@@ -1565,7 +1565,7 @@ CORE_LINEAGE = (
                 "ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b",
                 "docs/revision/PHASE2_AMENDMENT_8.json", reversal="clinical_core.amendment_8"),
     CoreVersion("PHASE2_AMENDMENT_9", "PHASE2_AMENDMENT_8",
-                "49142180abd1d90bf5165261e6ff7c73b43fd55c5a85e2b87349aba8b1e52507",
+                "6bf12b26c3ef88536d9191005c70fc6cd07be8c1d2be5d0b0753bd982fc971c7",
                 "docs/revision/PHASE2_AMENDMENT_9.json", reversal="clinical_core.amendment_9"),
 )
 

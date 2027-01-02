@@ -637,6 +637,31 @@ GRANT_FINGERPRINT_V15 = "1fc8415124ea7ed76f07be96dca791d72d960b470b8133fec93e22e
 GRANT_V15: Mapping[str, Any] = _freeze({**_BODY_V15, "fingerprint": fingerprint_of(_BODY_V15)})
 
 
+# Pure rebind to the historical-view repair of the same A9 candidate.
+GRANT_ID_V16 = "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V16"
+GRANT_VERSION_V16 = 16
+CORE_VERSION_V16 = "PHASE2_AMENDMENT_9"
+CORE_DIGEST_V16 = "6bf12b26c3ef88536d9191005c70fc6cd07be8c1d2be5d0b0753bd982fc971c7"
+_BODY_V16 = {
+    **{key: value for key, value in _BODY_V15.items() if key not in ("grant_id", "grant_version", "core_lineage", "lineage_rebind", "decision_reference", "issued_on")},
+    "grant_id": GRANT_ID_V16, "grant_version": GRANT_VERSION_V16,
+    "core_lineage": {"version_id": CORE_VERSION_V16, "digest": CORE_DIGEST_V16},
+    "lineage_rebind": {"kind": "LINEAGE_REBIND_ONLY", "supersedes_grant_id": GRANT_ID_V15,
+                       "from_core": {"version_id": CORE_VERSION_V15, "digest": CORE_DIGEST_V15}, "to_core": {"version_id": CORE_VERSION_V16, "digest": CORE_DIGEST_V16},
+                       "pressure_snapshot_unchanged": True, "scope_unchanged": True, "new_calibration": False, "new_authority": False,
+                       "successor_physiology": "none: A9 historical state shape and representation reconstructed without changing physiology",
+                       "successor_reader_declared_by_this_authority": False,
+                       "the_live_core_rebuilds_the_earlier_lineage_exactly": True,
+                       "older_grants_remain_readable_and_their_artifacts_replayable": True,
+                       "the_superseded_version_names_a_core_the_live_tree_no_longer_builds": GRANT_ID_V15,
+                       "monitored_limitation": "GI_BLOOD_RESUSCITATION_LOW_END_RESPONSE (kept, not fixed)"},
+    "decision_reference": "docs/PHASE19_ASSISTED_VENTILATION_CANDIDATE.md; user mandate 2027-01-02; pure rebind only",
+    "issued_on": "2027-01-02",
+}
+#: The pinned fingerprint of the body above (version 16). A grant is never edited: another body is another version.
+GRANT_FINGERPRINT_V16 = "763a19619c839490b5af81e9df1746ef0789ad4c20a31c3541dfbc2755a47ec6"
+GRANT_V16: Mapping[str, Any] = _freeze({**_BODY_V16, "fingerprint": fingerprint_of(_BODY_V16)})
+
 #: What each registered version pins, by id. Read by ``grant_problems``: a grant is judged against ITS OWN version's pins and by no other version's.
 _SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     GRANT_ID: MappingProxyType({"version": GRANT_VERSION, "snapshot_id": PRESSURE_SNAPSHOT_ID, "value_digest": PRESSURE_VALUE_DIGEST, "fingerprint": GRANT_FINGERPRINT,
@@ -684,9 +709,12 @@ _SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     GRANT_ID_V15: MappingProxyType({"version": GRANT_VERSION_V15, "snapshot_id": PRESSURE_SNAPSHOT_ID_V2, "value_digest": PRESSURE_VALUE_DIGEST_V2, "fingerprint": GRANT_FINGERPRINT_V15,
                                     "configuration_digest": CONFIGURATION_DIGEST_V2, "core": (CORE_VERSION_V15, CORE_DIGEST_V15), "basis": "lineage_rebind",
                                     "rebinds": (GRANT_ID_V14, (CORE_VERSION_V14, CORE_DIGEST_V14))}),
+    GRANT_ID_V16: MappingProxyType({"version": GRANT_VERSION_V16, "snapshot_id": PRESSURE_SNAPSHOT_ID_V2, "value_digest": PRESSURE_VALUE_DIGEST_V2, "fingerprint": GRANT_FINGERPRINT_V16,
+                                    "configuration_digest": CONFIGURATION_DIGEST_V2, "core": (CORE_VERSION_V16, CORE_DIGEST_V16), "basis": "lineage_rebind",
+                                    "rebinds": (GRANT_ID_V15, (CORE_VERSION_V15, CORE_DIGEST_V15))}),
 })
 #: The registry: the registered grants, by faculty decision (version 1 of 2026-11-12, version 2 of 2026-11-16, version 3 of 2026-11-17). Read-only (a tuple of frozen mappings).
-REGISTERED_GRANTS: tuple = (GRANT, GRANT_V2, GRANT_V3, GRANT_V4, GRANT_V5, GRANT_V6, GRANT_V7, GRANT_V8, GRANT_V9, GRANT_V10, GRANT_V11, GRANT_V12, GRANT_V13, GRANT_V14, GRANT_V15)
+REGISTERED_GRANTS: tuple = (GRANT, GRANT_V2, GRANT_V3, GRANT_V4, GRANT_V5, GRANT_V6, GRANT_V7, GRANT_V8, GRANT_V9, GRANT_V10, GRANT_V11, GRANT_V12, GRANT_V13, GRANT_V14, GRANT_V15, GRANT_V16)
 #: FD-A5-27: every registered grant BY ITS ID, as a read-only mapping of frozen mappings. It exists because the faculty-review modules need to resolve the grant an artifact names without
 #: enumerating the versions by hand: that census was written out in ``runtime_faculty_bundle`` and stopped at version 6 while three later versions were already registered, so an artifact
 #: naming one of the three resolved to NOTHING and the faculty panel showed the lineage as empty. The map is computed HERE, inside the one module that may read the registry, so the rule
@@ -723,13 +751,14 @@ SUPERSEDED: Mapping[str, Mapping[str, str]] = MappingProxyType({
     GRANT_ID_V13: MappingProxyType({"by": GRANT_ID_V14, "since": "2026-12-31",
                                     "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A8-01 (the common core gained PHASE2_AMENDMENT_8 -- the oxygen-delivery cascade to lactate, its field UNSET and no new state field -- measured identical on this family's two patients, so version 14 binds the same scope on it)"}),
     GRANT_ID_V14: MappingProxyType({"by": GRANT_ID_V15, "since": "2027-01-02", "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A9-01"}),
+    GRANT_ID_V15: MappingProxyType({"by": GRANT_ID_V16, "since": "2027-01-02", "decision_reference": "A9 historical reconstruction repair"}),
 })
 #: The ONE version an unqualified development session runs under.
-LIVE_GRANT_ID = GRANT_ID_V15
-LIVE_GRANT: Mapping[str, Any] = GRANT_V15
+LIVE_GRANT_ID = GRANT_ID_V16
+LIVE_GRANT: Mapping[str, Any] = GRANT_V16
 #: The pinned fingerprint of the live version, as a constant: a reader outside this module checks the live grant
 #: against it WITHOUT naming a version and without reaching the registry or any decision function of this module.
-LIVE_GRANT_FINGERPRINT = GRANT_FINGERPRINT_V15
+LIVE_GRANT_FINGERPRINT = GRANT_FINGERPRINT_V16
 #: The superseded versions that name the SAME pressure point as the live one -- the pure lineage rebinds. A process
 #: declaring the historical reconstruction of one of these is indistinguishable from a live session by its snapshot
 #: alone, so a configuration gate must refuse it BY NAME. It is computed here, once, from this module's own registry,

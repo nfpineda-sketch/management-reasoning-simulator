@@ -8,6 +8,7 @@ from copy import deepcopy
 from itertools import combinations
 from hashlib import sha256
 import json
+import math
 
 import pytest
 import pilot_acceptance
@@ -72,6 +73,7 @@ def ordinary_scope(monkeypatch):
     import antipyretics
     import urine_output
     import work_of_breathing
+    import inotrope_support
 
     def retired(*args, **kwargs):
         raise AssertionError("Frozen ordinary GI called a retired physiology calculation")
@@ -82,7 +84,7 @@ def ordinary_scope(monkeypatch):
     for module, name in ((airway_pharmacology, "step"), (analgesia, "step"),
                          (analgesia, "pain"), (antipyretics, "temperature"),
                          (urine_output, "step"), (work_of_breathing, "count_minute"),
-                         (work_of_breathing, "describe")):
+                         (work_of_breathing, "describe"), (inotrope_support, "burden_relief")):
         monkeypatch.setattr(module, name, retired)
     original = family_engine._diagnostic
 
@@ -239,6 +241,30 @@ def test_fixed_domain_substitution_and_exact_laboratory_receipts(case, ordinary_
         assert all(r["released_at_min"] is not None for r in records.values())
         scenario = current.shadow.runner.replay_input().to_dict()["scenario"]
         course, _, _ = current.shadow.replay_primitive()(scenario)
+        # The settled intervention receipts, not the words of the orders or
+        # their legacy effects, identify the exact core contributors.
+        delivered = [m for m in current.shadow.mirrored if m.kind in ("blood", "fluid")]
+        contributors = {c.id: c for c in course.contributors}
+        assert len(delivered) == (2 if route is treated else 0)
+        for receipt in delivered:
+            contributor = contributors[receipt.order_id]
+            assert contributor.start_minute == receipt.receipt.get("delivery_starts_at_min", receipt.minute)
+            if receipt.kind == "blood":
+                assert contributor.units == receipt.action["units"]
+            else:
+                assert contributor.volume_ml == receipt.action["volume_ml"]
+        # Reconcile every consumed minute with the final physiological course,
+        # including the causal dependency of pressure and measured Hb on volume.
+        from laboratory_route.minute_port import circulation_reading
+        for turn in route.turns:
+            for receipt in turn["proof"]["minute_receipts"]:
+                for boundary in ("start", "end"):
+                    actual = course.states[receipt[boundary + "_minute"]]
+                    assert receipt[boundary + "_digest"] == actual.digest()
+                    assert receipt[boundary + "_hb"] == actual.hb
+                    assert receipt[boundary + "_volume"] == circulation_reading(actual)
+                assert not receipt["legacy_hb_calculated"]
+                assert not receipt["legacy_circulation_calculated"]
         for record in records.values():
             study = record["diagnostic_type"]
             fields = [field.split(".")[1] for field in LABORATORY if field.startswith(study + ".")]
@@ -247,6 +273,22 @@ def test_fixed_domain_substitution_and_exact_laboratory_receipts(case, ordinary_
             collected = record["sample_result"]["collected_at_min"]
             assert collected >= 15
             assert audit["state_digest"] == course.states[collected].digest()
+            assert record["released_at_min"] >= collected
+            truth = audit["reading"]["PHYSIOLOGICAL_TRUTH"]
+            assert truth["minute"] == collected
+            if study == "hemoglobin":
+                assert truth["raw_value"] == course.states[collected].hb
+            elif study == "lactate":
+                assert truth["raw_value"] == course.derived()[collected].lactate
+            elif study == "vbg":
+                raw = audit["panel"]["raw_values"]
+                assert truth["raw_value"] == raw["pco2_mm_hg"]
+                assert truth["measured_by_this_route"] is False
+                assert raw["lactate_mmol_l"] == course.derived()[collected].lactate
+                assert raw["ph"] == pytest.approx(6.1 + math.log10(
+                    raw["bicarbonate_mmol_l"] / (.03 * raw["pco2_mm_hg"])), abs=1e-12)
+                assert all(record["sample_result"][key] == round(raw[key], digits)
+                           for key, digits in (("ph", 2), ("pco2_mm_hg", 0), ("bicarbonate_mmol_l", 1)))
         from laboratory_route.minute_port import circulation_reading
         assert route.state["family_state"]["circulation"] == circulation_reading(course.states[-1])["circulation"]
         assert route.state["family_state"]["hemoglobin"] == route.series()[-1][0]
@@ -265,6 +307,31 @@ def test_fixed_domain_substitution_and_exact_laboratory_receipts(case, ordinary_
         assert audit["fields"]["temperature_c"]["status"] == "AUTHORED_ARRIVAL_ONLY"
         assert audit["fields"]["respiratory_support"]["status"] == "EXECUTED_SUPPORT_LOGISTICS"
         assert audit["fields"]["pulse_present"]["status"] == "CORE_PULSE_GUARD_PRESENT_ONLY"
+        assert audit["verified_source_boundaries"] == 24
+        assert audit["unverified_fields"] == []
+        latest = course.derived()[-1]
+        assert final["sbp"] == latest.sbp and final["dbp"] == latest.dbp
+        assert final["map"] == latest.map == (latest.sbp + 2 * latest.dbp) / 3
+        # Corrupt each previously unchecked boundary independently. A label,
+        # stale observation or false normal must not be counted as verified.
+        original = {"development_core_surface": route.turns[-1]["proof"]["surface"]}
+        bad_values = {"pulse_present": False, "extremities": "invented",
+                      "peripheral_perfusion": "invented", "respiratory_support": "invented",
+                      "visual": {"skin_color": "invented"}, "temperature_c": 37.0,
+                      "pain_score": 0, "discomfort": "no pain", "work_of_breathing": "Normal"}
+        for key, value in bad_values.items():
+            corrupt = deepcopy(route.state)
+            corrupt["observable"][key] = value
+            measured = ordinary.frozen_scope_evidence(corrupt, original, records)
+            assert measured["denominator"] == 24
+            assert measured["unverified_fields"] == [key]
+            assert measured["verified_source_boundaries"] == 23
+            with pytest.raises(CollectionRefused, match="GI_CORE_"):
+                surface.reconcile_explicit_surface(corrupt, final)
+        # A specimen stays frozen even after subsequent physiology changes.
+        diagnostics = deepcopy(route.state["diagnostics"])
+        route.submit("Reassess in 5 minutes.")
+        assert route.state["diagnostics"] == diagnostics
         # Four independent corruption controls, one per original R3 domain.
         for region, subregion, key in (("observable", None, "sbp"),
                                        ("family_state", None, "circulation"),
@@ -302,3 +369,22 @@ def test_late_treatment_is_an_actual_encounter_not_an_outcome_calendar(ordinary_
     # Recovery can be assessed from the existing measured pressure rule,
     # independently of the title and the fact somebody ordered treatment.
     assert max(sbp[15:]) - min(sbp[:16]) >= 5
+
+
+@pytest.mark.real_core_lineage
+def test_ordinary_gate_uses_the_real_status_and_never_falls_back(monkeypatch):
+    from test_gi_ordinary_development import setup
+    setup(monkeypatch)
+    import runtime_shadow
+    actual = runtime_shadow.gi_development_lineage()
+    route = ActualRoute(CASES[0], "real-lineage")
+    if actual["real_certification_status"] == "CERTIFIED":
+        route.submit("Reassess in 1 minute.")
+        assert route.state["sim_time"] == 1
+        assert ordinary.MARK in route.state
+    else:
+        assert actual["real_certification_status"] == "CANDIDATE"
+        before = deepcopy(route.state)
+        with pytest.raises(CollectionRefused, match="GI_DEVELOPMENT_REQUIRES_REAL_CERTIFIED_CORE"):
+            route.submit("Reassess in 1 minute.")
+        assert route.state == before and ordinary.SESSION not in route.live

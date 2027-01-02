@@ -117,3 +117,60 @@ exacto pasaron para ambos pacientes (2/2). Las 56 regresiones activas pasan;
 el generador del coste de integración conserva el documento byte por byte.
 Los resultados no se contabilizan como 60/60 de una sola corrida ni sustituyen
 la certificación integral.
+
+## Sucesor de verificación: R2/R3 y certificación de A9 (2 de enero)
+
+Sin cambiar los 24 campos ni los cuatro dominios. El recibo de superficie ahora
+contrasta también las ocho proyecciones/observaciones (pulso, etiquetas de
+perfusión, soporte, apariencia, dolor, incomodidad y esfuerzo) y la temperatura.
+Se separan los **recibos directos** de los **límites de procedencia verificados**:
+24 límites verificables no son 24 valores fisiológicos. Un campo alterado o una
+observación desconocida sustituida por un valor falso pierde su verificación.
+El esfuerzo visible no se infiere de la circulación en la ruta explícita.
+La apariencia parcial conserva sólo la proyección de palidez ya declarada;
+no conserva un override de un minuto anterior. Replay V8 no interpreta como
+propios los checkpoints de V7.
+
+La prueba de los dos pacientes liga cada entrega de sangre y cristaloide a
+su contribuidor y a su minuto de ejecución; contrasta ambos extremos de cada
+minuto de Hb y volumen con el curso asentado; comprueba PAM, Hb de muestra,
+lactato, las tres cantidades del panel venoso y su relación ácido-base,
+la conservación de los resultados al avanzar y la negativa a cuatro
+mutaciones externas. Los nueve controles de corrupción de los límites de
+procedencia ejercitan tanto el informe como la reconciliación transaccional.
+Estos son controles de desarrollo, no una validación de las magnitudes ni una
+autorización de piloto. El test de linaje real verifica la negativa sin vista
+previa mientras A9 está CANDIDATE, y exige un turno real cuando el registro
+esté CERTIFIED.
+
+### Certificación técnica
+
+Se despachó la corrida GitHub Actions 53332683162, candidato inmutable
+`4a08b5408fe8e26dc5c0d675a077c52b0c98914e`, diez fragmentos con vista
+previa A9. Su fragmento 0 terminó con 5 fallas en
+`test_clinical_core_closure_guard.py`, 86 pruebas y manifiesto 86/86.
+No se sellará ese candidato. Dos causas medidas: el nuevo campo
+`assisted_support` alteraba el repr de estados históricos aun cuando estaba
+UNSET; el scan del registro histórico contaba escritores de aplicación
+posteriores a su propia publicación. La vista A9 ahora restaura la forma y
+representación del estado de A8 mientras dura la reconstrucción; el probe
+A21 recuperó los 9/9 digestos. La prueba de reproducción lee las fuentes raíz
+del commit cuyos bytes contienen exactamente el registro congelado, más las
+fuentes del núcleo reconstruidas. El scan íntegro de los escritores vigentes
+sigue exigido por la prueba, sin excepción por fichero ni por escritor;
+9 escritores, 0 infractores y coincidencia exacta de los 3 históricos.
+
+Nuevo digesto A9: `6bf12b26c3ef88536d9191005c70fc6cd07be8c1d2be5d0b0753bd982fc971c7`.
+Presión V16, norepinefrina V14 y perfusión preparada V4 conservan los cuerpos
+de las concesiones publicadas y re-ligan sin ampliar su autoridad; el par
+reconoce el nuevo candidato. La compuerta real sigue fallando
+exclusivamente por `active_core_certified`. No se cambia el estado CANDIDATE
+hasta obtener evidencia integral del candidato reparado en el entorno de
+referencia y confirmar sin vista previa. La corrida anterior no se transfiere
+a otro SHA. `demo-estable` queda intacta.
+
+El trabajo restante está circunscrito a los requisitos originales: completar
+la certificación del candidato reparado, confirmar los cuatro dominios de
+R3 y la ruta ordinaria sobre el linaje real, y declarar la autoridad sólo
+por la compuerta vigente. No añadir fatiga, diuresis, farmacología o temperatura
+como una sexta condición de cierre ni inferir mediciones.

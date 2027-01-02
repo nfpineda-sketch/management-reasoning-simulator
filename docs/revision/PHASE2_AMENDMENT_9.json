@@ -3,7 +3,7 @@
   "predecessor_amendment": "PHASE2_AMENDMENT_8",
   "authorized": "User request 2027-01-02: integrate assisted ventilation in GI, retire legacy dependencies and transfer authority without waiting on certification; no clinical validation claimed.",
   "amended": {
-    "core_digest": "49142180abd1d90bf5165261e6ff7c73b43fd55c5a85e2b87349aba8b1e52507",
+    "core_digest": "6bf12b26c3ef88536d9191005c70fc6cd07be8c1d2be5d0b0753bd982fc971c7",
     "source_count": 159,
     "added_sources": [
       "clinical_core/amendment_9.py",

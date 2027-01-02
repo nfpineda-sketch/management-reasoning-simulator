@@ -11,6 +11,10 @@ import ast
 import hashlib
 import inspect
 import json
+import io
+import subprocess
+import tarfile
+from pathlib import Path
 from dataclasses import replace
 
 import pytest
@@ -405,10 +409,56 @@ def record():
     return json.loads(cg.RECORD.read_text(encoding="utf-8"))
 
 
-def test_the_record_comes_from_the_frozen_package_and_is_reproduced_live(record):
+class _HistoricalRootSource:
+    """Read-only root source from the commit that published these exact record bytes."""
+
+    def __init__(self, relative, content):
+        self.relative = relative
+        self.content = content
+
+    def relative_to(self, root):
+        return Path(self.relative)
+
+    def read_text(self, encoding="utf-8"):
+        return self.content.decode(encoding)
+
+
+def _historical_root_sources():
+    # The frozen core view already reconstructs its source files. The
+    # repository-wide scan also included application/test files *outside*
+    # clinical_core. Read those from the record's own commit, not from a list
+    # of later writers that we would have to maintain by hand.
+    root = Path(__file__).resolve().parent
+    relative = "docs/revision/P2X1A_closure_guard.json"
+    def git(*args):
+        return subprocess.check_output(("git", *args), cwd=root)
+    commits = git("log", "--format=%H", "--", relative).decode().splitlines()
+    assert commits, "The frozen record's own Git tree is required"
+    expected = (root / relative).read_bytes()
+    commit = next((sha for sha in commits if git("show", f"{sha}:{relative}") == expected), None)
+    assert commit, "The exact frozen record was not found in history"
+    assert git("rev-parse", "--is-shallow-repository").strip() == b"false", "Complete history is required for this reconstruction"
+    paths = [p.decode() for p in git("ls-tree", "-z", "--name-only", commit).split(b"\0")
+             if p.endswith(b".py")]
+    archive = git("archive", "--format=tar", commit, "--", *paths)
+    with tarfile.open(fileobj=io.BytesIO(archive)) as source:
+        return [_HistoricalRootSource(name, source.extractfile(name).read()) for name in sorted(paths)]
+
+
+def test_the_record_comes_from_the_frozen_package_and_is_reproduced_live(record, monkeypatch):
     if FROZEN_DIGEST is not None:
         assert record["freeze_digest"] == FROZEN_DIGEST
-    found = cg.run()
+    # The standing test also scans EVERY live writer. Do not turn the
+    # historical reconstruction into an exception for new writers.
+    live = cg.writer_contract()
+    assert live["pass"] and not live["offenders"], live
+    core_paths = [p for p in cg._scanned_files()
+                  if p.relative_to(cg.ROOT).as_posix().startswith("clinical_core/")]
+    historical = _historical_root_sources()
+    with monkeypatch.context() as patch:
+        patch.setattr(cg, "_scanned_files", lambda: [*historical, *core_paths])
+        assert cg.writer_contract() == record["writer_contract"]
+        found = cg.run()
     assert record == json.loads(json.dumps(found, sort_keys=True, default=str))
 
 

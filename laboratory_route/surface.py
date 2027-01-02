@@ -38,6 +38,65 @@ def core_readings(derived):
     return result
 
 
+def perfusion_labels(state, crt):
+    base = state["family_state"]["baseline"]
+    perfusion = 'preserved' if crt < 2.6 else 'mildly impaired' if crt < 3.5 else 'impaired' if crt < 5.5 else 'severely impaired' if crt < 7 else 'critical'
+    extremities = str(base.get('extremities', 'Warm'))
+    if abs(crt - float(base.get('crt') or 2)) < 0.75:
+        perfusion = str(base.get('peripheral_perfusion', perfusion))
+    else:
+        extremities = 'Warm' if crt < 3 else 'Cool' if crt < 5.5 else 'Cold'
+    return perfusion, extremities
+
+
+def support_label(state):
+    f = state["family_state"]
+    return 'Invasive ventilation' if f['invasive'] else 'NIV' if f['niv'] else 'Bag-mask ventilation' if f['bag_mask'] else f['oxygen_device']
+
+
+def visible_effort(state, reading):
+    return ("Not modeled during assisted ventilation" if reading.get("assisted_delivery") is not None else
+            "Visible effort after withdrawal not modeled" if "common_core_airway_withdrawal_at" in state["family_state"] else
+            "Visible effort not modeled")
+
+
+def explicit_pain(reading):
+    """Current reported pain, never a value reconstructed from an arrival or relief."""
+    import analgesia
+    drugs = reading.get("airway_drug_effects") or {}
+    active = drugs.get("active", {})
+    if drugs.get("pharmacological_assessment_unknown"):
+        return None, "Pain not assessed under modeled pharmacology"
+    if active.get("hypnosis") or active.get("motor_block"):
+        return None, "Behavioral pain response unassessable"
+    if drugs.get("pain_report") is not None:
+        return drugs["pain_report"], analgesia.descriptor(drugs["pain_report"])
+    if active.get("analgesia"):
+        return None, "Analgesic effect observed; intensity unmodeled"
+    if drugs.get("analgesia_history"):
+        return None, "Pain not observed after treatment"
+    return None, "Current pain not observed"
+
+
+def visual_projection(state):
+    """Only the pre-existing authored pallor mapping, not simulated appearance."""
+    skin = _case(state).get('visual_profile', {}).get('baseline', {}).get('skin_color')
+    if skin in {'mild pallor', 'pallor'} and state['family_state']['hemoglobin'] < 9:
+        return {'skin_color': skin}
+    return None
+
+
+def explicit_observation_projection(state, reading):
+    """Boundaries owned by the view, distinct from direct physiological receipts."""
+    perfusion, extremities = perfusion_labels(state, reading["crt_s"])
+    pain, discomfort = explicit_pain(reading)
+    return {"pulse_present": True, "peripheral_perfusion": perfusion,
+            "extremities": extremities, "respiratory_support": support_label(state),
+            "work_of_breathing": visible_effort(state, reading), "pain_score": pain,
+            "discomfort": discomfort, "visual": visual_projection(state)}
+
+
+
 def surface(state, readings):
     if state["engine_family"] != "gi_bleed":
         raise CollectionRefused("GI_CORE_SURFACE_REQUIRES_GI")
@@ -57,7 +116,6 @@ def surface(state, readings):
         f['pain_baseline'] = analgesia.arrival_pain(state)
     base = f['baseline']
     o = state.setdefault('observable', {})
-    circulation = max(1.0, f['circulation'] - inotrope_support.burden_relief(f)) if f['circulation'] > 1 else f['circulation']
     sbp = readings['sbp']
     dbp = readings['dbp']
     hr = readings['monitor_rate_bpm']
@@ -65,20 +123,13 @@ def surface(state, readings):
     rr = readings['respiratory_rate']
     mental = readings['mental_status']
     support = f['invasive'] or f['niv'] or f['bag_mask']
-    effort = 1 + (circulation - 1)
     import analgesia
     sedation_steps, rr_cost = analgesia.sedation(state)
     if (rr_cost > 0 or sedation_steps or airway_pharmacology.sedated_now(f)
             or airway_pharmacology.paralysed(f)):
         raise CollectionRefused("GI_CORE_SURFACE_RESPIRATORY_SEDATION_UNRESOLVED")
     crt = readings['crt_s']
-    perfusion = 'preserved' if crt < 2.6 else 'mildly impaired' if crt < 3.5 else 'impaired' if crt < 5.5 else 'severely impaired' if crt < 7 else 'critical'
-    baseline_crt = float(base.get('crt') or 2)
-    extremities = str(base.get('extremities', 'Warm'))
-    if abs(crt - baseline_crt) < 0.75:
-        perfusion = str(base.get('peripheral_perfusion', perfusion))
-    else:
-        extremities = 'Warm' if crt < 3 else 'Cool' if crt < 5.5 else 'Cold'
+    perfusion, extremities = perfusion_labels(state, crt)
     coordinates = readings.get("respiratory_coordinates")
     if coordinates is not None:
         # One core reader for respiratory drive and efficacy. Neither
@@ -86,15 +137,15 @@ def surface(state, readings):
         f.pop("respiratory_load", None)
         f.pop("high_load_min", None)
         state["hidden"]["core_respiratory_coordinates"] = coordinates.copy()
-        wob = ("Not modeled during assisted ventilation" if delivered is not None else
-               "Visible effort after withdrawal not modeled" if "common_core_airway_withdrawal_at" in f else
-               "Visible effort not modeled")
+        wob = visible_effort(state, readings)
     elif delivered is not None:
         # Delivered breaths are modeled, spontaneous patient effort is not.
         wob = 'Not modeled during assisted ventilation'
     elif "common_core_airway_withdrawal_at" in f:
         wob = 'Visible effort after withdrawal not modeled'
     else:
+        circulation = max(1.0, f['circulation'] - inotrope_support.burden_relief(f)) if f['circulation'] > 1 else f['circulation']
+        effort = 1 + (circulation - 1)
         baseline_wob = str(base.get('work_of_breathing', 'Normal'))
         f['respiratory_load'] = float(effort)
         wob = work_of_breathing.describe(family, baseline_wob, effort, f, support)
@@ -113,7 +164,14 @@ def surface(state, readings):
         f["common_core_airway_drug_reading"] = deepcopy(drugs)
         state["hidden"]["core_systemic_mental_status"] = readings["systemic_mental_status"]
     active = drugs["active"] if drugs is not None else {}
-    if drugs is not None and drugs.get("pharmacological_assessment_unknown"):
+    if coordinates is not None:
+        reported, description = explicit_pain(readings)
+        if reported is None:
+            o.pop("pain_score", None)
+        else:
+            o["pain_score"] = reported
+        o["discomfort"] = description
+    elif drugs is not None and drugs.get("pharmacological_assessment_unknown"):
         o.pop("pain_score", None)
         o["discomfort"] = "Pain not assessed under modeled pharmacology"
     elif active.get("hypnosis") or active.get("motor_block"):
@@ -128,11 +186,6 @@ def surface(state, readings):
     elif drugs is not None and drugs.get("analgesia_history"):
         o.pop("pain_score", None)
         o["discomfort"] = "Pain not observed after treatment"
-    elif coordinates is not None:
-        # No newly observed report: do not recycle an arrival score or
-        # an inherited pain/antipyretic arithmetic as a patient report.
-        o.pop("pain_score", None)
-        o["discomfort"] = "Current pain not observed"
     else:
         pain_score = max(0.0, analgesia.pain(state) - antipyretics.relief(f))
         o['pain_score'] = round(pain_score, 1)
@@ -140,10 +193,13 @@ def surface(state, readings):
     o.update(sbp=sbp, dbp=dbp, map=readings['map'], hr=hr, spo2=spo2, respiratory_rate=rr, work_of_breathing=wob, mental_status=mental, crt=crt, peripheral_perfusion=perfusion, glucose_mg_dl=readings['glucose_mg_dl'], rhythm=readings['rhythm'], pulse_present=True, extremities=extremities)
     if f.get('surface_rhythm') and f['surface_rhythm'] != readings['rhythm']:
         raise CollectionRefused("GI_CORE_LEGACY_RHYTHM_CONFLICT")
-    o['respiratory_support'] = 'Invasive ventilation' if f['invasive'] else 'NIV' if f['niv'] else 'Bag-mask ventilation' if f['bag_mask'] else f['oxygen_device']
-    baseline_skin = _case(state).get('visual_profile', {}).get('baseline', {}).get('skin_color')
-    if baseline_skin in {'mild pallor', 'pallor'} and f['hemoglobin'] < 9:
-        o['visual'] = {'skin_color': baseline_skin}
+    o['respiratory_support'] = support_label(state)
+    visual = visual_projection(state)
+    if visual is not None:
+        o['visual'] = visual
+    elif readings.get("respiratory_coordinates") is not None:
+        # No current mapped pallor: do not carry a stale override from a prior minute.
+        o.pop("visual", None)
     # The CRT-to-unitless-perfusion proxy was not a common-core quantity.
     # The exact output and delivery coordinates already have distinct names.
     state['hidden'].pop('tissue_perfusion', None)
@@ -173,8 +229,7 @@ def reconcile_explicit_surface(state, reading):
     drugs = reading.get("airway_drug_effects")
     if drugs is not None and f.get("common_core_airway_drug_reading") != drugs:
         raise CollectionRefused("GI_CORE_AIRWAY_DRUG_SURFACE_CHANGED")
-    active = drugs["active"] if drugs is not None else {}
-    report = (drugs.get("pain_report") if drugs is not None
-              and not (active.get("hypnosis") or active.get("motor_block")) else None)
-    if (report is None and "pain_score" in o) or (report is not None and o.get("pain_score") != report):
-        raise CollectionRefused("GI_CORE_PAIN_REPORT_SURFACE_CHANGED")
+    expected = explicit_observation_projection(state, reading)
+    for key, value in expected.items():
+        if o.get(key) != value or (value is None and key in o):
+            raise CollectionRefused("GI_CORE_OBSERVATION_BOUNDARY_CHANGED:" + key)
