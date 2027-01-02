@@ -2190,6 +2190,30 @@ def acid_base_minute(state: Any, anchors: Any, profile: Any) -> dict | None:
     return {name: getattr(reading, name, None) for name in ACID_BASE_READINGS}
 
 
+def arterial_gas_minute(state, anchors, profile, spo2):
+    """The actual acid-base replay's arterial panel, never a second witness.
+
+    PaO2 is the core's declared inverse of its saturation curve, NOT an
+    independently measured tension. A saturated plateau is non-identifiable.
+    No venous conversion, clamp or legacy panel is used.
+    """
+    import math
+    from clinical_core import derived as dv
+    respiration = dv.respiration(state, anchors, profile)
+    values = {"ph": respiration.ph, "paco2_mm_hg": respiration.paco2,
+              "bicarbonate_mmol_l": respiration.bicarbonate,
+              "sao2_percent": spo2, "fio2_percent": state.fio2 * 100}
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+           for v in values.values()):
+        raise ValueError("GI_ARTERIAL_GAS_UNAVAILABLE")
+    if not 0 <= spo2 <= 100 or respiration.paco2 <= 0 or respiration.bicarbonate <= 0:
+        raise ValueError("GI_ARTERIAL_GAS_INVALID")
+    pao2 = dv.pao2_from_oxygen_saturation(spo2)
+    values["pao2_mm_hg"] = pao2 if math.isfinite(pao2) else None
+    values["pf_ratio"] = pao2 / state.fio2 if math.isfinite(pao2) else None
+    return values
+
+
 # == P13-03: las dos etiquetas de perfusión, derivadas del relleno capilar que el núcleo YA gobierna ============
 #
 # QUÉ PROBLEMA CIERRA. El panel del laboratorio publica `extremities` y `peripheral_perfusion` como

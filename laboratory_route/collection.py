@@ -28,6 +28,12 @@ OWNED = {
 UNRESOLVED_GAS = frozenset({"abg", "vbg"})
 
 
+def owned_studies(session):
+    adapter = getattr(getattr(session, "runner", None), "adapter", None)
+    return {**OWNED, **({"abg": "paco2_mm_hg"} if getattr(adapter, "acid_base_declared", False) else {})}
+
+
+
 def classify_gaps(session, *, allow_unsettled=False):
     """Retain raw mapping gaps; distinguish receipt-proven observation logistics.
 
@@ -137,11 +143,14 @@ def collect(state: dict, diagnostic: str, duration: int, *, session: Any,
     The extra summary metadata identifies the exact specimen source, not a
     clinical judgment. Knowledge is explicitly unknown until a decision sees it.
 
-    Other families and unrelated studies follow the unmodified collector. Blood
-    gases are *not* transferred: their entire coupled panel remains legacy and
-    this boundary reports that limitation in the summary.
+    Other families and unrelated studies follow the unmodified collector.
+    Arterial gases are owned only by an explicitly acid-base-enabled replay;
+    the unmodified route marks the panel legacy. Venous gas is not inferred.
     """
-    if state.get("engine_family") != "gi_bleed" or diagnostic not in OWNED:
+    owned = owned_studies(session)
+    if state.get("engine_family") == "gi_bleed" and diagnostic == "vbg" and "abg" in owned:
+        raise CollectionRefused("GI_VENOUS_GAS_NOT_MODELED")
+    if state.get("engine_family") != "gi_bleed" or diagnostic not in owned:
         summary = original(state, diagnostic, duration)
         if state.get("engine_family") == "gi_bleed" and diagnostic in UNRESOLVED_GAS:
             summary["common_core_collection"] = {"status": "NOT_TRANSFERRED_COUPLED_GAS_PANEL"}
@@ -149,8 +158,17 @@ def collect(state: dict, diagnostic: str, duration: int, *, session: Any,
     if type(duration) is not int or duration < 0:
         raise CollectionRefused("INVALID_RESULT_DELAY")
     minute, core_state, derived, digest = _exact_minute(state, session, generation)
-    field = OWNED[diagnostic]
-    if field == "hemoglobin_g_dl":
+    field = owned[diagnostic]
+    gas = None
+    if diagnostic == "abg":
+        from runtime_shadow_families import arterial_gas_minute
+        try:
+            gas = arterial_gas_minute(core_state, session.runner.anchors,
+                                      session.runner.profile, derived["spo2"])
+        except Exception as exc:
+            raise CollectionRefused("GI_ARTERIAL_GAS_UNAVAILABLE") from exc
+        value = gas[field]
+    elif field == "hemoglobin_g_dl":
         value = core_state.hb
     else:
         value = derived.get("lactate")
@@ -167,7 +185,18 @@ def collect(state: dict, diagnostic: str, duration: int, *, session: Any,
     # domain. Calling _diagnostic first would recalculate the owned quantity.
     case = state["encounter_spec"]["clinical_case"]
     result = deepcopy(case["investigations"][diagnostic]["result"])
-    if diagnostic == "lactate":
+    if gas is not None:
+        # Every quantity comes from this exact state/profile; no authored or
+        # legacy numerical field is carried into the collected panel.
+        decimals = {"ph": 2, "paco2_mm_hg": 0, "bicarbonate_mmol_l": 1,
+                    "sao2_percent": 1, "fio2_percent": 0, "pao2_mm_hg": 0, "pf_ratio": 0}
+        result = {key: (round(val, decimals[key]) if val is not None else None)
+                  for key, val in gas.items()}
+        result["paco2_mm_hg"] = displayed
+        result["report"] = ("Experimental common-core arterial panel; PaO2/PF derived from the saturation curve"
+                            if gas["pao2_mm_hg"] is not None else
+                            "Experimental common-core arterial panel; PaO2/PF indeterminate at saturation plateau")
+    elif diagnostic == "lactate":
         result = {field: displayed, "report": f"Lactate {displayed:g} mmol/L"}
     elif diagnostic == "hemoglobin":
         result[field] = displayed
@@ -189,4 +218,9 @@ def collect(state: dict, diagnostic: str, duration: int, *, session: Any,
                 "status": "DEVELOPMENT_SPECIMEN_NOT_A_RUNTIME_GRANT",
                 "encounter_id": session.encounter_id, "generation": session.generation,
                 "state_digest": digest, "reading": reading,
+                **({"panel": {"raw_values": gas,
+                              "source": "SAME_CORE_STATE_AND_ACID_BASE_PROFILE",
+                              "adapter": session.runner.adapter.version,
+                              "pao2_method": "CORE_SATURATION_CURVE_INVERSE",
+                              "clinical_validation": False}} if gas is not None else {}),
             }}

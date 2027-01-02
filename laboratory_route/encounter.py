@@ -49,7 +49,7 @@ def _require(condition, reason):
         raise collection.CollectionRefused(reason)
 
 
-def _release_for_exact_specimen(state, journal, created):
+def _release_for_exact_specimen(state, journal, created, owned_studies=collection.OWNED):
     """Filter the existing logistical release, leaving treatment execution to it.
 
     A result in the study slot by name is not evidence that the requested new
@@ -60,13 +60,13 @@ def _release_for_exact_specimen(state, journal, created):
     held = family.get("deferred_orders") or []
     if not held:
         return []
-    if not any(item.get("after_result") in collection.OWNED for item in held):
+    if not any(item.get("after_result") in owned_studies for item in held):
         return family_engine._release_due_orders(state)
     eligible, blocked, proof = [], [], {}
     now = state["sim_time"]
     for item in held:
         study = item.get("after_result")
-        if study not in collection.OWNED:
+        if study not in owned_studies:
             eligible.append(item)
             continue
         placed = item["requested_at_min"]
@@ -132,14 +132,15 @@ class _SpecimenWaitPort:
     executes treatment nor predicts its result; the existing scheduler does
     that once the matching specimen is available.
     """
-    def __init__(self, journal, created):
+    def __init__(self, journal, created, owned_studies=collection.OWNED):
         self.journal, self.created = journal, created
+        self.owned_studies = owned_studies
 
     def register(self, state, waiting, summaries, now):
         late = []
         for action in waiting:
             study = action.get("after_result")
-            if study not in collection.OWNED:
+            if study not in self.owned_studies:
                 late.append(action)
                 continue
             state["family_state"].setdefault("deferred_orders", []).append({
@@ -152,13 +153,13 @@ class _SpecimenWaitPort:
     def release(self, state):
         family = state["family_state"]
         held = family.get("deferred_orders") or []
-        owned = [item for item in held if item.get("after_result") in collection.OWNED]
+        owned = [item for item in held if item.get("after_result") in self.owned_studies]
         if not owned:
             return []
         family["deferred_orders"] = owned
-        receipts = _release_for_exact_specimen(state, self.journal, self.created)
+        receipts = _release_for_exact_specimen(state, self.journal, self.created, self.owned_studies)
         remaining = {id(item) for item in family.get("deferred_orders") or []}
-        remaining.update(id(item) for item in held if item.get("after_result") not in collection.OWNED)
+        remaining.update(id(item) for item in held if item.get("after_result") not in self.owned_studies)
         family["deferred_orders"] = [item for item in held if id(item) in remaining]
         return receipts
 
@@ -171,9 +172,11 @@ class DevelopmentEncounter:
     not retry using legacy measurements. A failure stops this attempt.
     """
     def __init__(self, variant, *, generation=None, bound_tone=False, core_source_control=False,
-                 require_certified=False, core_hb_minute=False):
+                 require_certified=False, core_hb_minute=False, core_gas_panel=False):
         _require(pilot_acceptance.family_of(variant) == "gi_bleed", "NOT_A_GI_ENCOUNTER")
         self.generation = generation if generation is not None else uuid4().hex
+        _require(not core_gas_panel or (bound_tone and core_hb_minute and require_certified and core_source_control),
+                 "GI_GAS_PANEL_REQUIRES_STRICT_BOUND_ROUTE")
         self._encounter = pilot_acceptance.Encounter(variant)
         self._certified = require_certified
         self._lineage = None
@@ -183,7 +186,7 @@ class DevelopmentEncounter:
             self._encounter.state,
             generation=self.generation,
             bound_tone=bound_tone,
-            compare_legacy=not require_certified,
+            compare_legacy=not require_certified, acid_base=core_gas_panel,
         )
         session = self._encounter.shadow
         _require(session is not None and not session.failures and not session.gaps,
@@ -191,6 +194,7 @@ class DevelopmentEncounter:
         _require(not core_hb_minute or (require_certified and core_source_control),
                  "GI_HB_MINUTE_REQUIRES_CERTIFIED_SOURCE_ROUTE")
         self.core_hb_minute = core_hb_minute
+        self.core_gas_panel = core_gas_panel
         self.core_source_control = core_source_control
         self.specimens = {}
         self.activities = []
@@ -281,7 +285,7 @@ class DevelopmentEncounter:
             return summary
 
         def release_due_orders(state):
-            return _release_for_exact_specimen(state, journal, created)
+            return _release_for_exact_specimen(state, journal, created, collection.owned_studies(session))
 
         def before_minute(candidate, parsed, summaries):
             if not source_control.due(candidate):
@@ -309,7 +313,7 @@ class DevelopmentEncounter:
             executor = _bind_collection(
                 collect, release_due_orders,
                 before_minute if self.core_source_control else None,
-                _SpecimenWaitPort(journal, created), core_minute)
+                _SpecimenWaitPort(journal, created, collection.owned_studies(session)), core_minute)
             if activity is None:
                 working._development_bundle_executor = executor
                 entry = working.order(text)

@@ -787,3 +787,9 @@ no sólo reemplazar una cifra. Estos campos no cuentan como transferidos.
 La nueva sustitución conserva las **6/6** pruebas R4/R5 (85,44 s).
 No se transfiere la autoridad por una suma de tests: el denominador
 conserva la trayectoria de sobrecarga rehusada.
+
+### Phase 19 — actual arterial panel (candidate, January 2)
+
+The opt-in strict encounter `core_gas_panel=True` opens the same bound pressure/tone adapter with the already declared `with_acid_base` copy. It is the actual evolving replay (not the laboratory's independent acid-base witness). At collection, the replay digest, pH, bicarbonate, PaCO2, saturation and oxygen setting belong to one minute; PaO2 and P/F are explicitly the common curve inverse, not separately measured tensions. On the saturation plateau both are unavailable. The existing specimen journal freezes the entire raw/display panel and keeps draw, release and knowledge separate. The VBG is refused in this mode: no arterial-to-venous conversion has been declared. The old configuration remains unchanged.
+
+Measured on the two real case templates: arrival ABG 7.37/31/17.3 and 7.40/33/19.8; saturation 97/96, FiO2 21%; the inverse gives PaO2 91/82 (rounded), not a claim that the authored PaO2 is reproduced. Two draws per case, with transfusion between draws, reconcile against the settled replay. Controls prevent calls to the legacy gas collector, freeze the specimen across treatment, check acid-base relation, and prove the VBG refusal and saturation-plateau behavior. 13 focal tests passed (arterial panel and successor). No clinical approval, no runtime grant, no change to the stable demonstration.
