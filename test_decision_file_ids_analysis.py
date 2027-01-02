@@ -565,7 +565,7 @@ RANGOS_RESERVADOS = {
     # nota de arriba midio como unico seguro.]*
     (3350, 3399): "phase-17-verification-blocks",  # TD-3350: el bloque de aislamiento y su guarda
     (3400, 3449): "phase-17-causal-substitution",  # TD-3400: las seis pruebas causales unificadas
-    (3450, 3499): None,
+    (3450, 3499): "phase-17-gi-closure",  # TD-3450: la condicion de cierre de GI, medida
     (3500, 3549): None,
     # *[2027-01-02, al integrar: aqui seguia `(3300, 3349): None`, el hueco que `phase-17-gi-arrival` declaro cuando
     # ese tramo aun estaba libre en su rama. Al unir los dos lados del conflicto quedo **debajo** del reclamo de

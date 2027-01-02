@@ -20857,3 +20857,49 @@ clínicamente ni amplía su autoridad, que sigue siendo sólo de desarrollo y s�
 
 **Criterio de retiro:** cuando la enumeración de las seis viva en una fuente que la aplicación lea, y no sólo en un
 arnés. Documento: `docs/PHASE17_CAUSAL_SUBSTITUTION.md`.
+
+### `TD-3450` · **cerrada el mismo día**: la condición de cierre de GI, hecha decidible, y las dos situaciones que el conjunto de revisión no contiene
+
+**Qué la abre.** El **punto 19** del mandato de continuidad nocturna pide la condición de cierre de la hemorragia
+digestiva con siete situaciones —deterioro, recuperación, tratamiento parcial, tardío, combinado, control de la
+fuente y desenlaces desfavorables—, con encuentros completos y sustitución demostrada. Esa condición **no era
+decidible**: no existía en el árbol ninguna lista de sus requisitos, así que «¿está GI cerrada?» se contestaba por
+impresión y no por medición.
+
+**Qué se implementó.** `test_gi_closure_condition_analysis.py` declara las siete situaciones con la palabra del
+mandato, el criterio de cada una y los cinco requisitos del cierre, y los **mide** sobre el conjunto **ya sellado**
+de las veinte trayectorias de la etapa 3B; `test_gi_closure_condition.py` lo fija con 14 pruebas. No corre ningún
+encuentro nuevo: regenerar las veinte costaría unos 19 minutos y no añadiría certeza sobre lo que se pregunta. La
+clasificación va **sobre las series y la línea de tiempo, nunca sobre el título**, y una prueba lo comprueba por
+inspección de la fuente en la función y en sus cuatro ayudantes, porque el defecto que el segundo sucesor de este
+conjunto tuvo que declarar fue justamente un título que prometía un paso que el curso no alcanzaba.
+
+**Hallazgo material: el conjunto cubre 5 de las 7 situaciones**, y no es pobreza del léxico.
+
+* **Ninguna** de las veinte pide control definitivo de la fuente: las veinte ejecutan **12 acciones distintas en
+  total** —cristaloide, glóbulos, norepinefrina al iniciar, subir, bajar y suspender, y «Reassess in 15 minutes»—
+  y ninguna nombra endoscopia, gastroenterología ni control de la fuente con ningún vocabulario.
+* **Ningún** primer tratamiento llega tarde: los 18 escenarios con tratamiento lo marcan en el **minuto 0** y los
+  otros dos son «sin tratamiento por dos horas». O se trata al minuto 0, o no se trata.
+
+Lo que cuesta: la revisión docente que se prepare sobre este conjunto **no puede pronunciarse** sobre el control de
+la fuente —la intervención que decide el desenlace de una hemorragia digestiva— ni sobre la consecuencia del
+retraso. No es que el simulador no los tenga: el control de la fuente es alcanzable en la página viva por la
+interconsulta de gastroenterología, y así lo registró la traza de manejo. Es que **este conjunto no los ejerce**.
+
+**Limitación de la medición misma, declarada y no escondida.** `UNFAVOURABLE_OUTCOMES` da 20/20 porque su criterio
+es «termina en la frontera sin control de la fuente»: la **misma ausencia** que deja `SOURCE_CONTROL` en cero pone
+esa cifra en veinte. La cifra es cierta y poco informativa a la vez, y no son veinte desenlaces distintos sino una
+frontera común. Queda en `COUPLED_CRITERIA` y fijado por una prueba.
+
+**Veredicto:** la familia **no está cerrada**, con 0 de 5 requisitos cumplidos. El que ata es
+`R2_EVERY_SITUATION_IS_GOVERNED_BY_THE_CORE`: R1 y R5 se resuelven completando el conjunto, y R3 depende de las dos
+pruebas causales que una concesión concede, pero R2 exige que el núcleo gobierne campos que hoy **ni siquiera
+viajan desde la sala**.
+
+**Qué NO resuelve.** No valida clínicamente ninguna situación, no amplía ninguna autoridad y no cambia lo que el
+residente ve. Ninguna persona docente ha revisado las veinte trayectorias.
+
+**Criterio de retiro:** cuando el conjunto de revisión contenga las siete situaciones y los cinco requisitos se
+midan sobre encuentros que lleguen más allá de la frontera de desarrollo. Documento:
+`docs/PHASE17_GI_CLOSURE_CONDITION.md`.
