@@ -284,3 +284,27 @@ tal cual no cierra la coherencia de aclaramiento. Los lectores restantes y
 las dependencias ocultas del motor heredado siguen abiertos, en lugar de
 aumentar el numerador oficial por este experimento. La demostración estable
 se preserva.
+
+## Evidencia archivada y punto de reanudación
+
+El expediente se generó sobre el candidato limpio
+`3ef71c1e0ae93dc8359154aaf2fd3250dec9aa5e`, árbol
+`38d4462e00c67505f446a6000f15a57c595893cb`, con Python 3.12.16 y
+glibc 2.41 (no el intérprete ni la imagen de referencia de CI). El
+expediente lee la Enmienda 8 como `CERTIFIED`, digesto
+`ddb546186e49dccb7dc151c05d7e74e8cfae4b372fb32d94e7e82ca24ddfaf5b`.
+Es evidencia de desarrollo de ese candidato, no una nueva certificación
+integral ni una medición histórica sellada reescrita.
+
+Archivo: [PHASE18_GI_REVIEW_3ef71c1.json.gz](development_evidence/PHASE18_GI_REVIEW_3ef71c1.json.gz).
+SHA-256 del JSON descomprimido:
+`01da104e5191576ca14f2d9e9157b99d25704046740e468f649d0030d5a944ae`.
+SHA-256 del archivo comprimido:
+`60f5dc590a5a3c42d2e22765bb2773fd76972b1c74e834c1638df949e5c5d564`.
+Reproducción desde el commit consignado, sin sobrescribir este expediente.
+
+Verificación adicional: siete pruebas del R5 y los desenlaces R4 con
+las instantáneas ratificadas, todas verdes; 56/56 regresiones activas en
+el bloque del coordinador y el laboratorio. El numerador oficial de R2/R3
+no se cambia: aún es necesario integrar la ruta en la autoridad de la
+aplicación, no dar por sustituidos los otros dominios por estos recorridos.
