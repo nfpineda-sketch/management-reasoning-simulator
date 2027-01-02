@@ -631,7 +631,7 @@ PRESSURE_DOMAIN_SPEC = AuthorityDomainSpec(
     #   `NO_GRANT_MODULE_ROUTED` de **otro** dominio. Lo que lo protege ahora no es haberlo corregido, sino
     #   `test_grant_lineage_census.py`, que mide la regla: el pin del registro tiene que ser la versión que el propio
     #   módulo de la concesión declara viva.]*
-    grant_id="GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V14", grant_module_is_routed=True, live=True,
+    grant_id="GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V15", grant_module_is_routed=True, live=True,
     note=("the live development authority of GI pressure: `map` carries DERIVED_IN_DISPLAY inside the "
           "ownership contract and the commit derives it from the two pressures it writes"))
 PERFUSION_DOMAIN_SPEC = AuthorityDomainSpec(
@@ -643,7 +643,7 @@ PERFUSION_DOMAIN_SPEC = AuthorityDomainSpec(
     #   importar el módulo que publica esa concesión —hay una guarda textual que se lo prohíbe a todo módulo raíz
     #   de la aplicación, y por eso este comentario tampoco lo nombra—, así que el pin es un literal a propósito y
     #   lo que lo protege por regla es `test_grant_lineage_census.py`.]*
-    grant_id="GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V2", grant_module_is_routed=False, live=False,
+    grant_id="GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V3", grant_module_is_routed=False, live=False,
     note=("the capillary refill: its grant is PREPARED and NOT ACTIVE, no grant module is routed for it "
           "here, and no parameter snapshot for it has ever been approved"))
 #: The registry. A domain outside it is refused by name, which is what keeps this from being a widening.

@@ -399,6 +399,55 @@ GRANT_FINGERPRINT_V2 = "264f75ab2cf3ded01f8245800dc4a41055bc543a7e4f992d81661a3e
 
 GRANT_V2: Mapping[str, Any] = _freeze({**_BODY_V2, "fingerprint": fingerprint_of(_BODY_V2)})
 
+GRANT_ID_V3 = "GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V3"
+GRANT_VERSION_V3 = 3
+CORE_VERSION_V3 = "PHASE2_AMENDMENT_9"
+CORE_DIGEST_V3 = "49142180abd1d90bf5165261e6ff7c73b43fd55c5a85e2b87349aba8b1e52507"
+EARLIER_PRESSURE_GRANT_ID_V3 = "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V15"
+EARLIER_NE_GRANT_ID_V3 = "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V13"
+
+ACTIVATION_CONDITIONS_V3: tuple = _conditions_bound_to(CORE_VERSION_V3)
+_BODY_V3 = {
+    **{key: value for key, value in _BODY_V2.items()
+       if key not in ("grant_id", "grant_version", "core_lineage", "extends", "activation_conditions",
+                      "lineage_rebind", "decision_reference", "issued_on")},
+    "grant_id": GRANT_ID_V3, "grant_version": GRANT_VERSION_V3,
+    "core_lineage": {"version_id": CORE_VERSION_V3, "digest": CORE_DIGEST_V3,
+                     "certification_today": CORE_CERTIFICATION_TODAY},
+    "extends": {"pressure_grant_id": EARLIER_PRESSURE_GRANT_ID_V3,
+                "norepinephrine_grant_id": EARLIER_NE_GRANT_ID_V3,
+                "mutates_an_earlier_grant": False, "supersedes_an_earlier_grant": False,
+                "pressure_scope_unchanged": True},
+    "activation_conditions": tuple(dict(item) for item in ACTIVATION_CONDITIONS_V3),
+    "lineage_rebind": {
+        "of": GRANT_ID_V2, "kind": "PURE_LINEAGE_REBIND",
+        "from_core": {"version_id": CORE_VERSION_V2, "digest": CORE_DIGEST_V2},
+        "to_core": {"version_id": CORE_VERSION_V3, "digest": CORE_DIGEST_V3},
+        "lineage_members_crossed_without_a_rebind": ("PHASE2_AMENDMENT_9",),
+        "observable_unchanged": True, "cases_unchanged": True, "domain_unchanged": True,
+        "environments_unchanged": True, "window_unchanged": True, "reader_unchanged": True,
+        "policies_unchanged": True, "mental_status_gate_unchanged": True,
+        "perfusion_snapshot_still_unset": True, "new_calibration": False, "new_authority": False,
+        "status_unchanged": True, "activation_conditions_still_all_unsatisfied": True,
+        "mutates_the_earlier_version": False, "widens_what_is_granted": False,
+        "the_only_other_fields_that_moved": ("extends.pressure_grant_id", "extends.norepinephrine_grant_id",
+                                             "activation_conditions[CERTIFIED_ACTIVE_CORE_LINEAGE].what"),
+        "why_those_moved": ("las dos concesiones que ésta extendería se re-ligaron por la misma cadena de "
+                            "enmiendas, y la frase de la condición del linaje cita entre paréntesis al miembro que "
+                            "la concesión nombra: las tres se derivan del linaje y de nada más"),
+        "the_superseded_version_names_a_core_the_live_tree_no_longer_builds": GRANT_ID_V2,
+        "the_gate_certified_condition_is_untouched": True,
+        "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A9-01"},
+    "decision_reference": ("docs/COLA_DECISIONES_AI_ADVISOR.md FD-P9-01 a FD-P9-10 (el alcance, sin cambios) y "
+                           "FD-A9-01 (el núcleo común ganó PHASE2_AMENDMENT_9, así que la versión 3 liga el mismo "
+                           "alcance sobre él)"),
+    "issued_on": "2027-01-02",
+}
+#: La huella fijada del cuerpo de la versión 2. Igual que la de la 1: otro cuerpo sería otra versión.
+GRANT_FINGERPRINT_V3 = "15aa661bb3f23591d52f375ccb8172536f8505ecfe19ed4c225c2588bb9a57dd"
+
+GRANT_V3: Mapping[str, Any] = _freeze({**_BODY_V3, "fingerprint": fingerprint_of(_BODY_V3)})
+
 _SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     GRANT_ID: MappingProxyType({"version": GRANT_VERSION, "fingerprint": GRANT_FINGERPRINT,
                                 "status": STATUS_PREPARED, "snapshot_id": PERFUSION_SNAPSHOT_UNSET,
@@ -413,9 +462,14 @@ _SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                    "core": (CORE_VERSION_V2, CORE_DIGEST_V2),
                                    "earlier": (EARLIER_PRESSURE_GRANT_ID_V2, EARLIER_NE_GRANT_ID_V2),
                                    "rebinds": (GRANT_ID, (CORE_VERSION, CORE_DIGEST))}),
+    GRANT_ID_V3: MappingProxyType({"version": GRANT_VERSION_V3, "fingerprint": GRANT_FINGERPRINT_V3,
+                                   "status": STATUS_PREPARED, "snapshot_id": PERFUSION_SNAPSHOT_UNSET,
+                                   "core": (CORE_VERSION_V3, CORE_DIGEST_V3),
+                                   "earlier": (EARLIER_PRESSURE_GRANT_ID_V3, EARLIER_NE_GRANT_ID_V3),
+                                   "rebinds": (GRANT_ID_V2, (CORE_VERSION_V2, CORE_DIGEST_V2))}),
 })
 #: El registro: dos versiones, las dos preparadas y ninguna activa. Sólo lectura.
-REGISTERED_GRANTS: tuple = (GRANT, GRANT_V2)
+REGISTERED_GRANTS: tuple = (GRANT, GRANT_V2, GRANT_V3)
 GRANTS_BY_ID: Mapping[str, Mapping[str, Any]] = MappingProxyType({item["grant_id"]: item
                                                                   for item in REGISTERED_GRANTS})
 #: Las versiones que una posterior reemplazó. Una versión superada no se borra ni se edita: sigue registrada y
@@ -425,17 +479,20 @@ SUPERSEDED: Mapping[str, Mapping[str, str]] = MappingProxyType({
     GRANT_ID: MappingProxyType({"by": GRANT_ID_V2, "since": "2026-12-31",
                                 "why": "PURE_LINEAGE_REBIND_TO_PHASE2_AMENDMENT_8",
                                 "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A8-01"}),
+    GRANT_ID_V2: MappingProxyType({"by": GRANT_ID_V3, "since": "2027-01-02",
+                                  "why": "PURE_LINEAGE_REBIND_TO_PHASE2_AMENDMENT_9",
+                                  "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A9-01"}),
 })
-LIVE_GRANT_ID = GRANT_ID_V2
-LIVE_GRANT: Mapping[str, Any] = GRANT_V2
-LIVE_GRANT_FINGERPRINT = GRANT_FINGERPRINT_V2
+LIVE_GRANT_ID = GRANT_ID_V3
+LIVE_GRANT: Mapping[str, Any] = GRANT_V3
+LIVE_GRANT_FINGERPRINT = GRANT_FINGERPRINT_V3
 #: El miembro de linaje que la versión VIGENTE nombra. Quien necesite «el linaje de la concesión» lee esto y no una
 #: constante de versión: escribir `CORE_VERSION` para decir «el vigente» es exactamente el pin que envejece solo y que
 #: dejó esta concesión tres re-ligaciones atrás.
-LIVE_CORE_VERSION = CORE_VERSION_V2
-LIVE_CORE_DIGEST = CORE_DIGEST_V2
+LIVE_CORE_VERSION = CORE_VERSION_V3
+LIVE_CORE_DIGEST = CORE_DIGEST_V3
 #: Las ocho condiciones de la versión VIGENTE. Las de la versión 1 siguen en `ACTIVATION_CONDITIONS`, sin tocar.
-LIVE_ACTIVATION_CONDITIONS: tuple = ACTIVATION_CONDITIONS_V2
+LIVE_ACTIVATION_CONDITIONS: tuple = ACTIVATION_CONDITIONS_V3
 
 
 def registered_grant(grant_id: Any, fingerprint: Any = None) -> Mapping[str, Any] | None:

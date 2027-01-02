@@ -87,3 +87,12 @@ acepta autoridad real. La etapa no representa ventilación invasiva, bolsa,
 cambios de FiO2 durante soporte sin nueva entrada, interacción espontánea NIV,
 sedación ni reclutamiento. No se ha transferido la autoridad ordinaria completa,
 ni certificado A9, ni revisado clínicamente las magnitudes.
+
+El barrido específico de concesiones posterior a la fusión detectó que el
+registro de dominios aún nombraba presión V14, y el permiso de perfusión
+preparado todavía nombraba A8 y los dos predecesores. Se emite perfusión V3,
+con el mismo estado PREPARED_NOT_ACTIVE, las ocho condiciones y el snapshot
+UNSET; no se transfiere esa autoridad. Los pines del registro ahora nombran
+presión V15 y perfusión V3. Se registra FD-A9-01 como el mandato auténtico de
+este tramo (sin atribuir aprobación clínica). La última prueba de sucesión
+recorre todos los predecesores en vez de detenerse en la versión 1.

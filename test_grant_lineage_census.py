@@ -193,7 +193,8 @@ def test_b3_the_rule_would_have_caught_the_perfusion_omission_measured_on_its_ow
     # Y hoy resuelve, por la versión 2, que es un re-ligado puro de linaje de aquélla.
     resolved = gv.live(perfusion)
     assert resolved.id == perfusion.LIVE_GRANT_ID != perfusion.GRANT_ID
-    assert resolved.superseded == [perfusion.GRANT_ID]
+    assert resolved.superseded == list(gv.chain(perfusion)[:-1])
+    assert perfusion.GRANT_ID in resolved.superseded
 
 
 def test_b4_a_rebind_left_half_done_is_refused_too():
