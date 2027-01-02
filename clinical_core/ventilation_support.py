@@ -75,10 +75,18 @@ def after_settings(current, settings, *, acid_base_enabled):
             or not all(s.source.kind.value == "intervention" for s in relevant)):
         raise ValueError("ASSISTED_SUPPORT_AMBIGUOUS_AT_BOUNDARY")
     source = next(iter(sources))
-    if values == {ACTIVE: 0.0}:
+    stopping = values == {ACTIVE: 0.0}
+    if stopping:
         if current is None or current.source_key != source:
             raise ValueError("ASSISTED_SUPPORT_WITHDRAWAL_DOES_NOT_OWN_ACTIVE_SUPPORT")
-        return None
-    if set(values) != SETTINGS or values[ACTIVE] != 1.0:
+    elif set(values) != SETTINGS or values[ACTIVE] != 1.0:
         raise ValueError("ASSISTED_SUPPORT_REQUIRES_COMPLETE_SETTING_EVENT")
+    # The same event specifies FiO2, including withdrawal. Another oxygen
+    # source at this boundary would make the delivered gas indeterminate.
+    oxygen = [s for s in settings if s.setting == "fio2"]
+    if (len(oxygen) != 1 or oxygen[0].source.key != source or
+            not .21 <= oxygen[0].value <= 1.0):
+        raise ValueError("ASSISTED_SUPPORT_REQUIRES_UNAMBIGUOUS_FIO2")
+    if stopping:
+        return None
     return VentilationSupport(source, **{field: values[key] for key, field in FIELDS_BY_SETTING.items()})

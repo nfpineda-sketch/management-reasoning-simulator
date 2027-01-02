@@ -77,6 +77,17 @@ def test_closes_on_unknown_or_conflicting_settings():
         after_settings(current, [SettingChange("assisted_active", 0, src, 7, "stop")], acid_base_enabled=True)
     with pytest.raises(ValueError, match="COMPLETE"):
         after_settings(None, [SettingChange("assisted_active", 1, src, 7, "start")], acid_base_enabled=True)
+    from clinical_core.ventilation_support import ACTIVE, FIELDS_BY_SETTING
+    actual = witness()
+    full = [SettingChange(ACTIVE, 1, actual.source, 6, "start")] + [
+        SettingChange(key, getattr(actual, field), actual.source, 6, "support")
+        for key, field in FIELDS_BY_SETTING.items()]
+    with pytest.raises(ValueError, match="UNAMBIGUOUS_FIO2"):
+        after_settings(None, full, acid_base_enabled=True)
+    with pytest.raises(ValueError, match="UNAMBIGUOUS_FIO2"):
+        after_settings(None, full + [SettingChange("fio2", .6, src, 6, "conflict")], acid_base_enabled=True)
+    with pytest.raises(ValueError, match="UNAMBIGUOUS_FIO2"):
+        after_settings(current, [SettingChange(ACTIVE, 0, actual.source, 13, "stop")], acid_base_enabled=True)
     anchors, disease, profile = data(GiHaemorrhageAdapter.cases[0], acid=False)
     with pytest.raises(ValueError, match="REQUIRES_ACID_BASE"):
         run(anchors, (*disease, witness()), 6, profile)
