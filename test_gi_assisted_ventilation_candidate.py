@@ -91,3 +91,39 @@ def test_closes_on_unknown_or_conflicting_settings():
     anchors, disease, profile = data(GiHaemorrhageAdapter.cases[0], acid=False)
     with pytest.raises(ValueError, match="REQUIRES_ACID_BASE"):
         run(anchors, (*disease, witness()), 6, profile)
+
+
+def test_actual_niv_execution_receipts_can_drive_explicit_offline_candidate():
+    from copy import deepcopy
+    from pilot_acceptance import Encounter
+    from runtime_shadow_families import assisted_ventilation_from_receipts
+    from clinical_core.ventilation_support import FIELDS
+
+    e = Encounter("gi_bleed_57m")
+    first = e.order("Start BiPAP 12/6 with FiO2 60%. Reassess in 5 minutes.")
+    active = deepcopy(e.state["treatments"]["active_orders"]["niv"])
+    last = e.order("Stop BiPAP. Reassess in 2 minutes.")
+    order_id = first["orders"][0]["order_id"]
+    values = {"order_id": order_id, **{k: getattr(witness(), k) for k in FIELDS}}
+    contributor = assisted_ventilation_from_receipts(
+        first, active, values, stop_entry=last, stop_target_order_id=order_id,
+        post_stop_fio2=.21)
+    assert contributor.start_minute == first["orders"][0]["executed_at_min"] == 0
+    assert contributor.stop_minute == last["orders"][0]["executed_at_min"] == 5
+    anchors, disease, profile = data("gi_bleed_57m")
+    course = run(anchors, (*disease, contributor), 7, profile)
+    assert course.states[0].assisted_support is None
+    assert course.states[1].assisted_support.source_key == "intervention:" + order_id
+    assert course.states[5].fio2 == .60
+    assert course.states[6].assisted_support is None and course.states[6].fio2 == .21
+    # Pressure alone, a held receipt, ambiguous FiO2 and unlinked withdrawal
+    # never create a support contributor.
+    with pytest.raises(ValueError, match="BOUND_DELIVERED_WITNESS"):
+        assisted_ventilation_from_receipts(first, active, {"order_id": order_id})
+    with pytest.raises(ValueError, match="EXPLICIT_FIO2"):
+        assisted_ventilation_from_receipts(first, {**active, "fio2_assumed": True}, values)
+    with pytest.raises(ValueError, match="NOT_EXECUTED"):
+        assisted_ventilation_from_receipts({**first, "executed": False}, active, values)
+    with pytest.raises(ValueError, match="TARGET_MISMATCH"):
+        assisted_ventilation_from_receipts(first, active, values, stop_entry=last,
+                                           stop_target_order_id="wrong", post_stop_fio2=.21)

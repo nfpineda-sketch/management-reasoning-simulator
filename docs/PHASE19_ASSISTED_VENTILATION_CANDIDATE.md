@@ -42,3 +42,18 @@ Falta anclar entradas identificables en casos del banco, sucesión formal y
 reversión de etapa, re-ligado y certificación, y cableado de los recibos
 ejecutados con datos suficientes. Sin eso, la aplicación conserva el rechazo
 explícito de ventilación asistida. No aprobación clínica/educativa.
+
+### Recibos reales, puente de prueba fuera de la aplicación
+
+El arnés ejecuta el lector/ordenador real de GI para una orden de NIV y su
+retiro. El puente offline exige una única orden realmente ejecutada, con
+identificador de ledger y recibo coincidentes, y FiO2 no asumida. Los datos
+entregados del testigo sintético deben indicar exactamente el identificador
+de la orden; no se deducen de IPAP/EPAP. La retirada es otro recibo ejecutado
+con identidad de destino explícita y FiO2 posterior explícita. En el curso
+común el soporte aparece al minuto 1 (orden ejecutada al minuto 0) y cesa al
+6 (retiro al 5), con las fuentes registradas. Los controles rechazan una
+mera prescripción, FiO2 asumida, orden no ejecutada y retiro sin destino
+correcto. Seis pruebas focalizadas pasan. La ruta ordinaria no llama este
+puente: el núcleo sigue sin sucesión formal/certificación y faltan entradas
+fisiológicas de soporte del banco. No se activa el tratamiento por defecto.

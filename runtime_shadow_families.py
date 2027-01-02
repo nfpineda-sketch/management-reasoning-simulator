@@ -4365,3 +4365,54 @@ def work_of_breathing_witness_from_runner(runner: "ShadowPhysiologyRunner | None
         out["refused"] = ("the run was rebuilt but no minute produced a support-independent word"
                           if dependent else "the run was rebuilt but none of its minutes published a volume")
     return out
+
+
+def assisted_ventilation_from_receipts(start_entry, active_order, delivered, *, stop_entry=None,
+                                       post_stop_fio2=None, stop_target_order_id=None):
+    """Offline bridge probe for the unsealed support proposal, NOT a live mapper.
+
+    Only a unique executed NIV receipt and its ledger order are admitted.
+    Delivered breaths/pressure gradients are independent explicit research
+    inputs, bound to that exact order. Neither IPAP nor EPAP supplies them.
+    The optional withdrawal is another executed receipt linked to the start.
+    """
+    from clinical_core.interventions.assisted_ventilation import AssistedVentilation
+    from clinical_core.ventilation_support import FIELDS
+
+    def receipt(entry, operation):
+        if entry.get("executed") is not True or entry.get("ledger_problems"):
+            raise ValueError("ASSISTED_RECEIPT_NOT_EXECUTED")
+        receipts = entry.get("action_summaries", ())
+        if len(receipts) != 1 or receipts[0].get("type") != "niv" or receipts[0].get("operation") != operation:
+            raise ValueError("ASSISTED_RECEIPT_NOT_UNIQUE_NIV")
+        record = receipts[0]
+        orders = [o for o in entry.get("orders", ()) if o.get("class") == "niv"]
+        if (len(orders) != 1 or orders[0].get("fate") != "EXECUTED"
+                or orders[0].get("reason") != record.get("label")
+                or type(orders[0].get("executed_at_min")) is not int
+                or not orders[0].get("order_id")):
+            raise ValueError("ASSISTED_RECEIPT_LEDGER_MISMATCH")
+        return record, orders[0]
+
+    record, order = receipt(start_entry, "start")
+    identity = order["order_id"]
+    if (active_order.get("type") != "niv" or active_order.get("operation") != "start"
+            or active_order.get("fio2_assumed") or "assumed" in str(record.get("label")).lower()
+            or active_order.get("fio2_percent") != record.get("fio2_percent")
+            or type(record.get("fio2_percent")) not in (int, float)):
+        raise ValueError("ASSISTED_RECEIPT_REQUIRES_EXPLICIT_FIO2")
+    if (set(delivered) != {"order_id", *FIELDS} or delivered["order_id"] != identity):
+        raise ValueError("ASSISTED_RECEIPT_REQUIRES_BOUND_DELIVERED_WITNESS")
+    if stop_entry is None:
+        if stop_target_order_id is not None or post_stop_fio2 is not None:
+            raise ValueError("ASSISTED_RECEIPT_WITHDRAWAL_NOT_EXECUTED")
+        stop = None
+    else:
+        stop_record, stop_order = receipt(stop_entry, "stop")
+        if (stop_target_order_id != identity or stop_order["order_id"] == identity
+                or stop_record.get("mode") != record.get("mode")):
+            raise ValueError("ASSISTED_RECEIPT_WITHDRAWAL_TARGET_MISMATCH")
+        stop = stop_order["executed_at_min"]
+    return AssistedVentilation(identity, order["executed_at_min"], record["fio2_percent"] / 100,
+                               **{name: delivered[name] for name in FIELDS},
+                               stop_minute=stop, post_stop_fio2=post_stop_fio2)
