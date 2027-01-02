@@ -10,7 +10,7 @@ from copy import deepcopy
 import math
 
 from family_engine import MENTAL_RECOVERY, _perfusion_is_recovered
-from laboratory_route import collection, minute_hb
+from laboratory_route import collection, minute_hb, surface
 
 
 def recovery_reading(derived):
@@ -39,6 +39,7 @@ class CoreHbMinutePort:
         self.course = None
         self.derived = None
         self.readings = []
+        self.surface_readings = []
 
     def _course(self, candidate, parsed, summaries, requested_until):
         minute = candidate["sim_time"]
@@ -108,7 +109,34 @@ class CoreHbMinutePort:
                               "source": "COMMON_CORE_DEVELOPMENT",
                               "legacy_hb_calculated": False, "recovery_input": recovery})
 
+    def publish_surface(self, candidate, parsed, summaries, requested_until):
+        now = candidate["sim_time"]
+        # After a minute, publish the very boundary already consumed by the
+        # minute port. Zero-minute actions still require an exact snapshot.
+        if not self.readings or self.readings[-1]["end_minute"] != now:
+            self._course(candidate, parsed, summaries, requested_until)
+        reading = surface.core_readings(self.derived[now].to_dict())
+        digest = self.course.states[now].digest()
+        surface.surface(candidate, reading)
+        expected = {"sbp": reading["sbp"], "dbp": reading["dbp"],
+                    "map": reading["map"], "crt": reading["crt_s"]}
+        if any(candidate["observable"].get(k) != v for k, v in expected.items()):
+            raise collection.CollectionRefused("GI_CORE_SURFACE_CHANGED")
+        self.surface_readings.append({"minute": now, "state_digest": digest,
+                                      "fields": reading, "source": "COMMON_CORE_DEVELOPMENT"})
+
     def reconcile(self, final_course, end_minute, state):
+        if self.surface_readings:
+            derived_surface = final_course.derived()
+            for receipt in self.surface_readings:
+                minute = receipt["minute"]
+                if (final_course.states[minute].digest() != receipt["state_digest"]
+                        or surface.core_readings(derived_surface[minute].to_dict()) != receipt["fields"]):
+                    raise collection.CollectionRefused("GI_CORE_SURFACE_DISAGREES_WITH_REPLAY")
+            final = self.surface_readings[-1]["fields"]
+            if any(state["observable"].get(k) != final[v] for k, v in
+                   (("sbp", "sbp"), ("dbp", "dbp"), ("map", "map"), ("crt", "crt_s"))):
+                raise collection.CollectionRefused("GI_CORE_SURFACE_CHANGED")
         if not self.readings:
             return
         if (self.readings[0]["start_minute"] != self.before["sim_time"]

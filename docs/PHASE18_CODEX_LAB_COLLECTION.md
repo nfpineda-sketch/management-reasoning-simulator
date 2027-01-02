@@ -546,3 +546,46 @@ conjunción de recuperación y el contador final sigue en cero. Esto demuestra
 el cableado y su procedencia, no demuestra recuperación positiva en estos
 dos cursos. El control positivo independiente modifica sólo la entrada
 del predicado para comprobar que el lector no es vacuo.
+
+### Decimocuarto avance: sustitución efectiva de presión y relleno en el encuentro
+
+El modo docente explícito usa ahora una proyección GI de `_surface` que
+recibe del núcleo las cuatro cantidades `sbp`, `dbp`, `map` y
+`crt_s`. No ejecuta la superficie sellada para después sobreescribirla,
+no calcula la presión a partir de circulación, vasopresores o sedación
+heredados, no recalcula PAM desde sistólica y diastólica redondeadas y
+no recorta el relleno. Los valores reales del núcleo quedan disponibles
+para los lectores del encuentro antes de que el reloj compruebe los
+eventos y el retorno; el panel docente sigue formateando su propio
+lector. Los otros mecanismos, incluido el cálculo heredado de FC, FR,
+carga respiratoria, SpO₂, palabras de consciencia y entrega oculta,
+mantienen sus lectores anteriores. Las etiquetas de perfusión se derivan
+del relleno exacto por la regla existente, no son una adopción clínica
+nueva. No se retiran todavía esos mecanismos.
+
+La regla de alcance es explícita: una ausencia de lectura o conflicto
+pulso/arresto rehúsa la operación, sin pintar un valor ni inventar
+una muerte. Cada minuto, incluida una actualización de superficie sin
+tiempo transcurrido, guarda el digesto y las cuatro lecturas. El final
+asentado debe reproducirlos exactamente; el estado del encuentro no
+puede alterarlos tras esa lectura. Los controles negativos sustituyen
+una PAM y comprueban que el turno completo no se publica. La comparación
+sintáctica mantiene la proyección GI de la superficie fuera de los
+puntos de sustitución explícitos. La prueba de ambos pacientes envenena
+tanto el minuto como la superficie anteriores: el camino estricto
+sigue funcionando por los puertos de desarrollo.
+
+Evidencia de la sucesión anterior: la verificación de pantalla ampliada,
+sobre el candidato decimotercero, cerró 3/3 pruebas, incluidos los dos
+encuentros de 240 min con archivo. Los archivos del candidato de Hb
+previo también contienen 480/480 coincidencias de digestos; el primer
+test del archivo había desplazado la enumeración una posición suponiendo
+incorrectamente que las filas visibles empezaban en cero. Corregida la
+comparación por identidad de minuto, no por posición.
+
+El código del núcleo y la demostración estable no se modifican. Las
+pruebas largas del nuevo candidato se contabilizan sólo al terminar.
+Una orden ordinaria de monitorización aún rehúsa por el hueco de mapeo
+`monitoring`; queda registrado aunque el código sellado declara que
+el monitor observa y no trata. No se elimina esa guarda para simular
+una integración completa.

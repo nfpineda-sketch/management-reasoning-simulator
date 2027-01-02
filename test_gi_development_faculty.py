@@ -86,6 +86,8 @@ def test_real_application_gi_core_mode_reaches_240_and_stores_evidence(monkeypat
         raise AssertionError("strict application route ran legacy minute")
     monkeypatch.setattr(successor, "_minute", old_minute)
     monkeypatch.setattr(family_engine, "_minute", old_minute)
+    monkeypatch.setattr(successor, "_surface", old_minute)
+    monkeypatch.setattr(family_engine, "_surface", old_minute)
     app = _application(monkeypatch, tmp_path)
     app.run()
     assert not app.exception
@@ -128,6 +130,12 @@ def test_real_application_gi_core_mode_reaches_240_and_stores_evidence(monkeypat
     assert receipts[-1]["end_hb"] == session.enc.state["family_state"]["hemoglobin"]
     by_minute = {m["minute"]: m["state_digest"] for m in saved["minutes"]}
     assert all(by_minute[r["end_minute"]] == r["end_digest"] for r in receipts)
+    surfaces = saved["development_gi_route"]["core_surface_minutes"]
+    assert [r["minute"] for r in surfaces] == list(range(1, 241))
+    assert all(by_minute[r["minute"]] == r["state_digest"] for r in surfaces)
+    assert {k: session.enc.state["observable"][k] for k in ("sbp", "dbp", "map", "crt")} == {
+        k: surfaces[-1]["fields"][v] for k,v in
+        (("sbp","sbp"),("dbp","dbp"),("map","map"),("crt","crt_s"))}
 
 
 def test_real_application_denies_resident_and_substitution_flag(monkeypatch, tmp_path):

@@ -31,10 +31,20 @@ def test_only_explicit_ports_change_the_sealed_turn_coordinator():
     assert ast.unparse(loop.body[0]) == "if before_minute is not None:\n    before_minute(candidate, parsed, summaries)"
     loop.body.pop(0)
     minute_port, = [n for n in loop.body if isinstance(n, ast.If)
-                    and ast.unparse(n.test) == "core_minute is None"]
+                    and ast.unparse(n.test) == "core_minute is None"
+                    and ast.unparse(n.body[0]) == "_minute(candidate)"]
     assert ast.unparse(minute_port) == ("if core_minute is None:\n    _minute(candidate)\n"
                                         "else:\n    core_minute.advance(candidate, parsed, summaries, requested_until)")
     loop.body[loop.body.index(minute_port)] = minute_port.body[0]
+    surface_port, = [n for n in loop.body if isinstance(n, ast.If)
+                     and ast.unparse(n.test) == "core_minute is None"]
+    assert ast.unparse(surface_port) == ("if core_minute is None:\n    _surface(candidate)\n"
+                                         "else:\n    core_minute.publish_surface(candidate, parsed, summaries, requested_until)")
+    loop.body[loop.body.index(surface_port)] = surface_port.body[0]
+    zero = next(n for n in new.body if isinstance(n, ast.If)
+                and ast.unparse(n.test).startswith("elapsed == 0"))
+    assert ast.dump(zero.body[0], include_attributes=False) == ast.dump(surface_port, include_attributes=False)
+    zero.body = surface_port.body
     # The only new scheduling steps are the declared optional port: register
     # before the initial result releases, and read after a result could arrive.
     port_nodes = [n for n in new.body if isinstance(n, ast.If)
@@ -140,3 +150,65 @@ def test_hb_successor_keeps_gi_projection_except_explicit_core_readings():
     assert all(isinstance(n, ast.If) for n in new.body[1:5])
     assert ast.dump(ast.parse(old_text), include_attributes=False) == ast.dump(
         ast.Module(body=new.body[5:], type_ignores=[]), include_attributes=False)
+
+
+def test_surface_successor_reads_pressure_and_refill_once_without_legacy_calculation():
+    from laboratory_route import surface
+    tree = ast.parse(inspect.getsource(surface.surface))
+    for name, key in (("sbp", "sbp"), ("dbp", "dbp"), ("crt", "crt_s")):
+        stores = [n for n in ast.walk(tree) if isinstance(n, ast.Name)
+                  and n.id == name and isinstance(n.ctx, ast.Store)]
+        assert len(stores) == 1
+        node, = [n for n in ast.walk(tree) if isinstance(n, ast.Assign)
+                 and any(isinstance(t, ast.Name) and t.id == name for t in n.targets)]
+        assert ast.unparse(node.value) == f"readings[{key!r}]"
+    writes, = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
+               and ast.unparse(n.func) == "o.update"]
+    items = {k.arg: ast.unparse(k.value) for k in writes.keywords}
+    assert {k: items[k] for k in ("sbp", "dbp", "map", "crt")} == {
+        "sbp": "sbp", "dbp": "dbp", "map": "readings['map']", "crt": "crt"}
+    forbidden = {"_surface", "_nitro_equivalent", "infusion_pressure_cost"}
+    assert not forbidden.intersection(n.id for n in ast.walk(tree) if isinstance(n, ast.Name))
+
+
+def test_surface_successor_is_sealed_gi_projection_with_only_declared_domain_changes():
+    from laboratory_route import surface
+    old = ast.parse(inspect.getsource(predecessor._surface)).body[0]
+    new = ast.parse(inspect.getsource(surface.surface)).body[0]
+    projected = []
+    for node in old.body:
+        if isinstance(node, ast.If) and ast.unparse(node.test) in (
+                "family == 'pulmonary_edema'", "family == 'hypoglycemia'"):
+            while ast.unparse(node.test) != "family == 'gi_bleed'":
+                node, = node.orelse
+                assert isinstance(node, ast.If)
+            projected.extend(node.body)
+        else:
+            projected.append(node)
+    # The four inherited terminal/bradycardia branches are not allowed to
+    # overwrite a core value. Pulse disagreement is explicitly refused.
+    terminal = {"f.get('arrest_at') is not None", "f.get('surface_arrest')",
+                "f.get('vf_at') is not None", "family == 'bradycardia'"}
+    found = [n for n in projected if isinstance(n, ast.If) and ast.unparse(n.test) in terminal]
+    assert {ast.unparse(n.test) for n in found} == terminal
+    text = ast.unparse(ast.Module(body=[n for n in projected if n not in found], type_ignores=[]))
+    changes = {
+        "sbp = float(base.get('sbp', 110)) - (circulation - 1) * 45": "sbp = readings['sbp']",
+        "dbp = float(base.get('dbp', 70)) - (circulation - 1) * 25": "dbp = readings['dbp']",
+        "if family != 'pulmonary_edema':\n    sbp -= min(45, _nitro_equivalent(f) * 0.3)\n    dbp -= min(25, _nitro_equivalent(f) * 0.15)\n": "",
+        "from weight_based_doses import effect_weight\nsedation_drop = airway_pharmacology.infusion_pressure_cost(f, effect_weight(state), weight_rules_apply(state))\nsbp -= sedation_drop\ndbp -= sedation_drop * 0.6\n": "",
+        "morphine_drop = float(f.get('morphine_preload_drop') or 0)\nsbp -= morphine_drop\ndbp -= morphine_drop * 0.6\n": "",
+        "inotrope_sbp, inotrope_hr = inotrope_support.surface(state)\nsbp += inotrope_sbp\ndbp += inotrope_sbp * 0.6": "_, inotrope_hr = inotrope_support.surface(state)",
+        "vasopressor_boost = min(35, f['norepinephrine'] * 1.5)\n": "",
+        "vasopressor_boost += min(EPINEPHRINE['max_sbp'], EPINEPHRINE['sbp_per_mcg_min'] * equivalent)\n": "",
+        "sbp += vasopressor_boost - float(f.get('sedation_bp_drop') or 0)\ndbp += vasopressor_boost * 0.7 - float(f.get('sedation_bp_drop') or 0) * 0.6\n": "",
+        "crt = _clamp(float(base.get('crt') or 2) + (circulation - 1) * 4, 2, 8)": "crt = readings['crt_s']",
+        "sbp = int(round(_clamp(sbp, 50, 240)))\ndbp = int(round(_clamp(dbp, 25, min(140, sbp - 15))))\n": "",
+        "map=int(round((sbp + 2 * dbp) / 3))": "map=readings['map']",
+        "crt=round(crt, 1)": "crt=crt",
+    }
+    for before, after in changes.items():
+        assert text.count(before) == 1, before
+        text = text.replace(before, after)
+    assert ast.dump(ast.parse(text), include_attributes=False) == ast.dump(
+        ast.Module(body=new.body[3:], type_ignores=[]), include_attributes=False)

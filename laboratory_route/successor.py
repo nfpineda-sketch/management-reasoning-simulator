@@ -115,7 +115,10 @@ def execute(state, parsed, *, collector, release_due_orders, before_minute=None,
         else:
             core_minute.advance(candidate, parsed, summaries, requested_until)
         candidate["sim_time"] = int(candidate.get("sim_time", 0)) + 1
-        _surface(candidate)
+        if core_minute is None:
+            _surface(candidate)
+        else:
+            core_minute.publish_surface(candidate, parsed, summaries, requested_until)
         _discharge_return(candidate)
         for summary in due.pop(candidate["sim_time"], []):
             summaries.append(_release_diagnostic(candidate, summary, candidate["sim_time"]))
@@ -152,7 +155,10 @@ def execute(state, parsed, *, collector, release_due_orders, before_minute=None,
     summaries.extend(candidate.get("family_state", {}).pop("procedure_events", []))
     candidate.get("family_state", {}).pop("endoscopy_deferral_reported", None)
     if elapsed == 0 and summaries and any(s.get("type") not in {"consult", "reperfusion_referral", "disposition", "diagnostic", "procedure", STUDY_NOT_PERFORMED} for s in summaries):
-        _surface(candidate)
+        if core_minute is None:
+            _surface(candidate)
+        else:
+            core_minute.publish_surface(candidate, parsed, summaries, requested_until)
     state.clear()
     state.update(candidate)
     return {"executed": True, "clarification": None, "action_summaries": summaries, "reassess_delay": reassess,
@@ -187,7 +193,10 @@ def advance_activity(state, minutes, *, label="", release_due_orders, before_min
         else:
             core_minute.advance(candidate, None, summaries, requested_until)
         candidate["sim_time"] = int(candidate.get("sim_time", 0)) + 1
-        _surface(candidate)
+        if core_minute is None:
+            _surface(candidate)
+        else:
+            core_minute.publish_surface(candidate, None, summaries, requested_until)
         _discharge_return(candidate)
         arrived = _release_due_diagnostics(candidate, candidate["sim_time"])
         summaries.extend(arrived)

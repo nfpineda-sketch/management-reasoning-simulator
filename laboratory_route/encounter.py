@@ -300,6 +300,9 @@ class DevelopmentEncounter:
             if self.core_hb_minute:
                 check["prior_state_hb"] = check.pop("legacy_hb")
                 check["prior_state_hb_source"] = "COMMON_CORE_DEVELOPMENT"
+                if candidate["sim_time"] > 0:
+                    check["prior_state_sbp"] = check.pop("legacy_sbp")
+                    check["prior_state_sbp_source"] = "COMMON_CORE_DEVELOPMENT"
             source_checks.append(check)
 
         try:
@@ -379,7 +382,7 @@ class DevelopmentEncounter:
                          and record["released_result"] == proof["sample_result"]
                          and record["released_at_min"] <= proof["executed_at_min"] <= working.minute,
                          "HELD_RELEASE_NOT_RECONCILED_WITH_SPECIMEN_JOURNAL")
-            if source_checks or (core_minute is not None and core_minute.readings):
+            if source_checks or (core_minute is not None and (core_minute.readings or core_minute.surface_readings)):
                 # A provisional in-turn replay may NEVER get a different
                 # physiological state from the final receipt-driven replay.
                 # If the partial action history was insufficient, roll back
@@ -395,6 +398,7 @@ class DevelopmentEncounter:
                 if core_minute is not None:
                     core_minute.reconcile(final_course, working.minute, working.state)
                     entry["development_hb_minutes"] = deepcopy(core_minute.readings)
+                    entry["development_core_surface"] = deepcopy(core_minute.surface_readings)
             # Availability is not proof of cognition: do not write a known-at
             # minute. Record only what could actually be read at this decision.
             entry["development_laboratory"] = {
