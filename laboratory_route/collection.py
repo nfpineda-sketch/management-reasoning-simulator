@@ -9,6 +9,7 @@ measurements never call the original collector, even on failure.
 from __future__ import annotations
 
 from copy import deepcopy
+import math
 from typing import Any, Mapping
 
 import laboratory_route as route
@@ -289,6 +290,17 @@ def collect(state: dict, diagnostic: str, duration: int, *, session: Any,
             candidate = gi_development_read("venous_gas_minute", core_state, session.runner.anchors,
                                           session.runner.profile, derived, pair)
             gas, transport = candidate["values"], candidate["transport"]
+            # The three acid-base quantities are a single panel, not
+            # independently optional observations. Reject it before writing
+            # any specimen if the core transport reader cannot supply one.
+            # Base excess remains explicitly unmodeled.
+            for required in ("ph", "pco2_mm_hg", "bicarbonate_mmol_l", "lactate_mmol_l"):
+                v = gas.get(required)
+                if (isinstance(v, bool) or not isinstance(v, (int, float))
+                        or not math.isfinite(v) or v <= 0):
+                    raise CollectionRefused(f"GI_VENOUS_GAS_WITNESS_UNAVAILABLE: {required}")
+        except CollectionRefused:
+            raise
         except Exception as exc:
             raise CollectionRefused("GI_VENOUS_GAS_WITNESS_UNAVAILABLE") from exc
         value = gas[field]

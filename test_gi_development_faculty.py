@@ -1,5 +1,6 @@
 """The successor can be exercised in the actual faculty lab presentation."""
 import pytest
+from test_gi_ordinary_development import gi_ordinary_preview_fixture  # noqa: F401 (explicit preview fixture)
 from pathlib import Path
 from copy import deepcopy
 

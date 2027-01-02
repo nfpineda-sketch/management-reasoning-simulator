@@ -55,15 +55,27 @@ def entry():
     return found[0]
 
 
+@pytest.fixture
+def _eighth_amendment_tree():
+    """A8's historical source proofs read its composed tree, not a successor's bytes."""
+    from test_core_stage import NEWEST as newest
+    with pytest.MonkeyPatch.context() as patch:
+        if newest.REVISION != "PHASE2_AMENDMENT_8":
+            newest.amendment_8_tree(patch)
+        ev.core_lineage_cache_clear()
+        yield
+        ev.core_lineage_cache_clear()
+
+
 # -- A. la etapa está abierta y dice lo que es -----------------------------------------------------------------
-def test_a1_la_etapa_esta_en_el_linaje_con_su_registro_y_su_predecesora():
+def test_a1_la_etapa_esta_en_el_linaje_con_su_registro_y_su_predecesora(_eighth_amendment_tree):
     entrada = entry()
     assert entrada.parent == "PHASE2_AMENDMENT_7" and entrada.reversal == "clinical_core.amendment_8"
     assert entrada.record == "docs/revision/PHASE2_AMENDMENT_8.json" and RECORD.exists()
     assert entrada.digest == a8.amended_core_digest_now() == record()["amended"]["core_digest"]
 
 
-def test_a2_el_estado_se_lee_del_registro_y_dice_candidate():
+def test_a2_el_estado_se_lee_del_registro_y_dice_candidate(_eighth_amendment_tree):
     """El estado NO es una constante de este archivo: sale del registro, que es lo que la compuerta lee.
 
     *[2027-01-01, `TD-2550`: **INVERTIDA**, no borrada.]* El apartado 4 del mandato del 2026-12-31 autorizó la
@@ -267,14 +279,14 @@ def test_c2_la_etapa_es_inerte_ningun_modulo_del_nucleo_la_importa():
 
 
 # -- D. el linaje sigue reconstruyendo --------------------------------------------------------------------------
-def test_d1_la_septima_se_reconstruye_byte_a_byte_y_su_digesto_recomputa():
+def test_d1_la_septima_se_reconstruye_byte_a_byte_y_su_digesto_recomputa(_eighth_amendment_tree):
     assert all(a8.proofs().values()), a8.proofs()
     assert a8.amendment_7_digest_now() == a8.AMENDMENT_7_DIGEST
     dicho = a8.amendment_7_verifies()
     assert dicho["verifies"] is True and dicho["member"] == "PHASE2_AMENDMENT_7"
 
 
-def test_d2_el_cierre_y_las_seis_anteriores_recomputan_a_traves_de_esta_etapa():
+def test_d2_el_cierre_y_las_seis_anteriores_recomputan_a_traves_de_esta_etapa(_eighth_amendment_tree):
     cierre = a8.historical_closure_verifies()
     assert cierre["reversal_proven"] and cierre["closure_digest_recomputes"] and cierre["common_untouched"]
     assert a8.historical_closure_digest_now() == rs.PHASE2_DIGEST
@@ -286,7 +298,7 @@ def test_d2_el_cierre_y_las_seis_anteriores_recomputan_a_traves_de_esta_etapa():
     assert a8.amendment_1_verifies()["digest_recomputes"] is True
 
 
-def test_d3_cada_archivo_declarado_se_revierte_byte_a_byte_y_vuelve_a_su_texto_vivo():
+def test_d3_cada_archivo_declarado_se_revierte_byte_a_byte_y_vuelve_a_su_texto_vivo(_eighth_amendment_tree):
     """Las dos direcciones: el texto revertido es EXACTAMENTE el de la séptima, y el vivo vuelve intacto."""
     import hashlib
     for relativa, esperado in sorted(a8.CORE_AT_AMENDMENT_7_PHYSICS.items()):
@@ -297,7 +309,7 @@ def test_d3_cada_archivo_declarado_se_revierte_byte_a_byte_y_vuelve_a_su_texto_v
         assert a8._live(relativa) == vivo, f"{relativa}: leer el revertido no tocó el archivo vivo"
 
 
-def test_d4_control_negativo_alterar_una_fuente_del_nucleo_sigue_siendo_detectable():
+def test_d4_control_negativo_alterar_una_fuente_del_nucleo_sigue_siendo_detectable(_eighth_amendment_tree):
     """Si la reconstrucción no mordiera, los verdes de arriba no dirían nada."""
     import hashlib
     relativa = "clinical_core/derived.py"
@@ -314,7 +326,7 @@ def test_d4_control_negativo_alterar_una_fuente_del_nucleo_sigue_siendo_detectab
     assert a8.proofs()[relativa] is True, "y el archivo vivo sigue intacto"
 
 
-def test_d5_verificar_el_linaje_no_escribe_nada_en_el_nucleo():
+def test_d5_verificar_el_linaje_no_escribe_nada_en_el_nucleo(_eighth_amendment_tree):
     import hashlib
     antes = {ruta: hashlib.sha256(ruta.read_bytes()).hexdigest()
              for ruta in sorted((ROOT / "clinical_core").rglob("*.py"))}
@@ -327,12 +339,15 @@ def test_d5_verificar_el_linaje_no_escribe_nada_en_el_nucleo():
 
 
 # -- E. el registro dice lo que la etapa declara ------------------------------------------------------------------
-def test_e1_el_registro_no_reclama_nada_que_la_etapa_no_haga():
+def test_e1_el_registro_no_reclama_nada_que_la_etapa_no_haga(_eighth_amendment_tree):
     guardado = record()
     assert guardado["amendment"] == "PHASE2_AMENDMENT_8"
     assert guardado["predecessor_amendment"] == "PHASE2_AMENDMENT_7"
     assert guardado["amended"]["clinical_core_modules"] == len(a8.live_core_sources()) == 156
-    assert sorted(guardado["amended"]["added_sources"]) == sorted(a8.OWN)
+    from test_core_stage import own_of_stages_after
+    expected_own = tuple(guardado["amended"]["added_sources"])
+    assert tuple(a8.OWN[:len(expected_own)]) == expected_own
+    assert tuple(a8.OWN[len(expected_own):]) == own_of_stages_after("PHASE2_AMENDMENT_8")
     assert sorted(guardado["amended"]["changed_sources"]) == sorted(a8.REVERSAL)
     assert guardado["reversal_proved"] == a8.proofs() and all(guardado["reversal_proved"].values())
     for no_reclamado in ("certificacion tecnica", "validacion clinica", "validacion educativa", "magnitud aprobada"):
@@ -366,15 +381,15 @@ def test_e3_las_tres_concesiones_se_religaron_por_linaje_puro():
     import runtime_ne_grant as ne
     import runtime_pressure_grant as pg
     digesto = entry().digest
-    assert pg.LIVE_GRANT_ID == "GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V14"
-    assert dict(pg.LIVE_GRANT["core_lineage"]) == {"version_id": "PHASE2_AMENDMENT_8", "digest": digesto}
-    assert pg.LIVE_GRANT["lineage_rebind"]["kind"] == "LINEAGE_REBIND_ONLY"
-    assert pg.LIVE_GRANT["lineage_rebind"]["new_authority"] is False
-    assert pg.LIVE_GRANT["lineage_rebind"]["new_calibration"] is False
-    assert ne.LIVE_GRANT_ID == "GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V12"
-    assert dict(ne.live_grant()["core_lineage"]) == {"version_id": "PHASE2_AMENDMENT_8", "digest": digesto}
-    assert ne.live_grant()["lineage_rebind"]["kind"] == "PURE_LINEAGE_REBIND"
-    assert ne.live_grant()["lineage_rebind"]["widens_what_is_granted"] is False
+    pressure = pg.registered_grant("GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V14")
+    norepinephrine = ne.registered_grant("GI_NOREPINEPHRINE_DEVELOPMENT_AUTHORITY_GRANT_V12")
+    assert dict(pressure["core_lineage"]) == {"version_id": "PHASE2_AMENDMENT_8", "digest": digesto}
+    assert pressure["lineage_rebind"]["kind"] == "LINEAGE_REBIND_ONLY"
+    assert pressure["lineage_rebind"]["new_authority"] is False
+    assert pressure["lineage_rebind"]["new_calibration"] is False
+    assert dict(norepinephrine["core_lineage"]) == {"version_id": "PHASE2_AMENDMENT_8", "digest": digesto}
+    assert norepinephrine["lineage_rebind"]["kind"] == "PURE_LINEAGE_REBIND"
+    assert norepinephrine["lineage_rebind"]["widens_what_is_granted"] is False
     assert ("PHASE2_AMENDMENT_8", digesto) in pair.REBOUND_CORES
     # y las versiones anteriores siguen registradas, sin mutar
     assert dict(pg.registered_grant("GI_PRESSURE_DEVELOPMENT_AUTHORITY_GRANT_V13")["core_lineage"]) == {

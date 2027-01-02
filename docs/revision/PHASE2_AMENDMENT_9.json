@@ -76,5 +76,12 @@
   "declared_limits": [
     "Delivered values are explicit independent synthetic witness inputs, not inferred NIV settings.",
     "No CO2 store, spontaneous effort, variable venous resistance, recruitment, or zero gradient arrest model."
+  ],
+  "not_claimed": [
+    "certificacion tecnica",
+    "validacion clinica",
+    "validacion educativa",
+    "magnitud aprobada",
+    "autoridad global ni piloto"
   ]
 }

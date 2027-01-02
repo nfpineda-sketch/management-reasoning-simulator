@@ -418,7 +418,12 @@ def test_the_reader_inventory_is_the_live_ast_scan_and_every_site_is_classified(
     # `runtime_shadow_families.py` ya estaba en la lista (con `OpioidAdapter`), así que de él se declaran las filas
     # NUEVAS una por una y las que ya estaban se siguen comparando exactas.
     FILAS_NUEVAS = tuple(("runtime_shadow_families.py", name) for name in
-                         ("<module>", "anchors_from_truth", "arrival_refusals", "consciousness_reading"))
+                         ("<module>", "anchors_from_truth", "arrival_refusals", "consciousness_reading")) + (
+                             ("laboratory_route/minute_port.py", "with_drug_reading"),
+                             ("laboratory_route/ordinary.py", "<module>"),
+                             ("laboratory_route/surface.py", "<module>"),
+                             ("laboratory_route/surface.py", "surface"),
+                         )
     MUDADAS = (("phase5_families/arrival.py", "anchors_of_truth"), ("phase5_families/arrival.py", "refusals_of_truth"))
     orden = lambda rows: sorted(rows, key=lambda row: (row["module"], row["function"]))
     clave = lambda row: (row["module"], row["function"])

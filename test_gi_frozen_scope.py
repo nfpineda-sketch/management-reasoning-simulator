@@ -124,6 +124,13 @@ class ActualRoute:
             assert self.state["observable"]["temperature_c"] is None
             assert "pain_score" not in self.state["observable"]
             assert self.state["observable"]["work_of_breathing"] == "Visible effort not modeled"
+            # R2: check the same 19 surface fields on every actually
+            # consumed route turn, not just the final sampled specimen.
+            # A lab that was not requested/released remains a distinct gap.
+            scope = proof["frozen_scope"]
+            assert scope["denominator"] == 24 and set(scope["fields"]) == set(FIELDS)
+            assert set(scope["unverified_fields"]) <= set(LABORATORY), scope
+            assert scope["verified_source_boundaries"] >= len(OBSERVABLE)
         self.turns.append({"started": start, "ended": end, "text": text, "proof": proof,
                            "actions": result["action_summaries"]})
         return result
@@ -388,3 +395,63 @@ def test_ordinary_gate_uses_the_real_status_and_never_falls_back(monkeypatch):
         with pytest.raises(CollectionRefused, match="GI_DEVELOPMENT_REQUIRES_REAL_CERTIFIED_CORE"):
             route.submit("Reassess in 1 minute.")
         assert route.state == before and ordinary.SESSION not in route.live
+
+
+@pytest.mark.parametrize("domain,command,reason", [
+    ("pressure", "Reassess in 1 minute.", "GI_CORE_SURFACE_INPUT_UNAVAILABLE"),
+    ("volume", "Reassess in 1 minute.", "GI_CORE_VOLUME_READING_UNAVAILABLE"),
+    ("hemoglobin", "Send a hemoglobin. Reassess in 10 minutes.", "CORE_VALUE_UNAVAILABLE: hemoglobin_g_dl"),
+    ("acid_base", "Send a venous blood gas. Reassess in 10 minutes.", "GI_VENOUS_GAS_WITNESS_UNAVAILABLE: bicarbonate_mmol_l"),
+    ("acid_base_missing_ph", "Send a venous blood gas. Reassess in 10 minutes.", "GI_VENOUS_GAS_WITNESS_UNAVAILABLE: ph"),
+    ("acid_base_invalid_pco2", "Send a venous blood gas. Reassess in 10 minutes.", "GI_VENOUS_GAS_WITNESS_UNAVAILABLE: pco2_mm_hg"),
+])
+def test_frozen_r3_missing_source_is_a_named_atomic_refusal(domain, command, reason,
+                                                       ordinary_scope, monkeypatch):
+    """Exercise the sixth original causal condition at each actual source."""
+    from laboratory_route import minute_port, collection
+    from types import SimpleNamespace
+
+    route = ActualRoute(CASES[0], "missing-" + domain)
+    route.submit("Reassess in 1 minute.")
+    before = deepcopy(route.state)
+    specimens = deepcopy(route.live[ordinary.SESSION].specimens)
+    if domain == "pressure":
+        original = surface.core_readings
+        def missing_pressure(derived):
+            incomplete = dict(derived)
+            incomplete.pop("sbp")
+            return original(incomplete)
+        monkeypatch.setattr(surface, "core_readings", missing_pressure)
+    elif domain == "volume":
+        original = minute_port.gi_development_read
+        def missing_volume(kind, *args, **kwargs):
+            return None if kind == "legacy_load_from_core_volume" else original(kind, *args, **kwargs)
+        monkeypatch.setattr(minute_port, "gi_development_read", missing_volume)
+    elif domain == "hemoglobin":
+        original = collection._exact_minute
+        def missing_hb(*args, **kwargs):
+            minute, state, derived, digest = original(*args, **kwargs)
+            if not kwargs.get("allow_unsettled"):
+                state = SimpleNamespace(hb=None)
+            return minute, state, derived, digest
+        monkeypatch.setattr(collection, "_exact_minute", missing_hb)
+    else:
+        original = pilot_acceptance.gi_development_read
+        def missing_gas(kind, *args, **kwargs):
+            result = original(kind, *args, **kwargs)
+            if kind == "venous_gas_minute":
+                result = deepcopy(result)
+                if domain == "acid_base":
+                    result["values"].pop("bicarbonate_mmol_l")
+                elif domain == "acid_base_missing_ph":
+                    result["values"].pop("ph")
+                else:
+                    result["values"]["pco2_mm_hg"] = float("nan")
+            return result
+        monkeypatch.setattr(pilot_acceptance, "gi_development_read", missing_gas)
+
+    parsed = parse_family_actions(command)
+    with pytest.raises(CollectionRefused, match=reason):
+        ordinary.execute(route.state, route.live, parsed, parsed["actions"], **route.configuration)
+    assert route.state == before
+    assert route.live[ordinary.SESSION].specimens == specimens

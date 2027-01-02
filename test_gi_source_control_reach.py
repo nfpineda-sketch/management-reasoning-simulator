@@ -120,7 +120,17 @@ def test_b2_contado_por_los_dos_caminos_son_cinco_de_seis_y_la_sexta_ya_no_esper
     import runtime_tone_support as tono
     # `availability()` devuelve el MOTIVO como texto cuando el tono no puede correr, y `None` cuando sí puede. Hoy
     # puede: la condición del linaje se cumple. Eso NO mete a la norepinefrina en la cuenta, y la razón se afirma.
-    assert tono.availability() is None, tono.availability()
+    import json
+    from pathlib import Path
+    import runtime_shadow as _rs
+    _declared = json.loads((Path(__file__).resolve().parent / _rs.CORE_LINEAGE[-1].record)
+                           .read_text(encoding="utf-8"))["certification"]["status"]
+    assert _declared in {_rs.CANDIDATE, _rs.CERTIFIED}
+    _actual = tono.availability()
+    if _declared == _rs.CERTIFIED:
+        assert _actual is None, _actual
+    else:
+        assert _actual and "active_core_certified" in _actual, _actual
     # El control positivo, en la dirección que hoy falsea lo afirmado: con el núcleo activo leído como `CANDIDATE` el
     # lector del tono vuelve a fallar cerrado y a nombrar su condición. Sin esto, «availability() is None» sería una
     # aserción que pasa pase lo que pase.
@@ -136,6 +146,15 @@ def test_b2_contado_por_los_dos_caminos_son_cinco_de_seis_y_la_sexta_ya_no_esper
         assert "certified member of the core lineage" in _motivo, _motivo
         assert "active_core_certified" in _motivo, _motivo
     _ev.core_lineage_cache_clear()
+    # Complementary control: only the status reader, in a disposable test
+    # context, changes. The remaining digest/lineage requirements stay real.
+    with pytest.MonkeyPatch.context() as parche:
+        parche.setattr(_ev, "successor_status",
+                       lambda entry: _rs.CERTIFIED if entry.version_id == _activo else _real(entry))
+        _ev.core_lineage_cache_clear()
+        assert tono.availability() is None, tono.availability()
+    _ev.core_lineage_cache_clear()
+    assert tono.availability() == _actual
     alcanzan_el_mecanismo = por_la_orden | {"hemostasia_endoscopica"}
     assert len(alcanzan_el_mecanismo) == 5
     assert "norepinefrina_a_10_mcg_min" not in alcanzan_el_mecanismo

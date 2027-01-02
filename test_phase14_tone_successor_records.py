@@ -252,8 +252,10 @@ def test_e1_cada_sucesor_declara_el_codigo_el_candidato_y_que_la_vista_previa_no
     import runtime_shadow as rs
     record = json.loads({"probes": sr.PROBES_SUCCESSOR_PATH, "set": sr.SET_SUCCESSOR_PATH}[name].read_text(encoding="utf-8"))
     code = record["succession"]["generating_code_and_candidate"]
-    assert code["core_member"] == rs.active_core()["core_version"] == "PHASE2_AMENDMENT_8"
-    assert code["core_digest"] == rs.active_core()["core_digest"]
+    assert code["core_member"] == "PHASE2_AMENDMENT_8"
+    member = next(m for m in rs.CORE_LINEAGE if m.version_id == code["core_member"])
+    assert code["core_digest"] == member.digest
+    assert rs.core_is_or_descends_from(rs.active_core()["core_version"], (member.version_id,))
     assert code["core_member_status_in_the_real_lineage"] == "CANDIDATE"
     assert code["generated_under_the_certification_preview"] is True
     assert code["the_preview_is_not_evidence_that_the_lineage_accepts_the_member"] is True

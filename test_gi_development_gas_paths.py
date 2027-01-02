@@ -1,5 +1,6 @@
 """Repeat the independent GI courses on the actual acid-base-enabled profile."""
 import pytest
+from test_gi_ordinary_development import gi_ordinary_preview_fixture  # noqa: F401 (explicit preview fixture)
 
 import test_gi_paths_independent_candidate as paths
 

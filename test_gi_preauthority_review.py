@@ -321,6 +321,18 @@ MECHANISM_MODULES = ("observable_view.py", "runtime_authority_pair.py", "runtime
 #: The classification, by module and function. ``*`` is the module's default for a function not listed. A row says what the function does WITH the
 #: value and where it runs; ``guard`` is what a future pair authority needs, or None when nothing more than the existing rules is needed.
 READER_TABLE = {
+    # GI explicit route: no new reader of the OLD live word. List sites
+    # individually so a future accidental read remains unclassified.
+    "laboratory_route/minute_port.py": {
+        "with_drug_reading": _row(MECHANISM, GI_TURN, "reads the just-computed core observation projection, preserving its systemic word before applying assessability; never reads the live encounter word"),
+    },
+    "laboratory_route/ordinary.py": {
+        "<module>": _row(MENTION, GI_TURN, "frozen field inventory, not a read of the encounter word"),
+    },
+    "laboratory_route/surface.py": {
+        "<module>": _row(MENTION, GI_TURN, "explicit source-to-observable field mapping, not a reading of the live word"),
+        "surface": _row(WRITER, GI_TURN, "writes the settled core projection into the ordinary encounter; reads the receipt, never the legacy live word"),
+    },
     "observable_view.py": {"*": {"class": MECHANISM, "where": GI_TURN, "consequence": "the explicit view of the word (P3-211): it mediates readers", "guard": None}},
     # P3-240..248 (the first real pressure authority): both mention the word only as DATA. The site records the legacy word beside the common overlay and its artifact says the overlay
     # writes nothing; the grant names the word as an EXCLUDED domain (a constant, never a read). Neither feeds the word back to the engine, scoring, a payload or a button.

@@ -145,14 +145,19 @@ def test_e1_la_compuerta_real_sigue_negando_solo_la_certificacion():
     # apartado 4 del mandato la cerró. Lo que esta prueba protege --que el triaje no cambia ni una condición de la
     # compuerta real, y que el veredicto hable del miembro activo-- es idéntico, y queda más estricto: antes se
     # exigía UNA condición negada y ahora se exige el valor de las cuatro, con el estado leído del registro.
-    assert veredicto["failed"] == [], veredicto
-    assert veredicto["active_core"] == rs.CORE_LINEAGE[-1].version_id
-    assert veredicto["status"] == ev.successor_status(rs.CORE_LINEAGE[-1]) == "CERTIFIED"
-    assert veredicto["ok"] is True and veredicto["active_core_certified"] is True
-    # Y las dos que el mandato dejó expresamente sin certificar siguen sin certificar.
+    import json
+    from pathlib import Path
+    active = rs.CORE_LINEAGE[-1]
+    declared = json.loads((Path(__file__).resolve().parent / active.record).read_text())["certification"]["status"]
+    assert declared in (rs.CANDIDATE, rs.CERTIFIED)
+    certified = declared == rs.CERTIFIED
+    assert veredicto["failed"] == ([] if certified else ["active_core_certified"]), veredicto
+    assert veredicto["active_core"] == active.version_id
+    assert veredicto["status"] == ev.successor_status(active) == declared
+    assert veredicto["ok"] is certified and veredicto["active_core_certified"] is certified
     assert [v.version_id for v in rs.CORE_LINEAGE
             if not ev._is_the_historical_root(v) and ev.successor_status(v) == rs.CANDIDATE] == [
-        "PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"]
+        "PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"] + ([active.version_id] if not certified else [])
 
 
 def test_e2_clasificar_no_promueve_nada():

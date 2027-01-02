@@ -155,11 +155,17 @@ def test_c3_el_noveno_nivel_separa_certificado_de_registrado():
     # Lo que el noveno nivel existe para medir --la separación entre REGISTRADO y CERTIFICADO-- no cambia y sigue
     # exigida arriba: 6 certificados de 11 registrados. Lo que se exige aquí es que la fila diga el estado que el
     # registro del miembro activo declara, y que certificarlo NO haya certificado a ningún antecesor.
-    assert certification["lineage"]["status"] == "CERTIFIED", "el miembro activo está certificado, y la fila lo dice"
+    import json
+    from pathlib import Path
+    active = rs.CORE_LINEAGE[-1]
+    declared = json.loads((Path(__file__).resolve().parent / active.record).read_text())["certification"]["status"]
+    assert declared in (rs.CANDIDATE, rs.CERTIFIED)
+    assert certification["lineage"]["status"] == declared
     import runtime_shadow_evidence as ev
     assert [version.version_id for version in rs.CORE_LINEAGE
             if not ev._is_the_historical_root(version)
-            and ev.successor_status(version) == "CANDIDATE"] == ["PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"]
+            and ev.successor_status(version) == "CANDIDATE"] == ["PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"] + (
+                [active.version_id] if declared == rs.CANDIDATE else [])
 
 
 # == D · Lo que estos niveles no dicen ============================================================================

@@ -3,6 +3,7 @@ from copy import deepcopy
 import json
 
 import pytest
+from test_gi_ordinary_development import gi_ordinary_preview_fixture  # noqa: F401 (explicit preview fixture)
 
 import family_engine as fe
 import pilot_acceptance
@@ -337,7 +338,7 @@ def test_core_hb_owns_each_actual_minute_with_delayed_order_and_activity(case, m
         i = receipt["minute"]
         assert receipt["fields"] == display_reading(derived[i].to_dict(), course.states[i], enc.shadow.runner.anchors, enc.shadow.runner.profile)
         assert receipt["state_digest"] == course.states[i].digest()
-    assert set(OBSERVABLE_FIELDS) == {"sbp","dbp","map","crt","hr","respiratory_rate","spo2","mental_status","glucose_mg_dl"}
+    assert set(OBSERVABLE_FIELDS) == {"sbp","dbp","map","crt","hr","respiratory_rate","spo2","mental_status","glucose_mg_dl","rhythm"}
     assert {k: enc.state["observable"][k] for k in OBSERVABLE_FIELDS} == {
         k: display_reading(derived[-1].to_dict(), course.states[-1], enc.shadow.runner.anchors, enc.shadow.runner.profile)[v] for k,v in OBSERVABLE_FIELDS.items()}
     assert len(set(r["end_hb"] for r in readings)) > 1
@@ -383,13 +384,18 @@ def test_gi_consciousness_obeys_core_category_not_legacy_observation():
     enc.order("Reassess in 1 minute.")
     readings = {"sbp": 130, "dbp": 80, "map": 97, "spo2": 99, "crt_s": 2,
                 "monitor_rate_bpm": 80, "pulse_rate_bpm": 80, "respiratory_rate": 20,
-                "pulse_present": True}
+                "pulse_present": True, "delivery_rel": 1.0, "output_rel": 1.0, "rhythm": "sinus"}
+    from laboratory_route import support
+    runner = enc.shadow.runner
+    scenario = runner.replay_input().to_dict()["scenario"]
+    course, _, _ = enc.shadow.replay_primitive()(scenario)
+    overload = support.overload_coordinates(course.states[-1], runner.anchors, runner.profile)
     # Even with the old pressure/oxygen recovery threshold satisfied, the
     # explicit core level controls the actual state and does not latch.
     for level in (0, 2, 3, 0, 1):
         values = surface.core_readings({**readings, "consciousness_level": level})
         before = deepcopy(enc.state["family_state"])
-        surface.surface(enc.state, {**values, "glucose_mg_dl": 118})
+        surface.surface(enc.state, {**values, "glucose_mg_dl": 118, "overload_coordinates": overload})
         assert enc.state["observable"]["mental_status"] == fe._NAME_OF[level]
         assert values["open_decision"] == "C-D4"
         for key in ("mental_recovered", "perfusion_recovered_min", "anchored_level"):
@@ -433,8 +439,10 @@ def test_corrupted_core_surface_is_not_published(monkeypatch, field, value):
 def test_core_surface_refuses_terminal_ambiguity_and_missing_values():
     from laboratory_route import surface
     d = {"pulse_present": True, "sbp": 92, "dbp": 55, "map": 66.5, "crt_s": 4.1,
-         "monitor_rate_bpm": 120, "pulse_rate_bpm": 120, "respiratory_rate": 23, "spo2": 95}
+         "monitor_rate_bpm": 120, "pulse_rate_bpm": 120, "respiratory_rate": 23, "spo2": 95,
+         "delivery_rel": 1.0, "output_rel": 1.0}
     numeric = d.copy()
+    d["rhythm"] = "sinus"
     d["consciousness_level"] = 0
     read = surface.core_readings(d)
     assert {k: read[k] for k in numeric if k != "pulse_present"} == {
@@ -447,6 +455,8 @@ def test_core_surface_refuses_terminal_ambiguity_and_missing_values():
         surface.core_readings(dict(d, pulse_present=False))
     with pytest.raises(CollectionRefused, match="GI_CORE_SURFACE_RATE_DISSOCIATION_UNRESOLVED"):
         surface.core_readings(dict(d, pulse_rate_bpm=90))
+    with pytest.raises(CollectionRefused, match="GI_CORE_SURFACE_RHYTHM_UNSUPPORTED"):
+        surface.core_readings(dict(d, rhythm="unknown"))
     enc = DevelopmentEncounter(CASES[0])
     enc.order("Reassess in 1 minute.")
     state = deepcopy(enc.state)

@@ -118,8 +118,9 @@ def test_the_reader_graph_is_reproduced_from_the_source():
     # THE LIVE READERS STAY AT 32, which the next assertion pins and which is the guarantee this test exists for, and
     # none of the three is a live reader. The guard caught all three on the day they entered, by name, which is what
     # the second direction added on 2026-12-30 was built to do.
-    assert (len({row["module"] for row in rows} - set(audit["modules_text_only"])), len([name for name in audit["modules_text_only"] if name not in review.MECHANISM_MODULES])) == (60, 8)
-    assert len(rows) == 133
+    assert (len({row["module"] for row in rows} - set(audit["modules_text_only"])), len([name for name in audit["modules_text_only"] if name not in review.MECHANISM_MODULES])) == (63, 8)
+    # Four individually classified GI receipt/projection sites: no additional reader of the old live word.
+    assert len(rows) == 137
     live = sorted(f"{row['module']}::{row['function']}" for row in rows if row["where"] in review.LIVE and row["executable_read"])
     assert len(live) == 32 and live == guards.live_reader_ids(str(ROOT)) == sorted(guards.READER_GUARDS)
     # the mechanism module itself is the only new site, and it is told apart from a reader
@@ -152,7 +153,7 @@ def test_210b_the_census_bites_by_name_when_a_reader_site_appears_or_vanishes(tm
         return len([row for row in review.reader_audit(str(root))["rows"] if row["module"] not in review.MECHANISM_MODULES])
 
     # el control del control: la copia intacta reproduce el censo y cuenta lo mismo que el arbol real
-    assert review.census_problems(str(copy)) == [] and rows_of(copy) == rows_of(ROOT) == 133   # 130 -> 133 on 2026-12-30 (`TD-864`): the three GI sites above; the live readers stay at 32
+    assert review.census_problems(str(copy)) == [] and rows_of(copy) == rows_of(ROOT) == 137   # four following explicit GI sites, no live reader
     base = rows_of(copy)
 
     # 1. APARECE en un modulo que el censo no nombra (el caso de `candidate_lab/` y `perfusion_view/`): nombrado
@@ -190,7 +191,7 @@ def test_210b_the_census_bites_by_name_when_a_reader_site_appears_or_vanishes(tm
     record.write_bytes(intact_record)
 
     # restaurado: vuelve a pasar, por las dos direcciones y por el conteo
-    assert review.census_problems(str(copy)) == [] and rows_of(copy) == base == 133   # 130 -> 133 on 2026-12-30 (`TD-864`), same three GI sites
+    assert review.census_problems(str(copy)) == [] and rows_of(copy) == base == 137   # same four explicit GI sites
 
 
 def test_every_reader_has_a_class_a_consequence_row_and_a_guard_type():

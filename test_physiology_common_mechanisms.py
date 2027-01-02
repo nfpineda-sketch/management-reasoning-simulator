@@ -432,10 +432,13 @@ def test_g4_los_cursos_publicados_de_w4_solo_se_recalculan_con_la_vista_previa_y
     import pathlib as _pathlib
     _raiz = _pathlib.Path(__file__).resolve().parent
     registro = _json.loads((_raiz / activo.record).read_text(encoding="utf-8"))
-    assert real(activo) == registro["certification"]["status"] == rs.CERTIFIED, real(activo)
+    declared = registro["certification"]["status"]
+    assert declared in (rs.CANDIDATE, rs.CERTIFIED)
+    assert real(activo) == declared, real(activo)
     sin_certificar = [v.version_id for v in rs.CORE_LINEAGE
                       if not ev._is_the_historical_root(v) and real(v) == rs.CANDIDATE]
-    assert sin_certificar == ["PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"], sin_certificar
+    assert sin_certificar == ["PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"] + (
+        [activo.version_id] if declared == rs.CANDIDATE else []), sin_certificar
 
 
 def test_g6_sobre_los_cursos_publicados_la_separacion_se_ve_de_verdad():

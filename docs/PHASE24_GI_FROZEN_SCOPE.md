@@ -174,3 +174,79 @@ la certificación del candidato reparado, confirmar los cuatro dominios de
 R3 y la ruta ordinaria sobre el linaje real, y declarar la autoridad sólo
 por la compuerta vigente. No añadir fatiga, diuresis, farmacología o temperatura
 como una sexta condición de cierre ni inferir mediciones.
+
+### Segundo lote: negativa explícita por dominio y compatibilidad del linaje
+
+La corrida reparada 53335058786 sobre `ffb1ceda33d30978710a641f52e96677adf55103`
+cerró su fragmento 0 en verde, que era el que tenía cinco fallas de reconstrucción.
+No es una certificación: al leerla después también había dos fragmentos rojos
+(1 y 2), con fallas de censos/historia y de documentación de la sucesión
+de concesiones. No clasificamos todos los demás rojos como ambientales o
+benignos sin verificar sus causas. Los informes pertenecen a sus respectivos
+SHA, no al árbol posterior.
+
+Para el sexto requisito causal original, además del control de adulteración
+del estado, se inyectó la **ausencia del dato en la fuente** por cada uno de
+los cuatro dominios: presión, volumen, Hb y ácido-base. Antes de reparar, tres
+pasaron y el cuarto falló: la ruta aceptaba un VBG sin bicarbonato. La
+colección ahora rechaza el panel incompleto o inválido antes de escribir una
+muestra, con motivo que nombra el campo. No hay magnitud clínica nueva: son
+las cantidades ya exigidas por el panel venoso existente; el exceso de bases
+sigue explícitamente sin modelar. Los seis controles adversos (incluidas
+ausencia de pH y pCO2 no finita) y los dos controles positivos causales de
+ambos pacientes pasan (8/8). En cada negativa se comprueba la conservación
+exacta del estado de la aplicación y del conjunto de muestras.
+
+El otro trabajo corrige pruebas que seguían tratando la octava como etapa
+activa, o usaban la lectura real de la compuerta al correr una ruta
+explícitamente previsualizada para certificación. La vista de pruebas de A8
+se compone desde la novena; sus concesiones V14/V12 se leen por su versión
+histórica. La prueba de linaje real sigue leyendo exclusivamente el
+registro. El censo declara cuatro nuevos sitios individualmente; los 32
+lectores vivos no cambian. La referencia de supersesión de presión V15→V16
+ahora nombra la decisión existente FD-A9-01 (no se cambia ningún cuerpo
+publicado ni ninguna huella). El registro CANDIDATE de A9 explicita las cinco
+no-aprobaciones que su propia página de identidad debe poder informar.
+
+Medición local: 128 aprobadas y una omisión por interruptor histórico
+(`MRS_PHASE5_GI_SOURCE_CONTROL`); ese mismo control pasa al encenderlo en
+una corrida separada. Nueve controles de A8 y cinco del censo pasan.
+Los siete controles de estado del linaje/identidad/censo de sitio pasan en
+sus reintentos (seis pasaron en la primera corrida, el de identidad
+encontró el campo faltante del registro abierto y pasó después de corregirlo).
+La prueba de sucesión de presión también pasa. No se acumulan estas cifras
+como una certificación integral; son focos parcialmente solapados.
+
+Pendientes de nueva evidencia integral: además de los archivos reparados
+en estos dos lotes, la corrida original listó fallas en los expedientes
+`test_phase12_families.py`, `test_real_session_integration.py`,
+`test_clinical_core_ventilation_surface.py`, `test_eighth_certification_requirements.py`,
+`test_observable_reach.py`, `test_phase12_gi_matrix.py`,
+`test_phase3_pair_routes.py`, `test_phase3_site_review.py`,
+`test_decision_reconciliation_successor.py`, `test_phase2_amendment_4_invariance.py`,
+`test_shared_coordinates.py`, `test_next_family_opportunity.py`,
+`test_family_census_figure_successor.py`, `test_phase14_generating_code_coupling.py`,
+`test_phase3_clock_routes.py`, `test_transitional_retirement.py`,
+`test_phase3_case_trajectories.py` y `test_phase5_gi_closure_record.py`.
+La lista es una cola de comprobación técnica, no una lista de requisitos
+clínicos de GI: varios son expedientes históricos, otros necesitan todavía
+diagnóstico sobre el candidato actualizado. No se han reescrito los
+registros sellados ni se han permitido fallas en la certificación.
+
+El barrido reforzado de R2 terminó: 7 pruebas, 0 fallas (145,05 s),
+20 cursos originales, 4 de control de fuente y 1 de tratamiento tardío.
+En todo turno que consume tiempo, los 19 límites de superficie tienen
+procedencia comprobada; los cinco campos de muestra siguen en el
+denominador y no se atribuyen antes de la liberación. Los dos recorridos
+causales con la solicitud de las tres muestras verifican 24/24 límites y
+15/24 recibos directos, con el control adverso de los nueve restantes.
+Todo se midió con la vista previa explícita. El núcleo y las 24 cantidades
+siguen siendo los mismos; queda pendiente medirlo tras la certificación
+real, que no se suplanta por esta evidencia.
+
+Veredicto real en el árbol reparado: cierre histórico, pertenencia y
+recomputación verdaderos; únicamente `active_core_certified` falso.
+Índice sellado sin problemas, problemas de presión y norepinefrina vacíos,
+autoridad global false. El piloto sigue desactivado. La comprobación
+siguiente debe usar el SHA efectivamente publicado y su propia evidencia,
+no transferir el resultado de una corrida anterior.

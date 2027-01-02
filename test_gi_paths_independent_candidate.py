@@ -10,6 +10,7 @@ from copy import deepcopy
 from hashlib import sha256
 
 import pytest
+from test_gi_ordinary_development import gi_ordinary_preview_fixture  # noqa: F401 (explicit preview fixture)
 
 import development_management_trace as mt
 from candidate_lab import bedside

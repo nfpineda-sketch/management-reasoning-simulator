@@ -751,7 +751,7 @@ SUPERSEDED: Mapping[str, Mapping[str, str]] = MappingProxyType({
     GRANT_ID_V13: MappingProxyType({"by": GRANT_ID_V14, "since": "2026-12-31",
                                     "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A8-01 (the common core gained PHASE2_AMENDMENT_8 -- the oxygen-delivery cascade to lactate, its field UNSET and no new state field -- measured identical on this family's two patients, so version 14 binds the same scope on it)"}),
     GRANT_ID_V14: MappingProxyType({"by": GRANT_ID_V15, "since": "2027-01-02", "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A9-01"}),
-    GRANT_ID_V15: MappingProxyType({"by": GRANT_ID_V16, "since": "2027-01-02", "decision_reference": "A9 historical reconstruction repair"}),
+    GRANT_ID_V15: MappingProxyType({"by": GRANT_ID_V16, "since": "2027-01-02", "decision_reference": "docs/COLA_DECISIONES_AI_ADVISOR.md FD-A9-01; A9 historical reconstruction repair"}),
 })
 #: The ONE version an unqualified development session runs under.
 LIVE_GRANT_ID = GRANT_ID_V16

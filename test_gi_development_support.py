@@ -2,6 +2,7 @@
 from copy import deepcopy
 
 import pytest
+from test_gi_ordinary_development import gi_ordinary_preview_fixture  # noqa: F401 (explicit preview fixture)
 
 from laboratory_route import support, SPECIMEN
 from laboratory_route.collection import CollectionRefused

@@ -28,6 +28,8 @@ de este archivo se **invirtieron**, no se borraron, y lo que miden es el reverso
 from __future__ import annotations
 
 import pytest
+import json
+from pathlib import Path
 
 import runtime_authority as ra
 import runtime_pressure_grant as g
@@ -40,6 +42,11 @@ DEVELOPMENT_ENVIRON = {
     "MRS_PHASE3_AUTHORITY_ENVIRONMENT": "development",
     "MRS_PHASE3_AUTHORITY_SNAPSHOT": "GI_JOINT_PRESSURE_DEVELOPMENT_SNAPSHOT_V1",
 }
+
+
+def _active_declared_status():
+    record = Path(__file__).resolve().parent / rs.CORE_LINEAGE[-1].record
+    return json.loads(record.read_text(encoding="utf-8"))["certification"]["status"]
 
 
 def _gate():
@@ -61,11 +68,10 @@ def test_a1_la_compuerta_no_concede_y_una_de_las_razones_es_el_linaje_candidato(
     gate = _gate()
     assert gate.granted is False
     failing = {name for name, holds in gate.conditions.items() if not holds}
-    assert "phase2_digest" not in failing, gate.conditions
-    assert gate.conditions["phase2_digest"] is True, gate.conditions
-    assert not any("is not a certified member of the core lineage" in str(r) for r in gate.reasons), gate.reasons
-    # Lo que la cierra ahora, con esta configuracion, es una bandera del proceso: se nombra y no se deduce.
-    assert failing == {"authority_flag"}, gate.conditions
+    certified = _active_declared_status() == rs.CERTIFIED
+    assert gate.conditions["phase2_digest"] is certified, gate.conditions
+    assert any("is not a certified member of the core lineage" in str(r) for r in gate.reasons) is not certified
+    assert failing == ({"authority_flag"} if certified else {"authority_flag", "phase2_digest"}), gate.conditions
     assert any("MRS_PHASE3_AUTHORITY" in str(r) for r in gate.reasons), gate.reasons
 
 
@@ -108,12 +114,15 @@ def test_a3_el_linaje_activo_es_candidato():
     # roja el dia que la etapa activa se certifique, y ese es el rojo correcto». Ese dia llego. La premisa del
     # archivo --la autoridad detenida por un linaje candidato-- deja de valer, y lo que se exige en su lugar es lo
     # que SI es cierto y hay que proteger: el nucleo activo esta certificado, y la sexta y la septima NO lo estan.
-    assert verdict["status"] == rs.CERTIFIED
-    assert verdict["active_core_certified"] is True
+    declared = _active_declared_status()
+    assert declared in (rs.CERTIFIED, rs.CANDIDATE)
+    assert verdict["status"] == declared
+    assert verdict["active_core_certified"] is (declared == rs.CERTIFIED)
     assert "PHASE2_AMENDMENT_7" in {version.version_id for version in rs.CORE_LINEAGE}
     assert [version.version_id for version in rs.CORE_LINEAGE
             if not ev._is_the_historical_root(version)
-            and ev.successor_status(version) == rs.CANDIDATE] == ["PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"]
+            and ev.successor_status(version) == rs.CANDIDATE] == ["PHASE2_AMENDMENT_6", "PHASE2_AMENDMENT_7"] + (
+                [rs.CORE_LINEAGE[-1].version_id] if declared == rs.CANDIDATE else [])
 
 
 # P14-09 (`TD-1902`, mandato del 2026-12-31): CONTROL NEGATIVO DEL LINAJE REAL. Lo que afirma es que el
@@ -132,9 +141,9 @@ def test_b1_la_condicion_del_linaje_no_se_arregla_con_configuracion():
     generous.update({"MRS_PHASE3_COMMON_CORE": "on", "MRS_PHASE3_DEV_AUTHORITY": "on",
                      "MRS_COMMON_CORE_AUTHORITY": "on", "MRS_ENV": "development"})
     gate = ra.gate(None, environ=generous, case_id="gi_bleed_57m", family="gi_bleed", unsupported=())
-    assert gate.conditions["phase2_digest"] is True
+    assert gate.conditions["phase2_digest"] is (_active_declared_status() == rs.CERTIFIED)
     bare = ra.gate(None, environ={}, case_id="gi_bleed_57m", family="gi_bleed", unsupported=())
-    assert bare.conditions["phase2_digest"] is True, "la condicion del linaje no depende de la configuracion"
+    assert bare.conditions["phase2_digest"] is (_active_declared_status() == rs.CERTIFIED), "la condicion del linaje no depende de la configuracion"
     # Y lo que la configuracion SI mueve sigue sin conceder en los dos casos: certificar no abrio la autoridad.
     assert gate.granted is False and bare.granted is False
 
@@ -152,7 +161,7 @@ def test_b2_el_punto_1_es_precondicion_del_punto_2():
     transfiere ninguna autoridad por si solo. Con esta configuracion la compuerta sigue sin conceder."""
     for case_id in g.LIVE_GRANT["cases"]:
         gate = ra.gate(None, environ=DEVELOPMENT_ENVIRON, case_id=case_id, family="gi_bleed", unsupported=())
-        assert gate.conditions["phase2_digest"] is True, case_id
+        assert gate.conditions["phase2_digest"] is (_active_declared_status() == rs.CERTIFIED), case_id
         assert gate.granted is False, case_id
 
 
