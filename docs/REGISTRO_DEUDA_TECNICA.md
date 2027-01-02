@@ -20858,6 +20858,52 @@ clínicamente ni amplía su autoridad, que sigue siendo sólo de desarrollo y s�
 **Criterio de retiro:** cuando la enumeración de las seis viva en una fuente que la aplicación lea, y no sólo en un
 arnés. Documento: `docs/PHASE17_CAUSAL_SUBSTITUTION.md`.
 
+### `TD-3550` · **cerrada el mismo día**: los nueve dominios del mandato, sus tres clases y lo que le falta a cada uno
+
+**Qué la abre.** El mandato del 2027-01-02 autoriza «construir, emitir y activar en desarrollo las concesiones
+experimentales necesarias para que el núcleo fisiológico común gobierne efectivamente los dominios pendientes de
+GI», y enumera **once** cosas. Antes de esta capa no existía en el árbol ninguna lectura de esa lista: no se sabía
+cuántos dominios eran, ni qué campo gobernaría cada uno, ni qué le faltaba a cada uno, de modo que «activar los
+dominios pendientes» era una frase sin denominador. Registrar uno a ciegas habría dado la ilusión de avance que el
+punto 33 del mandato anterior prohíbe contabilizar.
+
+**Qué se implementó.** `test_gi_domain_registry_analysis.py`, que **sólo lee**, y `test_gi_domain_registry.py`, que
+lo fija con 13 pruebas. La lista del mandato se parte donde se parte de verdad: **dos requisitos transversales**
+—lectores reales del núcleo y sustitución de escritores heredados, que son condiciones de toda sustitución y no
+dominios— y **nueve dominios** de **tres clases distintas**, porque el valor vive en tres sitios distintos y por
+tanto haría falta una ruta de escritura distinta en cada caso. Los campos no se inventan: son los del observable
+de un encuentro real, y una prueba lo comprueba nombre por nombre.
+
+**Lo medido.**
+
+| Clase | Dominios | Qué le falta a la clase |
+|---|---|---|
+| `ROOM_OBSERVABLE` | 4: perfusión (`crt`), frecuencia cardíaca (`hr`), frecuencia respiratoria (`respiratory_rate`), consciencia (`mental_status`) | nada nuevo en la arquitectura: el contrato de `AuthorityDomainSpec` escribe exactamente estos campos |
+| `LABORATORY_RESULT` | 3: hemoglobina, lactato, ácido-base (5 campos) | **una ruta de escritura que hoy no existe**: la sala los nombra y **nunca viajan en el estado** |
+| `INTERNAL_STATE` | 2: balance intravascular, control de la fuente | no tienen observable que gobernar: gobiernan **consecuencias** |
+
+**El hallazgo material.** Los cinco campos de laboratorio la sala los nombra y **nunca viajan en `state`** —medido
+en `test_integration_metrics_analysis`, no supuesto aquí—, de modo que **no hay campo que un dominio pueda poseer**.
+Ésa es la razón medida de que `gi_laboratory` saque **2 de 6** en las pruebas causales de `TD-3400`: no es que le
+falte una concesión, es que le falta arquitectura. Confundir las tres clases habría hecho creer que a los nueve les
+falta lo mismo.
+
+**Segundo hallazgo: el más cercano no es el más listo.** El registro de autoridad admite hoy **dos** dominios:
+presión (viva, concesión V14) y **perfusión**, cuya concesión `GI_PERFUSION_DEVELOPMENT_AUTHORITY_GRANT_V2` está
+emitida y cuyas **cuatro condiciones técnicas ya están cerradas** —quedan cuatro, y las cuatro son de aprobación
+docente—. Le faltan dos cosas de arquitectura y es el dominio a menos distancia. Pero activarlo hoy pondría en la
+pantalla un relleno que **empeora** mientras el paciente mejora: el del núcleo va 4,7 → 4,8 → 5,4 s con transfusión
+mientras la sala va 3,9 → 2,5 → 3,3 s, que es la **decisión D5 de la etapa 3B**, abierta. El mapa lo declara como
+salvedad y una prueba exige que esa salvedad esté.
+
+**Qué NO se hizo.** No se registró ningún dominio nuevo, no se activó ninguna concesión, no se tocó
+`runtime_authority.py` ni `perfusion_authority/`, y nada ejecutable cambió. El mapa es una lectura.
+
+**Por qué se cierra el mismo día.** Lo que la abría era que la lista del mandato no fuera legible; ahora lo es, con
+su evidencia y sus pruebas. Lo que queda abierto no es esta deuda sino el trabajo que el mapa ordena, y cada pieza
+tiene su propio registro: D5 en las decisiones de la etapa 3B, las causales en `TD-3400`, el denominador en
+`TD-3300`.
+
 ### `TD-3450` · **cerrada el mismo día**: la condición de cierre de GI, hecha decidible, y las dos situaciones que el conjunto de revisión no contiene
 
 **Qué la abre.** El **punto 19** del mandato de continuidad nocturna pide la condición de cierre de la hemorragia

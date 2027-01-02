@@ -567,6 +567,11 @@ RANGOS_RESERVADOS = {
     (3400, 3449): "phase-17-causal-substitution",  # TD-3400: las seis pruebas causales unificadas
     (3450, 3499): "phase-17-gi-closure",  # TD-3450: la condicion de cierre de GI, medida
     (3500, 3549): None,
+    (3550, 3599): "phase-17-gi-domains",  # TD-3550: los nueve dominios del mandato y sus tres clases
+    (3600, 3649): None,
+    (3650, 3699): None,
+    (3700, 3749): None,
+    (3750, 3799): None,
     # *[2027-01-02, al integrar: aqui seguia `(3300, 3349): None`, el hueco que `phase-17-gi-arrival` declaro cuando
     # ese tramo aun estaba libre en su rama. Al unir los dos lados del conflicto quedo **debajo** del reclamo de
     # `phase-17-integration-metrics`, de modo que el hueco ganaba y el tramo volvia a ofrecerse libre: el MISMO
